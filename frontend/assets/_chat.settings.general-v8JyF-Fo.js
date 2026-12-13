@@ -1,0 +1,2 @@
+import{i as e}from"./rolldown-runtime-9C0vUP4u.js";import{OH as t,vH as n}from"./diffRendering-CJ2wG5cr.js";import{a as r}from"./SettingsPanels-8sv4j_Jt.js";var i=n(),a=e(t());function o(){let e=(0,i.c)(1),t;return e[0]===Symbol.for(`react.memo_cache_sentinel`)?(t=(0,a.jsx)(r,{}),e[0]=t):t=e[0],t}export{o as component};
+//# sourceMappingURL=_chat.settings.general-v8JyF-Fo.js.map

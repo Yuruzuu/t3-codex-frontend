@@ -1,0 +1,4753 @@
+diff --git a/apps/web/src/components/ChatView.tsx b/apps/web/src/components/ChatView.tsx
+index 470f4cd7..16cd6473 100644
+--- a/apps/web/src/components/ChatView.tsx
++++ b/apps/web/src/components/ChatView.tsx
+@@ -55,6 +55,7 @@ import { useQueuedRunEdit } from "./chat/useQueuedRunEdit";
+ import { recallCheckoutIsRepo, rememberCheckoutIsRepo } from "./ChatView.logic";
+ import { useLogicalProjectEnvironments } from "../hooks/useLogicalProjectEnvironments";
+ import { useStableCallback } from "../hooks/useStableCallback";
++import { findRevertCheckpoint } from "@t3tools/client-runtime/state/thread-checkpoints";
+ import { useProjectScriptEditing } from "./chat/useProjectScriptEditing";
+ import { RightPanelSurfaceContent } from "./chat/RightPanelSurfaceContent";
+ import {
+@@ -2106,6 +2107,13 @@ export default function ChatView(props: ChatViewProps) {
+   const hasTimelineTopBanner = Boolean(timelineThreadError) || visibleProviderStatus !== null;
+   const activeProjectCwd = activeProject?.workspaceRoot ?? null;
+   const activeThreadWorktreePath = activeThread?.worktreePath ?? null;
++  const previousTurnCount =
++    turnDiffSummaries.findLast((summary) => summary.runId !== activeLatestRun?.runId)
++      ?.checkpointTurnCount ?? 0;
++  const fileRewindCheckpoint =
++    activeThreadWorktreePath !== null && !embedded && supportsConversationRollback
++      ? findRevertCheckpoint(serverProjection, previousTurnCount)
++      : undefined;
+   const activeWorkspaceRoot = activeThreadWorktreePath ?? activeProjectCwd ?? undefined;
+   const activeTerminalLaunchContext =
+     terminalUiLaunchContext?.threadId === activeThreadId ? terminalUiLaunchContext : null;
+@@ -2344,7 +2352,7 @@ export default function ChatView(props: ChatViewProps) {
+     chatCanvasStore,
+     (state) =>
+       resolveChatCanvasModel({
+-        measurements: selectCanvasMeasurements(state, rightPanelOpen),
++        measurements: selectCanvasMeasurements(state, rightPanelOpen, detailsCardThread),
+         detailsCardMeasurement: state.detailsCardMeasurement,
+         threadRef: detailsCardThread,
+         preview: canvasPreview,
+@@ -2839,6 +2847,7 @@ export default function ChatView(props: ChatViewProps) {
+     keepFileSurfaceStable,
+     moveRightPanelSurfacesStable,
+     onOpenToolDiffStable,
++    onOpenTurnDiffStable,
+     openChangesFromThreadPanelStable,
+     openFileSurfaceStable,
+     toggleRightPanelMaximizedStable,
+@@ -4184,6 +4193,13 @@ export default function ChatView(props: ChatViewProps) {
+                   displayThreadKey={displayedTimelineKey}
+                   announceTurnStatus={!isProviderSubagent}
+                   onOpenToolDiff={parentPanel?.openToolDiff ?? onOpenToolDiffStable}
++                  onOpenTurnDiff={embedded ? undefined : onOpenTurnDiffStable}
++                  fileRewindTurnCount={
++                    fileRewindCheckpoint?.status === "ready" &&
++                    !fileRewindCheckpoint.conversationOnly
++                      ? previousTurnCount
++                      : null
++                  }
+                   // A fork would promote the side chat.
+                   {...(embedded ? {} : { onForkFromRun: onForkFromRunStable })}
+                   onOpenThread={onOpenRelatedThreadStable}
+diff --git a/apps/web/src/components/ComposerContextPermissions.tsx b/apps/web/src/components/ComposerContextPermissions.tsx
+index b15da421..1c34a5bc 100644
+--- a/apps/web/src/components/ComposerContextPermissions.tsx
++++ b/apps/web/src/components/ComposerContextPermissions.tsx
+@@ -63,7 +63,7 @@ export function ComposerContextPermissions(props: {
+             render={
+               <ComposerControl
+                 size="xs"
+-                className="ms-auto min-w-0 shrink-0"
++                className="ms-auto min-w-0 shrink-0 group-has-data-[composer-footer-permissions]/composer-surface:hidden"
+                 aria-label={gt`Permissions: ${{ label }}`}
+                 data-composer-context-control
+               />
+diff --git a/apps/web/src/components/DiffPanel.browser.test.tsx b/apps/web/src/components/DiffPanel.browser.test.tsx
+index d8b2b3b5..ff92189a 100644
+--- a/apps/web/src/components/DiffPanel.browser.test.tsx
++++ b/apps/web/src/components/DiffPanel.browser.test.tsx
+@@ -26,6 +26,7 @@ import { page, userEvent } from "vite-plus/test/browser";
+ import "~/index.css";
+ import { act, render } from "../../test/render";
+ import { makeThreadFixture } from "~/test-fixtures";
++import { orchestrationEnvironment } from "../state/orchestration";
+ 
+ type ResultAtom<A> = Atom.Atom<AsyncResult.AsyncResult<A, Error>>;
+ 
+@@ -493,6 +494,80 @@ it("says a turn diff cut off at the server's size limit is incomplete", async ()
+     .toBeVisible();
+ });
+ 
++it.each(["turn", "tool"] as const)(
++  "opens just the selected file of a multi-file %s diff and restores the full review",
++  async (source) => {
++    using context = setup("origin/orphan");
++    const runId = RunId.make("run");
++    const target = {
++      threadId: context.threadRef.threadId,
++      itemId: TurnItemId.make("edit"),
++      revision: "1",
++    };
++    const path = "client/app.ts";
++    const patch = (file: string, text: string) =>
++      `diff --git a/${file} b/${file}\n--- a/${file}\n+++ b/${file}\n@@ -1 +1 @@\n-before\n+${text}\n`;
++    const diff = patch("server/app.ts", "unrelated") + patch(path, "intended");
++    state.diffFilesCollapsed = true;
++    state.checkpoints = [
++      {
++        runId,
++        checkpointTurnCount: 1,
++        checkpointRef: "ref",
++        status: "ready",
++        files: [],
++        assistantMessageId: null,
++        completedAt: "2026-01-01T00:00:00Z",
++      },
++    ];
++    state.checkpointDiff = { diff };
++    state.toolCallItem = { type: "file_change", fileName: path, diffStr: diff };
++    const store = useDiffPanelStore.getState();
++    const later = { ...target, itemId: TurnItemId.make("later") };
++    const detail = Atom.make(
++      AsyncResult.success({
++        item: {
++          type: "file_change",
++          fileName: path,
++          diffStr: patch(path, "second edit") + patch("other.ts", "also unrelated"),
++        } as never,
++      }),
++    );
++    using _read = vi.spyOn(orchestrationEnvironment, "turnItem").mockReturnValue(detail);
++    if (source === "turn") store.selectTurn(context.threadRef, runId, path, "file-only");
++    else
++      store.selectToolCall(context.threadRef, {
++        ...target,
++        focusedFile: path,
++        additionalEdits: [later],
++      });
++    await using screen = await render(
++      <RegistryContext.Provider value={context.registry}>
++        <div className="flex h-[600px] flex-col">
++          <DiffPanel
++            threadRef={context.threadRef}
++            composerDraftTarget={context.threadRef}
++            workspaceMutationId={null}
++            visible
++          />
++        </div>
++      </RegistryContext.Provider>,
++    );
++    await expect.element(screen.getByText("intended", { exact: true })).toBeVisible();
++    if (source === "tool")
++      await expect.element(screen.getByText("second edit", { exact: true })).toBeVisible();
++    await expect
++      .element(screen.getByText("server/app.ts", { exact: true }))
++      .not.toBeInTheDocument();
++    await expect.element(screen.getByText("other.ts", { exact: true })).not.toBeInTheDocument();
++    await act(() => {
++      if (source === "turn") store.selectTurnRepository(context.threadRef, runId, null);
++      else store.selectToolCall(context.threadRef, target);
++    });
++    await expect.element(screen.getByText("server/app.ts", { exact: true }).first()).toBeVisible();
++  },
++);
++
+ it("opens a tool call diff expanded and uses the path its agent recorded", async () => {
+   using context = setup("origin/orphan");
+   state.diffFilesCollapsed = true;
+diff --git a/apps/web/src/components/DiffPanel.tsx b/apps/web/src/components/DiffPanel.tsx
+index c8b87043..9444dba7 100644
+--- a/apps/web/src/components/DiffPanel.tsx
++++ b/apps/web/src/components/DiffPanel.tsx
+@@ -138,6 +138,7 @@ import { createGitDiffFileContentsLoader } from "../lib/diffFileContents";
+ 
+ import { observeIntersection } from "~/lib/observeIntersection";
+ import { useReviewFilePatches } from "./diffs/useReviewFilePatches";
++import { additionalFileEditsAtom } from "./diffs/additionalFileEdits";
+ import { DiffFileLoadingBoundary } from "./diffs/DiffFileLoadingBoundary";
+ import { DiffFileStatus } from "./diffs/DiffFileStatus";
+ import { projectCommitUrl } from "@t3tools/client-runtime/change-request-links";
+@@ -535,9 +536,16 @@ export default function DiffPanel({
+     diffSelection.kind === "branch" || diffSelection.kind === "commit"
+       ? diffSelection.baseRef
+       : null;
+-  const selectedFilePath = diffSelection.kind === "turn" ? (diffSelection.filePath ?? null) : null;
++  const selectedFilePath =
++    diffSelection.kind === "turn"
++      ? (diffSelection.filePath ?? null)
++      : (toolCallSelection?.focusedFile ?? null);
++  const focusedFile =
++    diffSelection.kind === "turn" && !diffSelection.fileOnly ? null : selectedFilePath;
+   const selectedFileRevealRequestId =
+-    diffSelection.kind === "turn" ? diffSelection.revealRequestId : 0;
++    diffSelection.kind === "turn"
++      ? diffSelection.revealRequestId
++      : (toolCallSelection?.revealRequestId ?? 0);
+   const selectedTurn =
+     selectedRunId === null
+       ? undefined
+@@ -552,7 +560,7 @@ export default function DiffPanel({
+         ? `commit:${selectedCommitSha}`
+         : selectedGitScope;
+   const collapseScopeKey = panelThreadRef
+-    ? `${panelThreadRef.environmentId}:${panelThreadRef.threadId}:${reviewSectionId}`
++    ? `${panelThreadRef.environmentId}:${panelThreadRef.threadId}:${reviewSectionId}${focusedFile ? `:file:${focusedFile}` : ""}`
+     : null;
+   const codeViewMountKey = collapseScopeKey ?? reviewSectionId;
+   const selectedCheckpointRange =
+@@ -821,7 +829,7 @@ export default function DiffPanel({
+     selectedGitSource.files?.length
+       ? selectedGitSource
+       : null;
+-  const renderablePatch =
++  const completePatch =
+     shownSections.length > 0
+       ? getRenderablePatchSections(shownSections, `diff-panel:${resolvedTheme}`)
+       : getRenderablePatch(
+@@ -838,9 +846,28 @@ export default function DiffPanel({
+       ? (toolCallItem.changes?.length ?? 0)
+       : 0;
+   const omittedToolCallFiles =
+-    renderablePatch?.kind === "files"
+-      ? Math.max(0, recordedToolCallFileCount - renderablePatch.files.length)
++    completePatch?.kind === "files"
++      ? Math.max(0, recordedToolCallFileCount - completePatch.files.length)
+       : 0;
++  const additional = useAtomValue(
++    additionalFileEditsAtom(
++      visible ? toolCallSelection : null,
++      threadRef?.environmentId,
++      activeCwd,
++      diffIgnoreWhitespace,
++    ),
++  );
++  const selectedFiles =
++    focusedFile && completePatch?.kind === "files"
++      ? completePatch.files.filter((file) => resolveFileDiffPath(file) === focusedFile)
++      : [];
++  const focusedFiles = [...selectedFiles, ...additional.files];
++  const renderablePatch =
++    focusedFiles.length > 0
++      ? { kind: "files" as const, files: focusedFiles, sourceFiles: focusedFiles }
++      : focusedFile
++        ? null
++        : completePatch;
+   const fileStats = new Map(lazySource?.files?.map((file) => [file.path, file]));
+   const sourceLineStat =
+     isGitSelection && selectedGitSource?.files
+@@ -999,7 +1026,7 @@ export default function DiffPanel({
+   const shownFileEntries = renderableFileEntries.filter(({ fileDiff }) => isFileShown(fileDiff));
+   const shownFileKeys = shownFileEntries.map((file) => file.fileKey);
+   const defaultCollapsedDiffFileKeys =
+-    !toolCallSelection && settings.diffFilesCollapsed
++    !focusedFile && !toolCallSelection && settings.diffFilesCollapsed
+       ? new Set(diffFileKeys)
+       : EMPTY_COLLAPSED_DIFF_FILE_KEYS;
+   const storedCollapsedDiffFileKeys = useDiffPanelSessionStore((state) =>
+@@ -1070,7 +1097,11 @@ export default function DiffPanel({
+     codeViewScroll.discard();
+     updateCollapsedDiffFiles((current) => {
+       const next = new Set(current);
+-      next.delete(file.fileKey);
++      if (focusedFile) {
++        for (const key of diffFileKeys) next.delete(key);
++      } else {
++        next.delete(file.fileKey);
++      }
+       return next;
+     });
+     if (lazySource) requestFile(filePath);
+@@ -1928,7 +1959,21 @@ export default function DiffPanel({
+                 <p className="mb-2 text-2xs text-error/80">{selectedPatchError}</p>
+               </div>
+             )}
+-            {!renderablePatch && toolCallPreview && toolCallPreview.content.length > 0 ? (
++            {(additional.incomplete ||
++              (additional.files.length > 0 &&
++                selectedFiles.length === 0 &&
++                !isLoadingSelectedPatch)) && (
++              <p className="border-b border-border/70 px-3 py-1.5 text-2xs text-muted-foreground">
++                <T>Some edits to this file are unavailable.</T>
++              </p>
++            )}
++            {focusedFile && (additional.pending || isLoadingSelectedPatch) ? (
++              <DiffPanelLoadingState label={selectedPatchLoadingLabel} />
++            ) : focusedFile && completePatch && !renderablePatch ? (
++              <div className="flex flex-1 items-center justify-center px-3 text-xs text-muted-foreground">
++                <T>No recorded diff available for this file.</T>
++              </div>
++            ) : !renderablePatch && toolCallPreview && toolCallPreview.content.length > 0 ? (
+               <div className="min-h-0 flex-1 space-y-3 overflow-auto p-3 text-xs">
+                 <p className="text-muted-foreground">
+                   <T>The provider recorded file content without a diff.</T>
+diff --git a/apps/web/src/components/chat/ChatCanvas.tsx b/apps/web/src/components/chat/ChatCanvas.tsx
+index 67c45d8b..e58c208a 100644
+--- a/apps/web/src/components/chat/ChatCanvas.tsx
++++ b/apps/web/src/components/chat/ChatCanvas.tsx
+@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState, type ComponentProps, type CSSPropert
+ import { useStore } from "zustand";
+ import { ChatCanvasContext, ChatCanvasTimelineContext } from "./ChatCanvasContext";
+ import type { ChatCanvasPreview } from "./chatCanvasLayout";
++import { THREAD_DETAILS_CARD_GAP } from "./threadDetailsCardLayout";
+ import {
+   resolveChatCanvasModel,
+   selectCanvasMeasurements,
+@@ -9,12 +10,13 @@ import {
+ } from "./canvasStore";
+ import { selectThreadPanelOpen, useRightPanelStore } from "../../rightPanelStore";
+ import { observeResize } from "../../lib/observeResize";
++import { RESIZABLE_WIDTH_PROPERTY } from "../../hooks/useResizableWidth";
+ import type { ScopedThreadRef } from "@t3tools/contracts";
+ 
+ function panelWidthTransitions(element: HTMLElement) {
+   const panels = element
+     .closest("[data-panel-animations]")
+-    ?.querySelectorAll('[data-slot="sidebar-gap"], [data-preview-panel-mode="inline"]');
++    ?.querySelectorAll('[data-slot="sidebar-gap"]');
+   return Array.from(panels ?? []).flatMap((panel) =>
+     panel
+       .getAnimations()
+@@ -71,7 +73,9 @@ export function ChatCanvas({
+   const htmlPreviewWidthProbeRef = useRef<HTMLDivElement | null>(null);
+   const detailsCardWidthProbeRef = useRef<HTMLDivElement | null>(null);
+   const [timelineElement, registerTimeline] = useState<HTMLElement | null>(null);
+-  const measurements = useStore(store, (state) => selectCanvasMeasurements(state, rightPanelOpen));
++  const measurements = useStore(store, (state) =>
++    selectCanvasMeasurements(state, rightPanelOpen, threadRef),
++  );
+   const detailsCardMeasurement = useStore(store, (state) => state.detailsCardMeasurement);
+   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- observes canvas, find bar and timeline resizes and writes the measurements to the canvas store
+   useLayoutEffect(() => {
+@@ -83,6 +87,7 @@ export function ChatCanvas({
+     const findBar =
+       detailsCardTopInset > 0 ? element.querySelector<HTMLElement>("[data-thread-find-bar]") : null;
+     let disposed = false;
++    const workspace = element.closest("[data-chat-column]")?.parentElement;
+     // Seeking forces layout, so it runs once when a transition starts, not every frame.
+     let transitionWidths: ReturnType<typeof measureTransitionWidths> = null;
+     const measure = () => {
+@@ -111,6 +116,16 @@ export function ChatCanvas({
+         }
+       }
+       const canvasBounds = element.getBoundingClientRect();
++      // The panel keeps its requested width even while its outer edge is moving. Read it
++      // directly so reversing a transition doesn't change which side of the card it takes.
++      const panel = workspace?.querySelector<HTMLElement>(
++        ':scope > [data-preview-panel-mode="inline"][data-preview-panel-maximized="false"]',
++      );
++      const panelWidth = Number.parseFloat(
++        panel?.style.getPropertyValue(RESIZABLE_WIDTH_PROPERTY) ?? "",
++      );
++      const workspaceWidth = workspace && Number.isFinite(panelWidth) ? workspace.clientWidth : 0;
++      const narrowestWidth = transitionWidths?.narrowestWidth ?? width;
+       const findBarBounds = findBar?.getBoundingClientRect();
+       const styles = getComputedStyle(probe);
+       store.getState().setMeasurements(
+@@ -124,7 +139,11 @@ export function ChatCanvas({
+                 }
+               : null,
+           width,
+-          narrowestWidth: transitionWidths?.narrowestWidth ?? width,
++          workspaceWidth,
++          narrowestWidth:
++            workspaceWidth > 0
++              ? Math.min(narrowestWidth, workspaceWidth - panelWidth)
++              : narrowestWidth,
+           height: element.clientHeight,
+           padding: Number.parseFloat(styles.paddingLeft),
+           maxChatWidth: Number.parseFloat(styles.width),
+@@ -137,6 +156,7 @@ export function ChatCanvas({
+             : 0,
+         },
+         rightPanelOpen,
++        threadRef,
+       );
+     };
+     measure();
+@@ -149,7 +169,14 @@ export function ChatCanvas({
+       disposed = true;
+       stopObserving();
+     };
+-  }, [store, composerOverlayElement, timelineElement, detailsCardTopInset, rightPanelOpen]);
++  }, [
++    store,
++    composerOverlayElement,
++    timelineElement,
++    detailsCardTopInset,
++    rightPanelOpen,
++    threadRef,
++  ]);
+   const detailsCardInlineOpen = useRightPanelStore((state) =>
+     threadRef === null
+       ? false
+@@ -173,6 +200,13 @@ export function ChatCanvas({
+     detailsCardPlacement: model.detailsCardPlacement,
+   };
+   const { layout } = context;
++  // Resolve the changing right inset against the live CSS width, even before the
++  // resize observer delivers the next frame. A floating preview owns its own lane.
++  const card = model.detailsCardAnchor;
++  const pinned = !preview && detailsCardInlineOpen && card && card.right < THREAD_DETAILS_CARD_GAP;
++  const insetEnd = pinned
++    ? `max(0px, 100% - ${card.x}px + var(--chat-lane-inset-start))`
++    : `${layout.chat.insetEnd}px`;
+   const frame = layout.overlapsChat ? layout.frame : null;
+   const height = model.container.height;
+   // A floating preview over the lower half of the chat covers the timeline's last rows.
+@@ -198,7 +232,7 @@ export function ChatCanvas({
+           {
+             "--chat-timeline-gutter": `${measurements.timelineGutter}px`,
+             "--chat-lane-inset-start": `${layout.chat.insetStart}px`,
+-            "--chat-lane-inset-end": `${layout.chat.insetEnd}px`,
++            "--chat-lane-inset-end": insetEnd,
+             ...htmlPreviewLane,
+           } as CSSProperties
+         }
+diff --git a/apps/web/src/components/chat/ChatComposer.tsx b/apps/web/src/components/chat/ChatComposer.tsx
+index a5bd88ad..1e0e2705 100644
+--- a/apps/web/src/components/chat/ChatComposer.tsx
++++ b/apps/web/src/components/chat/ChatComposer.tsx
+@@ -535,7 +535,7 @@ export interface ChatComposerProps {
+   pullRequestRepository: string | null;
+   threadPullRequests: ReadonlyArray<ThreadPullRequestLink> | undefined;
+   onComposerOverlayHeightChange: (height: number) => void;
+-  /** The new-thread strip names the permissions, so the controls row hides its chip. */
++  /** The new-thread strip can show permissions while the composer is collapsed. */
+   permissionsShownInStrip: boolean;
+ 
+   promptRef: React.RefObject<string>;
+@@ -4921,7 +4921,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+                     ref={attachExpandedComposerControls}
+                     data-chat-composer-controls="footer"
+                     data-chat-composer-footer-controls="true"
+-                    className={cn("relative flex min-w-0 flex-1 items-center justify-end gap-0.5")}
++                    className="relative flex min-w-0 flex-1 items-center justify-end gap-0.5 has-data-[composer-footer-permissions]:justify-between"
+                   >
+                     {composerControls}
+                   </div>
+diff --git a/apps/web/src/components/chat/CodexPicker.css b/apps/web/src/components/chat/CodexPicker.css
+new file mode 100644
+index 00000000..c4c8c12a
+--- /dev/null
++++ b/apps/web/src/components/chat/CodexPicker.css
+@@ -0,0 +1,487 @@
++[data-codex-picker],
++button[data-chat-provider-model-picker][data-codex-trigger] {
++  font-family: "Inter Variable", -apple-system, BlinkMacSystemFont, sans-serif;
++  -webkit-font-smoothing: antialiased;
++  font-size: 13px;
++  font-weight: 400;
++  letter-spacing: normal;
++  color: var(--foreground);
++}
++button[data-chat-provider-model-picker][data-codex-trigger] {
++  height: 28px;
++  padding-inline: 9px;
++  border-radius: 999px;
++}
++button[data-chat-provider-model-picker][data-codex-trigger]:is(:hover, [data-popup-open]) {
++  background: color-mix(in srgb, currentColor 8%, transparent);
++}
++[data-chat-composer-footer-controls]:has([data-codex-trigger]) + [data-composer-microphone] {
++  margin-inline-start: -6px;
++}
++[data-composer-footer-permissions] button {
++  color: color-mix(in srgb, var(--color-muted-foreground) 90%, transparent);
++}
++[data-composer-footer-permissions] button [data-composer-control-icon] {
++  color: inherit;
++}
++[data-composer-footer-permissions] button:is(:hover, :focus-visible, [data-popup-open]) {
++  color: var(--color-foreground);
++}
++[data-codex-picker] {
++  --picker-secondary: #717171;
++  --picker-subtle: #767676;
++  --picker-accent: #0867a5;
++  --picker-track: #e6e6e6;
++  width: min(255px, calc(100vw - 16px));
++  max-height: var(--available-height);
++  border-radius: 16px;
++  background: #fafafa;
++  box-shadow:
++    inset 0 0 0 0.5px rgb(0 0 0 / 12%),
++    0 8px 18px rgb(0 0 0 / 10%);
++  overflow: hidden;
++}
++.dark [data-codex-picker] {
++  --picker-secondary: #999;
++  --picker-subtle: #858585;
++  --picker-accent: #bfdaec;
++  --picker-track: #404040;
++  background: #2c2c2c;
++  color: #d5d5d5;
++  box-shadow:
++    inset 0 0 0 0.5px rgb(255 255 255 / 12%),
++    0 8px 18px rgb(0 0 0 / 10%);
++}
++.dark button[data-chat-provider-model-picker][data-codex-trigger] {
++  color: #d5d5d5;
++}
++[data-codex-trigger] [data-composer-control-label] {
++  color: #888;
++  font-size: 13px;
++}
++[data-codex-picker] button:focus-visible {
++  outline: 1px solid var(--picker-accent);
++  outline-offset: -2px;
++}
++[data-codex-tool] {
++  display: grid;
++  place-items: center;
++  flex-shrink: 0;
++  width: 26px;
++  height: 26px;
++  border-radius: 50%;
++  color: var(--picker-subtle);
++  cursor: pointer;
++}
++[data-codex-tool]:is(:hover, [aria-pressed="true"]) {
++  color: var(--picker-accent);
++}
++[data-codex-tool]:hover {
++  background: color-mix(in srgb, currentColor 9%, transparent);
++}
++[data-codex-tool]:disabled {
++  pointer-events: none;
++  opacity: 0.5;
++}
++[data-codex-summary] {
++  padding: 8px 12.5px 12.5px;
++  text-align: center;
++}
++[data-codex-slider] {
++  margin-top: 12.5px;
++  position: relative;
++  height: 24px;
++  border-radius: 999px;
++  background: var(--picker-track);
++  box-shadow: inset 0 0 0 0.5px #8883;
++}
++[data-codex-slider-fill] {
++  position: absolute;
++  inset: 0 auto 0 0;
++  background-image: linear-gradient(90deg, #007acc, transparent 94%);
++  border-radius: inherit;
++  overflow: hidden;
++}
++[data-codex-particles] {
++  position: absolute;
++  inset: 0;
++}
++/* Two repeating strips drift from the thumb towards the start of the track. */
++[data-codex-particles]::before,
++[data-codex-particles]::after {
++  content: "";
++  position: absolute;
++  inset: 0;
++  width: calc(100% + 240px);
++  background-size: 240px 24px;
++  background-image:
++    radial-gradient(circle at 16px 18px, #d7edff 0.7px, #93cbff55 1.4px, transparent 3px),
++    radial-gradient(circle at 52px 8px, #b4dbff 0.8px, transparent 1.4px),
++    radial-gradient(circle at 81px 17px, #d7edff 0.6px, transparent 1.35px),
++    radial-gradient(circle at 111px 12px, #b5d4fe 0.8px, transparent 1.65px),
++    radial-gradient(circle at 154px 5px, #cfeaff 0.8px, transparent 1.4px),
++    radial-gradient(circle at 179px 16px, #a3cafe 0.7px, transparent 1.6px),
++    radial-gradient(circle at 204px 10px, #e3efff 0.7px, transparent 1.45px);
++}
++[data-codex-particles]::after {
++  background-position: 18px 0;
++  opacity: 0.72;
++  rotate: x 180deg;
++}
++[data-codex-slider] > span:not([data-codex-thumb]) {
++  pointer-events: none;
++}
++[data-codex-slider] [data-filled] {
++  opacity: 0;
++}
++[data-codex-slider] [data-step-hovered] {
++  scale: 1.65;
++}
++[data-codex-thumb] {
++  position: absolute;
++  top: 50%;
++  translate: -50% -50%;
++  width: 28px;
++  height: 28px;
++  border-radius: 50%;
++  background: white;
++  box-shadow: 0 1px 4px #0002;
++  pointer-events: none;
++  z-index: 1;
++}
++[data-codex-picker]:focus:not(:hover) [data-codex-thumb] {
++  box-shadow: 0 0 0 3px #007acc;
++}
++[data-codex-slider] input[type="range"] {
++  appearance: none;
++  position: absolute;
++  inset: -2px;
++  margin: 0;
++  width: calc(100% + 4px);
++  height: 28px;
++  border-radius: 999px;
++  background: transparent;
++  cursor: pointer;
++  outline-offset: 2px;
++  outline-color: var(--picker-accent);
++  touch-action: pan-y;
++}
++[data-codex-slider] input::-webkit-slider-thumb {
++  appearance: none;
++  width: 28px;
++  height: 28px;
++  border-radius: 50%;
++  background: transparent;
++}
++[data-codex-slider] input:disabled {
++  cursor: default;
++}
++
++[data-codex-picker].dropdown-glass {
++  border: 0;
++  scale: 1;
++  transition-property: opacity;
++}
++[data-codex-picker] [data-slot="popover-viewport"] {
++  overflow: clip;
++}
++[data-slot="popover-positioner"]:has(> [data-codex-picker]) {
++  /* Reserve the list width so resizing the card never moves the anchor. */
++  width: min(calc(255px * 1.3), calc(100vw - 16px));
++  transition: none;
++  pointer-events: none;
++}
++[data-codex-picker][data-open] {
++  pointer-events: auto;
++}
++[data-codex-picker][data-align="end"] {
++  inset-inline-end: 0;
++  /* Base UI sets the popup's start edge inline, even for end-aligned triggers. */
++  inset-inline-start: auto !important;
++}
++
++[data-codex-pages] {
++  position: relative;
++  overflow: clip;
++  interpolate-size: allow-keywords;
++}
++[data-codex-picker]:has([data-codex-pages="models"]) {
++  width: 100%;
++}
++[data-codex-pages="models"] {
++  height: min(321px, var(--available-height));
++}
++/* Keep the effort pane in flow during both transitions so auto always measures the card. */
++[data-switching] > [data-codex-page="models"] {
++  position: absolute;
++  inset: 0 0 auto;
++}
++[data-codex-page][inert] {
++  pointer-events: none;
++  opacity: 0;
++}
++[data-picker-heading] {
++  position: relative;
++  display: flex;
++  justify-content: center;
++  height: 40px;
++}
++[data-codex-picker] [data-picker-model] {
++  display: flex;
++  flex-direction: column;
++  align-items: center;
++  justify-content: center;
++  max-width: 78%;
++  min-width: min(121px, 78%);
++  line-height: 17px;
++  gap: 1px;
++  padding: 2px 10px 0;
++  border-radius: 6px;
++  cursor: pointer;
++}
++[data-picker-model]:hover {
++  background: color-mix(in srgb, var(--foreground) 6%, transparent);
++}
++[data-codex-trigger] [data-chat-provider-model-picker-icon] > * {
++  filter: grayscale(1);
++  opacity: 0.58;
++}
++[data-codex-tool] {
++  --chat-composer-glass-surface: #fafafa;
++}
++.dark [data-codex-tool] {
++  --chat-composer-glass-surface: #2c2c2c;
++}
++[data-codex-tool] > svg,
++[data-codex-tool] > span[aria-hidden] {
++  scale: 1.15;
++}
++[data-codex-tool][data-speed="ultrafast"] {
++  color: #9962f4;
++}
++.dark [data-codex-tool][data-speed="ultrafast"] {
++  color: #d7c2ff;
++}
++
++[data-codex-picker] [data-model-picker-content] > .flex-1 {
++  background: transparent;
++}
++[data-codex-search] {
++  display: flex;
++  align-items: center;
++  padding: 4px 6px 0 12.5px;
++  height: 32px;
++  flex: none;
++}
++[data-codex-search] > label {
++  padding: 0;
++  flex: 1;
++}
++[data-codex-search] > label > div {
++  padding: 0;
++  border: none;
++  transform: none;
++}
++[data-codex-search] label svg {
++  display: none;
++}
++[data-codex-picker] [data-codex-search] input {
++  font: inherit;
++  font-size: 13px;
++  padding: 0;
++  height: 26px;
++}
++[data-codex-search] input::placeholder {
++  color: var(--picker-subtle);
++}
++[data-codex-picker] [data-slot="combobox-item"] {
++  min-height: 27px;
++  padding: 1px 7px 1px 4.5px;
++  border-radius: 7px;
++  color: inherit;
++}
++[data-codex-picker] [data-slot="combobox-item"] .text-sm {
++  font-size: 13px;
++}
++[data-codex-picker] [data-slot="combobox-item"][data-selected]:not(:hover) {
++  background: transparent;
++}
++[data-codex-picker] .scrollbar-gutter-stable {
++  padding-block: 2px;
++  scrollbar-width: none;
++  scrollbar-gutter: auto;
++  mask-image: none;
++}
++@media (pointer: fine) {
++  [data-codex-picker]
++    [data-slot="combobox-item"]:not(:hover, :focus-within, [data-highlighted])
++    [data-codex-row-actions] {
++    opacity: 0;
++    position: absolute;
++    right: 28px;
++    pointer-events: none;
++  }
++}
++
++[data-codex-picker] [data-picker-level] {
++  font-size: 14px;
++  color: var(--picker-accent);
++}
++[data-codex-picker] [data-picker-model] {
++  font-size: 12px;
++  color: var(--picker-secondary);
++}
++[data-codex-picker] [data-slot="combobox-list"] {
++  padding: 0;
++}
++
++@media (prefers-reduced-motion: no-preference) {
++  [data-slot="popover-positioner"]:has(> [data-codex-picker]) {
++    /* Panel height and content offsets sampled at 60 Hz, with the lower edge anchored. */
++    --picker-ease: linear(
++      0,
++      0.138,
++      0.388,
++      0.589,
++      0.732,
++      0.821,
++      0.882,
++      0.922,
++      0.946,
++      0.964,
++      0.978,
++      0.985,
++      0.993,
++      0.996,
++      0.998,
++      1
++    );
++  }
++  [data-codex-picker] {
++    --effort-change: 200ms cubic-bezier(0.2, 0.75, 0.22, 1);
++    transition-duration: 110ms;
++    transition-timing-function: linear(0, 0.02, 0.15, 0.35, 0.65, 0.93, 0.98, 1);
++  }
++  [data-codex-picker].dropdown-glass:has([data-codex-pages][data-switching]) {
++    transition:
++      width 250ms var(--picker-ease),
++      opacity 110ms ease;
++  }
++  [data-codex-pages][data-switching] {
++    transition: height 250ms var(--picker-ease);
++  }
++  [data-codex-page="effort"] {
++    --page-offset: -16px;
++  }
++  [data-codex-page="models"] {
++    --page-offset: 16px;
++  }
++  [data-switching] > [data-codex-page]:not([inert]) {
++    animation:
++      picker-enter 250ms var(--picker-ease) both,
++      picker-reveal 150ms linear both;
++  }
++  [data-switching] > [data-codex-page][inert] {
++    animation:
++      picker-exit 250ms var(--picker-ease) both,
++      picker-hide 115ms linear both;
++  }
++  [data-codex-slider-fill] {
++    transition:
++      width var(--effort-change),
++      background-color var(--effort-change);
++  }
++  [data-codex-particles] {
++    clip-path: inset(0);
++    transition: clip-path 1100ms linear;
++  }
++  [data-codex-pages="effort"][data-switching] [data-codex-particles] {
++    clip-path: inset(0 0 0 100%);
++    transition: none;
++  }
++  [data-codex-particles]::before {
++    animation: picker-drift 1840ms linear infinite;
++  }
++  [data-codex-particles]::after {
++    animation: picker-drift 2190ms linear infinite;
++  }
++  [data-codex-thumb] {
++    transition:
++      left var(--effort-change),
++      box-shadow 80ms ease;
++  }
++  [data-codex-slider] > span:not([data-codex-thumb]) {
++    transition:
++      scale 90ms ease-out,
++      opacity 125ms ease;
++  }
++  [data-picker-level] {
++    animation: picker-label 165ms ease-out;
++  }
++  [data-codex-page] [data-picker-model] {
++    transition: background-color 70ms ease;
++  }
++}
++@keyframes picker-enter {
++  from {
++    transform: translateY(var(--page-offset));
++  }
++  to {
++    transform: translateY(0);
++  }
++}
++@keyframes picker-exit {
++  from {
++    transform: translateY(0);
++  }
++  to {
++    transform: translateY(var(--page-offset));
++  }
++}
++@keyframes picker-reveal {
++  0%,
++  17% {
++    opacity: 0;
++  }
++  33% {
++    opacity: 0.2;
++  }
++  55% {
++    opacity: 0.7;
++  }
++  75% {
++    opacity: 0.95;
++  }
++  100% {
++    opacity: 1;
++  }
++}
++@keyframes picker-hide {
++  0% {
++    opacity: 1;
++  }
++  29% {
++    opacity: 0.53;
++  }
++  57% {
++    opacity: 0.2;
++  }
++  100% {
++    opacity: 0;
++  }
++}
++@keyframes picker-label {
++  from {
++    opacity: 0.3;
++    transform: translateY(3px);
++  }
++  to {
++    opacity: 1;
++    transform: translateY(0);
++  }
++}
++@keyframes picker-drift {
++  to {
++    transform: translateX(-240px);
++  }
++}
+diff --git a/apps/web/src/components/chat/ComposerControlsBar.tsx b/apps/web/src/components/chat/ComposerControlsBar.tsx
+index a155da88..5c1617f4 100644
+--- a/apps/web/src/components/chat/ComposerControlsBar.tsx
++++ b/apps/web/src/components/chat/ComposerControlsBar.tsx
+@@ -55,7 +55,7 @@ export function ComposerControlsBar(props: {
+   promptUltrathink: PromptUltrathink;
+   onPromptEdit: (edit: (prompt: string) => string) => void;
+   effortDisplay: EffortDisplay;
+-  /** The strip under a new thread names the permissions, so the row does not repeat them. */
++  /** The collapsed row can leave permissions to the new-thread strip. */
+   permissionsShownInStrip: boolean;
+   compatibleRuntimeMode: RuntimeMode;
+   defaultRuntimeMode: RuntimeMode | undefined;
+@@ -221,6 +221,7 @@ export function ComposerControlsBar(props: {
+         MODEL_TRIGGER_STATES,
+         composerControlsCollapsed ? "min-w-13 shrink text-xs!" : "min-w-13",
+       )}
++      speed={effort.speed}
+       triggerSuffix={effort.suffix}
+       triggerDetail={effort.detail}
+       triggerShortcuts={
+@@ -268,7 +269,7 @@ export function ComposerControlsBar(props: {
+     </ComposerControl>
+   ) : (
+     <>
+-      {composerModelPicker}
++      {composerControlsCollapsed && composerModelPicker}
+ 
+       <>
+         {restingBlockDefs.map((def, index) => {
+@@ -277,6 +278,7 @@ export function ComposerControlsBar(props: {
+             <div
+               key={def.id}
+               data-resting-block={def.id}
++              data-composer-footer-permissions={!composerControlsCollapsed || undefined}
+               data-composer-block-icon-only={
+                 index >= restingBlockDefs.length - iconOnlyBlockCount ? "true" : "false"
+               }
+@@ -313,6 +315,7 @@ export function ComposerControlsBar(props: {
+           />
+         </div>
+       </>
++      {!composerControlsCollapsed && composerModelPicker}
+     </>
+   );
+ }
+diff --git a/apps/web/src/components/chat/ComposerFooterControls.tsx b/apps/web/src/components/chat/ComposerFooterControls.tsx
+index 5aa9abea..bebbbd60 100644
+--- a/apps/web/src/components/chat/ComposerFooterControls.tsx
++++ b/apps/web/src/components/chat/ComposerFooterControls.tsx
+@@ -24,7 +24,7 @@ export const ComposerFooterModeControls = memo(function ComposerFooterModeContro
+   runtimeModeOptions: ReadonlyArray<RuntimeModeOption>;
+   size?: "sm" | "xs";
+   hidden?: boolean;
+-  /** How the permissions chip shows: hidden while the thread matches the user's default. */
++  /** The collapsed composer may show only the icon or omit the chip. */
+   accessDisplay?: "label" | "icon" | "hidden";
+   /** Draw the icon in the label color, not muted (the mode differs from the user's default). */
+   emphasized?: boolean;
+@@ -60,7 +60,6 @@ export const ComposerFooterModeControls = memo(function ComposerFooterModeContro
+                   ref={permissionsChipRef}
+                   data-composer-shortcut="composer.mode"
+                   size={size}
+-                  // Mirrors the model trigger's trailing pe-1 so the gaps on both sides of the chip match.
+                   className="ps-1.5"
+                   aria-label={gt`Permissions: ${{ mode: runtimeModeOption.label }}`}
+                 />
+@@ -71,7 +70,6 @@ export const ComposerFooterModeControls = memo(function ComposerFooterModeContro
+           <ComposerControlIcon
+             icon={RuntimeModeIcon}
+             size={size}
+-            // Match the label, not full foreground: the chip's presence already marks the mode.
+             {...(props.emphasized ? { className: "text-current" } : {})}
+           />
+           <span
+diff --git a/apps/web/src/components/chat/ComposerModelEffort.tsx b/apps/web/src/components/chat/ComposerModelEffort.tsx
+index fc83fbd9..804753a2 100644
+--- a/apps/web/src/components/chat/ComposerModelEffort.tsx
++++ b/apps/web/src/components/chat/ComposerModelEffort.tsx
+@@ -8,7 +8,14 @@ import type { ProviderOptionDescriptor, RuntimeMode } from "@t3tools/contracts";
+ import type { EffortDisplay } from "@t3tools/contracts/settings";
+ import { getProviderOptionCurrentLabel } from "@t3tools/shared/model";
+ import { msg, T, useGT, useMessages } from "gt-react";
+-import { CheckIcon, ChevronRightIcon, ChevronUpIcon, WorkflowIcon } from "lucide-react";
++import {
++  CheckIcon,
++  ChevronRightIcon,
++  ChevronUpIcon,
++  RotateCcwIcon,
++  WorkflowIcon,
++  ZapIcon,
++} from "lucide-react";
+ import { type KeyboardEvent, type ReactNode, use, useRef, useState } from "react";
+ 
+ import { m, type MessageResolver } from "~/i18n/messages";
+@@ -38,7 +45,7 @@ import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+ type SelectDescriptor = Extract<ProviderOptionDescriptor, { type: "select" }>;
+ type BooleanDescriptor = Extract<ProviderOptionDescriptor, { type: "boolean" }>;
+ 
+-/** Service tiers, Claude's Fast mode, and Ultracode sit in the footer, not the column. */
++/** The bolt owns response speed. Ultracode is a separate workflow in the options footer. */
+ function splitSpeed(
+   selects: ReadonlyArray<SelectDescriptor>,
+   toggles: ReadonlyArray<BooleanDescriptor>,
+@@ -88,10 +95,10 @@ export function describeComposerEffort(
+   effortDisplay: EffortDisplay,
+   size: ComposerControlSize,
+   resolve: MessageResolver = m,
+-): { suffix: ReactNode; detail: string | null } {
+-  if (!traits) return { suffix: null, detail: null };
++): { suffix: ReactNode; detail: string | null; speed: string | null } {
++  if (!traits) return { suffix: null, detail: null, speed: null };
+   const visibility = getTraitsSectionVisibility({ ...traits, resolve });
+-  if (!visibility.hasAnyControls) return { suffix: null, detail: null };
++  if (!visibility.hasAnyControls) return { suffix: null, detail: null, speed: null };
+   const modelSelection =
+     traits.instanceId && traits.model
+       ? { instanceId: traits.instanceId, model: traits.model, options: traits.modelOptions ?? [] }
+@@ -137,7 +144,6 @@ export function describeComposerEffort(
+               modelSelection,
+               traits.reportedModelSelection,
+             ) ?? (reasoning.id === "thinking" ? reasoning.label : null));
+-  const fast = display.speedLabel === "Fast" || display.speedLabel === "Ultrafast";
+   // Agent options such as modes live in the picker; the trigger adds only the context window.
+   const contextWindow =
+     visibility.contextWindowDescriptor &&
+@@ -146,9 +152,10 @@ export function describeComposerEffort(
+       modelSelection,
+       traits.reportedModelSelection,
+     );
+-  if (!word && !glyph && !fast && !display.ultracode && !contextWindow)
+-    return { suffix: null, detail: display.label };
++  if (!word && !glyph && !display.ultracode && !contextWindow)
++    return { suffix: null, detail: display.label, speed: display.speedLabel };
+   return {
++    speed: display.speedLabel,
+     detail: display.label,
+     suffix: (
+       <span
+@@ -165,7 +172,7 @@ export function describeComposerEffort(
+         ) : glyph ? (
+           <EffortGlyph count={glyph.count} filled={glyph.filled} size={size} />
+         ) : null}
+-        {fast ? <FastBolt ultra={display.speedLabel === "Ultrafast"} /> : null}
++
+         {display.ultracode ? (
+           <WorkflowIcon aria-hidden="true" data-composer-control-icon className="size-3" />
+         ) : null}
+@@ -544,11 +551,182 @@ function NoEffortRow() {
+   );
+ }
+ 
+-/** The model picker's effort column: the selected model's levels and its other options. */
++function QuickEffort(props: { traits: TraitsSelectionInput }) {
++  const traits = useTraitsSelection(props.traits);
++  const gt = useGT();
++  const messages = useMessages();
++  const { effort } = columnControls(traits.selectDescriptors, traits.booleanDescriptors);
++  const { speedSelect, fastToggle } = splitSpeed(
++    traits.selectDescriptors,
++    traits.booleanDescriptors,
++  );
++  const speedChoices = speedSelect ? selectableProviderOptionChoices(speedSelect) : [];
++  const speed = speedSelect ? traits.selectValue(speedSelect) : null;
++  const speedIndex = speedChoices.findIndex((choice) => choice.id === speed);
++  const activeSpeed = speedChoices[speedIndex];
++  const nextSpeed = speedChoices[speedIndex + 1] ?? speedChoices[0];
++  const ultra = activeSpeed?.id === "ultrafast" || activeSpeed?.label === "Ultrafast";
++  const fast = ultra || activeSpeed?.label === "Fast" || !!fastToggle?.currentValue;
++  const speedLabel = speedSelect?.label ?? fastToggle?.label;
++  const currentSpeedLabel = activeSpeed?.label ?? (fast ? gt`Fast` : gt`Standard`);
++  const toggleSpeed = () => {
++    if (speedSelect && nextSpeed) traits.changeSelect(speedSelect, nextSpeed.id);
++    else if (fastToggle) traits.changeBoolean(fastToggle.id, !fast);
++  };
++  const descriptor = effort?.kind === "select" ? effort.descriptor : null;
++  const choices = descriptor ? selectableProviderOptionChoices(descriptor) : [];
++  const current = descriptor ? traits.selectValue(descriptor) : null;
++  const showParticles = current === "max" || current === "ultra" || current === "persistent";
++  const index = choices.findIndex((choice) => choice.id === current);
++  const baseline = choices.find((choice) => choice.isDefault);
++  const locked =
++    traits.ultrathinkInBodyText && descriptor?.id === traits.primarySelectDescriptor?.id;
++  const canSlide =
++    descriptor && index >= 0 && choices.length > 1 && !locked && !traits.modelIsUnavailable;
++  const label =
++    choices[index]?.label ?? (effort && traits.currentLabel(effort.descriptor)) ?? gt`Options`;
++  const [hoveredStep, setHoveredStep] = useState<number | null>(null);
++  const position = (step: number) =>
++    `calc(12px + (100% - 24px) * ${step / Math.max(1, choices.length - 1)})`;
++  return (
++    <PickerSummary
++      label={label}
++      speed={
++        speedLabel && !traits.modelIsUnavailable && (!speedSelect || speedChoices.length > 1) ? (
++          <SharedTooltipTrigger
++            label={`${currentSpeedLabel} → ${nextSpeed?.label ?? (fast ? gt`Standard` : gt`Fast`)}`}
++            render={
++              <button
++                type="button"
++                data-codex-tool
++                data-speed={activeSpeed?.id}
++                aria-label={speedLabel}
++                aria-description={currentSpeedLabel}
++                aria-pressed={fast}
++                onClick={toggleSpeed}
++              />
++            }
++          >
++            {fast ? (
++              <FastBolt ultra={ultra} />
++            ) : (
++              <ZapIcon aria-hidden="true" className="size-3.5" />
++            )}
++          </SharedTooltipTrigger>
++        ) : null
++      }
++      reset={
++        canSlide && baseline ? (
++          <button
++            type="button"
++            data-codex-tool
++            aria-label={gt`Reset to default`}
++            aria-description={baseline.label}
++            disabled={current === baseline.id}
++            onClick={() => traits.changeSelect(descriptor, baseline.id)}
++          >
++            <RotateCcwIcon className="size-[15px]" />
++          </button>
++        ) : null
++      }
++    >
++      {canSlide ? (
++        <div data-codex-slider>
++          <div
++            data-codex-slider-fill
++            style={{
++              width: position(index),
++              backgroundColor: `color-mix(in oklab, #007acc, #9146ed ${(100 * index) / (choices.length - 1)}%)`,
++            }}
++          >
++            {showParticles && <span data-codex-particles aria-hidden="true" />}
++          </div>
++          <span data-codex-thumb aria-hidden="true" style={{ left: position(index) }} />
++          {choices.map((choice, step) => (
++            <span
++              key={choice.id}
++              data-step-hovered={step === hoveredStep || undefined}
++              data-filled={step <= index || undefined}
++              aria-hidden="true"
++              className="absolute top-1/2 size-1 -translate-1/2 rounded-full bg-current opacity-25"
++              style={{ left: position(step) }}
++            />
++          ))}
++          <input
++            type="range"
++            min={0}
++            max={choices.length - 1}
++            step={1}
++            value={index}
++            aria-label={descriptor.label}
++            aria-valuetext={label}
++            onPointerMove={(event) => {
++              const bounds = event.currentTarget.getBoundingClientRect();
++              const progress = (event.clientX - bounds.left - 14) / (bounds.width - 28);
++              setHoveredStep(Math.round(progress * (choices.length - 1)));
++            }}
++            onPointerLeave={() => setHoveredStep(null)}
++            aria-description={choices[index]?.description}
++            onChange={(event) => {
++              const next = choices[event.currentTarget.valueAsNumber];
++              if (next) traits.changeSelect(descriptor, next.id);
++            }}
++          />
++        </div>
++      ) : locked ? (
++        <div className="mt-2 text-xs text-muted-foreground">
++          {messages(ULTRATHINK_IN_BODY_NOTE)}
++        </div>
++      ) : null}
++    </PickerSummary>
++  );
++}
++
++function PickerSummary(props: {
++  label: string;
++  speed?: ReactNode;
++  reset?: ReactNode;
++  children?: ReactNode;
++}) {
++  const gt = useGT();
++  const { modelLabel, navigate } = use(DockedPickerContext);
++  return (
++    <div data-codex-summary>
++      <div data-picker-heading>
++        <div className="absolute top-0 -left-2">{props.speed}</div>
++        <button
++          data-picker-model
++          type="button"
++          aria-label={`${gt`Select model`}: ${modelLabel}, ${props.label}`}
++          onClick={() => navigate?.("models")}
++        >
++          <span key={props.label} data-picker-level className="max-w-full truncate font-medium">
++            {props.label}
++          </span>
++          <span className="flex max-w-full items-center pl-2.5">
++            <span className="truncate">{modelLabel}</span>
++            <ChevronRightIcon className="size-[11px] shrink-0 opacity-80" />
++          </span>
++        </button>
++        <div className="absolute top-0 -right-[5px]">{props.reset}</div>
++      </div>
++      {props.children}
++    </div>
++  );
++}
++
++/** The summary and the expanded list share the same provider-backed trait controls. */
+ export function ComposerEffortColumn(props: { traits: TraitsSelectionInput | null }) {
+   const gt = useGT();
+   const messages = useMessages();
+   const picker = use(DockedPickerContext);
++  if (picker.view === "effort") {
++    return props.traits ? (
++      <QuickEffort traits={props.traits} />
++    ) : (
++      <PickerSummary label={gt`Options`} />
++    );
++  }
+   const visibility = props.traits
+     ? getTraitsSectionVisibility({ ...props.traits, resolve: messages })
+     : null;
+@@ -558,7 +736,6 @@ export function ComposerEffortColumn(props: { traits: TraitsSelectionInput | nul
+       : null;
+   return (
+     <>
+-      {/* Matches the search row's box, so one rule runs across the top of the popup. */}
+       <div className="shrink-0 px-3 pt-2.5">
+         <div className="flex h-8.25 -translate-y-px items-center gap-2 border-b border-border/70 pb-1.5 text-sm">
+           <span className="text-muted-foreground">
+@@ -572,7 +749,7 @@ export function ComposerEffortColumn(props: { traits: TraitsSelectionInput | nul
+           </span>
+         </div>
+       </div>
+-      {/* pt-2.5 puts the first level on the same line as the first model. */}
++
+       <div
+         className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto overscroll-contain px-2 pt-2.5 pb-1.5"
+         // Capture, so Up and Down on an option row move rows instead of opening its menu.
+@@ -587,82 +764,6 @@ export function ComposerEffortColumn(props: { traits: TraitsSelectionInput | nul
+ const FOOTER_SEGMENT =
+   "flex h-6 cursor-pointer items-center justify-center gap-1 px-2 text-muted-foreground text-xs outline-none first:rounded-l-md last:rounded-r-md hover:text-foreground data-checked:bg-input/72 data-checked:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset forced-colors:data-checked:outline-2 forced-colors:data-checked:outline-solid forced-colors:data-checked:-outline-offset-2 forced-colors:focus-visible:outline-2 forced-colors:focus-visible:outline-dashed forced-colors:focus-visible:-outline-offset-2 forced-colors:data-checked:focus-visible:outline-4 forced-colors:data-checked:focus-visible:outline-double forced-colors:data-checked:focus-visible:-outline-offset-4";
+ 
+-function SpeedSegment(props: {
+-  checked: boolean;
+-  label: string;
+-  /** The untranslated speed name that picks the bolt, when `label` is translated. */
+-  speed?: string;
+-  description?: string | undefined;
+-  onPick: () => void;
+-}) {
+-  const speed = props.speed ?? props.label;
+-  const buttonProps = {
+-    type: "button",
+-    role: "radio",
+-    "aria-checked": props.checked,
+-    "data-checked": props.checked || undefined,
+-    className: FOOTER_SEGMENT,
+-    onClick: props.onPick,
+-  } as const;
+-  const content = (
+-    <>
+-      {speed === "Fast" || speed === "Ultrafast" ? (
+-        <FastBolt ultra={speed === "Ultrafast"} />
+-      ) : null}
+-      {props.label}
+-    </>
+-  );
+-  if (!props.description) return <button {...buttonProps}>{content}</button>;
+-  return (
+-    <SharedTooltipTrigger render={<button {...buttonProps} />} label={props.description}>
+-      {content}
+-    </SharedTooltipTrigger>
+-  );
+-}
+-
+-function SpeedControl(props: { traits: TraitsSelectionInput }) {
+-  const gt = useGT();
+-  const traits = useTraitsSelection(props.traits);
+-  const { speedSelect, fastToggle } = splitSpeed(
+-    traits.selectDescriptors,
+-    traits.booleanDescriptors,
+-  );
+-  if (traits.modelIsUnavailable || (!speedSelect && !fastToggle)) return null;
+-  return (
+-    <div
+-      role="radiogroup"
+-      aria-label={speedSelect?.label ?? fastToggle?.label}
+-      className="flex rounded-lg bg-input/40 p-0.5"
+-    >
+-      {speedSelect
+-        ? selectableProviderOptionChoices(speedSelect).map((option) => (
+-            <SpeedSegment
+-              key={option.id}
+-              checked={option.id === traits.selectValue(speedSelect)}
+-              label={option.label}
+-              description={option.description}
+-              onPick={() => traits.changeSelect(speedSelect, option.id)}
+-            />
+-          ))
+-        : fastToggle
+-          ? ([false, true] as const).map((value) => (
+-              <SpeedSegment
+-                key={String(value)}
+-                checked={(fastToggle.currentValue === true) === value}
+-                speed={value ? "Fast" : "Standard"}
+-                label={
+-                  value
+-                    ? gt({ context: "response speed" })`Fast`
+-                    : gt({ context: "response speed" })`Standard`
+-                }
+-                onPick={() => traits.changeBoolean(fastToggle.id, value)}
+-              />
+-            ))
+-          : null}
+-    </div>
+-  );
+-}
+-
+ function UltracodeControl(props: { traits: TraitsSelectionInput }) {
+   const traits = useTraitsSelection(props.traits);
+   const { ultracodeToggle } = splitSpeed(traits.selectDescriptors, traits.booleanDescriptors);
+@@ -752,7 +853,7 @@ function PermissionsMenu(props: {
+   );
+ }
+ 
+-/** The model picker's footer: speed stays one click away, permissions sit one menu deeper. */
++/** Additional controls for workflow and permissions. */
+ export function ComposerPickerFooter(props: {
+   traits: TraitsSelectionInput | null;
+   runtimeMode: RuntimeMode;
+@@ -761,7 +862,6 @@ export function ComposerPickerFooter(props: {
+ }) {
+   return (
+     <div className="flex flex-wrap items-center gap-2 border-t border-border/70 bg-muted/40 px-3 py-2">
+-      {props.traits ? <SpeedControl traits={props.traits} /> : null}
+       {props.traits ? <UltracodeControl traits={props.traits} /> : null}
+       <PermissionsMenu
+         runtimeMode={props.runtimeMode}
+diff --git a/apps/web/src/components/chat/ComposerSpeechButton.tsx b/apps/web/src/components/chat/ComposerSpeechButton.tsx
+index 1fd1bb35..ed93f43c 100644
+--- a/apps/web/src/components/chat/ComposerSpeechButton.tsx
++++ b/apps/web/src/components/chat/ComposerSpeechButton.tsx
+@@ -134,6 +134,7 @@ function ComposerSpeechButton(props: SpeechControlsProps) {
+           type="button"
+           size={props.size === "compact" ? "icon-xs" : "icon-sm"}
+           variant="ghost"
++          data-composer-microphone
+           aria-label={label}
+           aria-busy={!idle && !recording ? true : undefined}
+           aria-disabled={!idle && !recording ? true : undefined}
+diff --git a/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx b/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
+index 64161356..e1ac2e48 100644
+--- a/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
++++ b/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
+@@ -16,6 +16,7 @@ import {
+   TurnItemId,
+   ScheduledTaskId,
+   ThreadId,
++  type OrchestrationV2ProjectedTurnItem,
+   type OrchestrationV2Subagent,
+ } from "@t3tools/contracts";
+ import { type LegendListRef } from "@legendapp/list/react";
+@@ -34,6 +35,7 @@ import { describe, expect, it, onTestFinished, vi } from "vite-plus/test";
+ import "~/index.css";
+ import { appAtomRegistry } from "~/rpc/atomRegistry";
+ import { environmentThreadDetails } from "../../state/threads";
++import { orchestrationEnvironment } from "../../state/orchestration";
+ import { act, fakeTimers, render, stubGlobal } from "../../../test/render";
+ import { RevertConfirmHost, openRevertConfirm } from "./ChatOverlayHosts";
+ import { MessagesTimeline } from "./MessagesTimeline";
+@@ -279,6 +281,226 @@ function setup({ scheduledTasks = [] as ReadonlyArray<{ id: string; title: strin
+ const TASK_ID = ScheduledTaskId.make("task-1");
+ const AUTOMATION_PROMPT = "Triage the inbox\n\nLabel every new issue and close duplicates.";
+ 
++describe("turn edits", () => {
++  const runId = RunId.make("edit-run");
++  const answer = message("Done.", { role: "assistant", runId }, "done");
++  const checkpoint: TimelineProps["turnDiffSummaries"][number] = {
++    runId,
++    checkpointTurnCount: 1,
++    checkpointRef: CheckpointRef.make("refs/t3/edits"),
++    status: "ready",
++    files: [{ path: "src/app.ts", kind: "modified", additions: 1, deletions: 0 }],
++    assistantMessageId: MessageId.make("done"),
++    completedAt: CREATED_AT,
++  };
++
++  function edit(id: string, fields: Record<string, unknown> = {}) {
++    return work(id, {
++      runId,
++      label: "Edited app.ts",
++      itemType: "file_change",
++      tone: "tool",
++      projectedItem: v2Item("file_change", {
++        id,
++        runId,
++        fileName: "/repo/src/app.ts",
++        additions: 1,
++        deletions: 0,
++        updatedAt: DateTime.makeUnsafe(CREATED_AT),
++        ...fields,
++      }),
++    });
++  }
++
++  it("shows one card with the full checkpoint totals and opens the exact turn and repository file", async () => {
++    const onOpenTurnDiff = vi.fn();
++    const onRevertToTurnCount = vi.fn();
++    await using screen = await renderTimeline(
++      [
++        message("Edit it", { runId, inputIntent: "turn_start" }, "prompt"),
++        message("Working", { role: "assistant", runId }, "commentary"),
++        edit("first"),
++        answer,
++      ],
++      {
++        turnDiffSummaries: [
++          {
++            ...checkpoint,
++            repositories: [
++              {
++                name: "lib",
++                repositoryPath: "/repo/lib",
++                relativePath: "lib",
++                cwd: "/repo/lib",
++                scopeId: CheckpointScopeId.make("lib"),
++                baselineMissing: false,
++                files: [{ path: "src/app.ts", kind: "modified", additions: 1, deletions: 1 }],
++                filesTotal: { count: 4, additions: 8, deletions: 3 },
++              },
++            ],
++          },
++        ],
++        fileRewindTurnCount: 0,
++        latestRun: {
++          runId,
++          status: "completed",
++          startedAt: CREATED_AT,
++          completedAt: CREATED_AT,
++          turnEnded: true,
++        },
++        threadStartCheckpointAvailable: true,
++        supportsConversationRollback: true,
++        onOpenTurnDiff,
++        onRevertToTurnCount,
++      },
++    );
++    expect(screen.container.querySelectorAll("[data-turn-edits]")).toHaveLength(1);
++    expect(screen.text()).toContain("Edited 5 files+9-3");
++    expect(screen.button("View changes to src/app.ts").textContent).toBe("app.ts · src+1-0");
++    expect(screen.button("View changes to lib/src/app.ts").textContent).toBe(
++      "app.ts · lib/src+1-1",
++    );
++    await click(screen.button("View changes"));
++    expect(onOpenTurnDiff).toHaveBeenCalledWith(runId);
++    await click(screen.button("View changes to lib/src/app.ts"));
++    expect(onOpenTurnDiff).toHaveBeenCalledWith(runId, "lib/src/app.ts");
++    await click(screen.button("Undo"));
++    expect(onRevertToTurnCount).toHaveBeenCalledWith(0, MessageId.make("prompt"));
++  });
++
++  it("groups completed tool edits without a checkpoint and lets you choose the recorded patch", async () => {
++    const onOpenToolDiff = vi.fn();
++    await using screen = await renderTimeline(
++      [
++        edit("first"),
++        edit("second", {
++          additions: undefined,
++          deletions: undefined,
++          diffStr: "@@ -1 +1 @@\n-old\n+new\n",
++        }),
++        edit("failed", { status: "failed" }),
++        answer,
++      ],
++      { workspaceRoot: "/repo", onOpenToolDiff },
++    );
++    expect(screen.text()).toContain("Edited 1 file+2-1");
++    expect(screen.button("View changes to src/app.ts").textContent).toBe("app.ts+2-1");
++    await click(screen.button("View changes to src/app.ts"));
++    expect(onOpenToolDiff).toHaveBeenCalledWith({
++      threadId: "thread-1",
++      itemId: "first",
++      revision: CREATED_AT,
++      focusedFile: "src/app.ts",
++      additionalEdits: [{ threadId: "thread-1", itemId: "second", revision: CREATED_AT }],
++    });
++    expect(screen.button("Undo").getAttribute("aria-disabled")).toBe("true");
++    await click(screen.button("View changes"));
++    await page.getByRole("menuitem").last().click();
++    expect(onOpenToolDiff).toHaveBeenCalledWith(
++      expect.objectContaining({ itemId: "second", threadId: "thread-1" }),
++    );
++  });
++
++  it("loads missing counts for a multi-file patch in a scratch folder", async () => {
++    const paths = ["/tmp/example.txt", "/repo/src/app.ts"];
++    const files = paths.map((path) => ({ path, operation: "update" }));
++    const diffStr = paths
++      .map((path) =>
++        [
++          `diff --git "a/${path}" "b/${path}"`,
++          `--- "a/${path}"`,
++          `+++ "b/${path}"`,
++          "@@ -1 +1 @@",
++          "-old",
++          "+new",
++          "",
++        ].join("\n"),
++      )
++      .join("");
++    const projected = v2Item("file_change", {
++      fileName: paths[0],
++      changes: files,
++      diffStr,
++    }) as OrchestrationV2ProjectedTurnItem;
++    const detail = Atom.make<AsyncResult.AsyncResult<{ item: typeof projected.item }, never>>(
++      AsyncResult.initial(),
++    );
++    const read = vi.spyOn(orchestrationEnvironment, "turnItem").mockReturnValue(detail);
++    onTestFinished(() => read.mockRestore());
++    const onOpenToolDiff = vi.fn();
++    await using screen = await renderElement(
++      <RegistryContext value={appAtomRegistry}>
++        <MessagesTimeline
++          {...baseProps()}
++          timelineEntries={[
++            edit("patch", { changes: files, additions: undefined, deletions: undefined }),
++            answer,
++          ]}
++          workspaceRoot="/repo"
++          onOpenToolDiff={onOpenToolDiff}
++        />
++      </RegistryContext>,
++    );
++    expect(screen.text()).toContain("Edited 2 filesUndo");
++    await act(async () =>
++      appAtomRegistry.set(detail, AsyncResult.success({ item: projected.item })),
++    );
++    expect(screen.text()).toContain("Edited 2 files+2-2");
++    expect(screen.button("View changes to /tmp/example.txt").textContent).toBe("example.txt+1-1");
++    await click(screen.button("View changes to src/app.ts"));
++    expect(onOpenToolDiff).toHaveBeenCalledWith({
++      threadId: "thread-1",
++      itemId: "patch",
++      focusedFile: "src/app.ts",
++      revision: CREATED_AT,
++    });
++  });
++
++  it.each([4, 5])(
++    "previews up to four of %i edited files and keeps the full total",
++    async (count) => {
++      const files = Array.from({ length: count }, (_, index) => ({
++        path: `src/file-${index}.ts`,
++        additions: 1,
++        deletions: 0,
++        kind: "added",
++      }));
++      await using screen = await renderTimeline([answer], {
++        turnDiffSummaries: [{ ...checkpoint, files }],
++        onOpenTurnDiff: vi.fn(),
++      });
++      expect(screen.text()).toContain(`Edited ${count} files+${count}-0`);
++      expect(screen.buttons(/^View changes to /)).toHaveLength(4);
++      if (count === 4) {
++        expect(screen.buttons("Show more")).toHaveLength(0);
++        return;
++      }
++      expect(screen.text()).not.toContain("file-4.ts");
++      await click(screen.button("Show more"));
++      expect(screen.text()).toContain("file-4.ts");
++      await click(screen.button("Show less"));
++      expect(screen.buttons(/^View changes to /)).toHaveLength(4);
++      expect(screen.text()).not.toContain("file-4.ts");
++    },
++  );
++
++  it("leaves unedited and streaming responses alone", async () => {
++    const other = RunId.make("other");
++    await using screen = await renderTimeline(
++      [
++        message("Read only", { role: "assistant", runId: other }, "read"),
++        edit("failed", { status: "failed" }),
++        message("Still editing", { role: "assistant", runId, streaming: true }, "stream"),
++      ],
++      {
++        turnDiffSummaries: [{ ...checkpoint, runId: other, files: [] }, checkpoint],
++        onOpenToolDiff: vi.fn(),
++      },
++    );
++    expect(screen.container.querySelector("[data-turn-edits]")).toBeNull();
++  });
++});
++
+ it("opens Edit on the first destination prompt and only offers a conversation rewind", async () => {
+   const props = baseProps();
+   const runs = ["failed", "destination", "later"].map((id) => RunId.make(id));
+@@ -400,6 +622,65 @@ describe("MessagesTimeline work rows", () => {
+     },
+   );
+ 
++  it("keeps the last reply pinned while collapsing a trace after scrolling back to the bottom", async () => {
++    const props = baseProps();
++    const runId = RunId.make("finished");
++    const entries = [
++      ...Array.from({ length: 32 }, (_, i) =>
++        message(`Earlier answer ${i}`, { role: "assistant" }, `previous-${i}`),
++      ),
++      message("Review this change", { runId }, "request"),
++      message("Progress details\n\n".repeat(4), { role: "assistant", runId }, "progress"),
++      work("step", { runId, label: "Ran check", tone: "tool" }),
++      message("Done", { role: "assistant", runId }, "final"),
++    ];
++    const container = document.createElement("div");
++    container.style.cssText = "height: 720px; width: 900px; display: flex; flex-direction: column;";
++    await using screen = await render(
++      <MessagesTimeline {...props} contentInsetEndAdjustment={145} timelineEntries={entries} />,
++      { container },
++    );
++    const heading = screen.getByRole("button", { name: /^Worked for/ });
++    await expect.element(heading).toBeVisible();
++    const list = props.listRef.current!;
++    const viewport = list.getScrollableNode()!;
++    const gap = () => viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop;
++    await vi.waitFor(() => {
++      expect(viewport.scrollTop).toBeGreaterThan(0);
++      expect(gap()).toBeLessThan(2);
++    });
++    await heading.click();
++    await vi.waitFor(() => {
++      expect(container.querySelector("[data-fold-reveal]")).toBeNull();
++      expect(gap()).toBeGreaterThan(50);
++    });
++    await act(() => {
++      viewport.scrollTop = viewport.scrollHeight;
++    });
++    await vi.waitFor(() => expect(list.getState().isFollowingEnd).toBe(true));
++
++    // A final-position check alone misses oscillation during the exit animation.
++    const finalTop = () =>
++      container.querySelector('[data-message-id="final"]')!.getBoundingClientRect().top;
++    const initialTop = finalTop();
++    const expandedHeight = viewport.scrollHeight;
++    const positions: number[] = [];
++    const record = () => positions.push(finalTop());
++    viewport.addEventListener("scroll", record);
++    try {
++      await heading.click();
++      await vi.waitFor(() => {
++        expect(container.querySelector('[data-message-id="progress"]')).toBeNull();
++        expect(viewport.scrollHeight).toBeLessThan(expandedHeight);
++        expect(gap()).toBeLessThan(2);
++      });
++    } finally {
++      viewport.removeEventListener("scroll", record);
++    }
++    expect(positions.length).toBeGreaterThan(0);
++    expect(Math.max(...positions.map((top) => Math.abs(top - initialTop)))).toBeLessThanOrEqual(1);
++  });
++
+   it("keeps following a streaming turn after a heading is expanded at the bottom", async () => {
+     const props = { ...baseProps(), isWorking: true };
+     const runId = RunId.make("live-run");
+@@ -660,7 +941,9 @@ describe("MessagesTimeline work rows", () => {
+     await click(output);
+     expect(toggle.getAttribute("aria-expanded")).toBe("true");
+     await click(toggle);
+-    expect(screen.container.contains(output)).toBe(false);
++    expect(toggle.getAttribute("aria-expanded")).toBe("false");
++    if (screen.container.contains(output)) expect(output.closest("[inert]")).not.toBeNull();
++    await vi.waitFor(() => expect(screen.container.contains(output)).toBe(false));
+   });
+ 
+   it("shows the absolute path once in an expanded missing-file error", async () => {
+@@ -2379,6 +2662,53 @@ it("keeps concurrent approvals actionable outside collapsed work and restores se
+   await expect.element(screen.getByText("Open the current tab", { exact: true })).toBeVisible();
+ });
+ 
++it("keeps a clipped search expandable when a theme replaces the collapsed label", async () => {
++  setup();
++  const theme = document.createElement("style");
++  theme.textContent = `
++    [data-v2-item-type="web_search"] [aria-expanded="false"] p > span.truncate {
++      font-size: 0;
++    }
++    [data-v2-item-type="web_search"] [aria-expanded="false"] p > span.truncate::before {
++      content: "Search";
++      font-size: 14px;
++    }
++  `;
++  document.head.append(theme);
++  onTestFinished(() => theme.remove());
++
++  const query = "a long search query ".repeat(12).trim();
++  const shorterQuery = "a shorter search query ".repeat(4).trim();
++  const entries = deriveTimelineEntriesFromVisibleTurnItems({
++    visibleTurnItems: [query, shorterQuery].map((pattern, index) =>
++      v2Item("web_search", {
++        id: `search-${index}`,
++        runId: RunId.make("searches"),
++        ordinal: index + 1,
++        patterns: [pattern],
++        updatedAt: DateTime.makeUnsafe(CREATED_AT),
++        completedAt: DateTime.makeUnsafe(CREATED_AT),
++      }),
++    ),
++    optimisticMessages: [],
++  });
++  await using screen = await renderTimeline(entries);
++  await click(screen.button(/^Worked for/));
++  await click(screen.button(/Searched the web/));
++
++  const button = await vi.waitFor(() => screen.button(query));
++  const label = button.querySelector("p > span")!;
++  expect(getComputedStyle(label).fontSize).toBe("0px");
++  expect(screen.buttons(shorterQuery)).toHaveLength(0);
++  await click(button);
++  expect(button.getAttribute("aria-expanded")).toBe("true");
++  expect(getComputedStyle(label).fontSize).not.toBe("0px");
++  await click(button);
++  screen.container.style.width = "390px";
++  await vi.waitFor(() => expect(screen.buttons(shorterQuery)).toHaveLength(1));
++  expect(screen.button(query).getAttribute("aria-expanded")).toBe("false");
++});
++
+ it("renders lone in-progress tools on settled failed turns in WorkGroupSection", async () => {
+   setup();
+   const threadId = ThreadId.make("failed-lone-running-thread");
+diff --git a/apps/web/src/components/chat/MessagesTimeline.logic.ts b/apps/web/src/components/chat/MessagesTimeline.logic.ts
+index d36632b3..72d037e7 100644
+--- a/apps/web/src/components/chat/MessagesTimeline.logic.ts
++++ b/apps/web/src/components/chat/MessagesTimeline.logic.ts
+@@ -58,6 +58,7 @@ import {
+   type WorkLogEntry,
+ } from "../../session-logic";
+ import { type ChatMessage, type ProposedPlan, type TurnDiffSummary } from "../../types";
++import { collectTurnEdits, sameTurnEdits, type TurnEdits } from "./turnEdits";
+ import {
+   idleCompactionOf,
+   isCompactionCommandMessage,
+@@ -688,6 +689,7 @@ type MessagesTimelineRowContent =
+       message: ChatMessage;
+       projectedItem?: OrchestrationV2ProjectedTurnItem;
+       showAssistantMeta: boolean;
++      edits?: TurnEdits;
+       /** The footer moved to an assistant-meta row below this run's trailing rows. */
+       assistantMetaBelow?: boolean;
+       suppressEmptyResponse?: boolean;
+@@ -703,6 +705,7 @@ type MessagesTimelineRowContent =
+     }
+   | {
+       kind: "assistant-meta";
++      edits?: TurnEdits;
+       projectedItem?: OrchestrationV2ProjectedTurnItem;
+       id: string;
+       createdAt: string;
+@@ -2851,7 +2854,30 @@ export function deriveMessagesTimelineRows(
+   const result = attachTrailingToolGroupsToAssistant(
+     attachCreatedThreadSummaries(nextRows, timelineEntries, collapsedFoldMemberIds),
+   );
++  const editsByRun = collectTurnEdits(input.timelineEntries, input.turnDiffSummaries);
+   return result.map((row, index) => {
++    if (row.kind === "assistant-meta" || (row.kind === "message" && row.showAssistantMeta)) {
++      const runId = row.message.runId;
++      if (!runId || row.assistantCopyStreaming || row.projectedItem?.visibility === "inherited")
++        return row;
++      const edits = editsByRun.get(runId);
++      if (!edits) return row;
++      if (runId === input.latestRun?.runId && edits.checkpoint?.status === "ready") {
++        const prompt = result.find(
++          (candidate) =>
++            candidate.kind === "message" &&
++            candidate.message.runId === runId &&
++            candidate.revertTurnCount !== undefined,
++        );
++        if (prompt?.kind === "message" && prompt.revertTurnCount !== undefined) {
++          return {
++            ...row,
++            edits: { ...edits, messageId: prompt.message.id, turnCount: prompt.revertTurnCount },
++          };
++        }
++      }
++      return { ...row, edits };
++    }
+     if (timelineRowIsWorkLog(row) && timelineRowIsWorkLog(result[index + 1])) {
+       return { ...row, continuesWorkLog: true };
+     }
+@@ -3224,6 +3250,7 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
+     case "assistant-meta": {
+       const bm = b as typeof a;
+       return (
++        sameTurnEdits(a.edits, bm.edits) &&
+         a.createdAt === bm.createdAt &&
+         a.projectedItem === bm.projectedItem &&
+         a.message === bm.message &&
+@@ -3345,6 +3372,7 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
+         a.message === bm.message &&
+         a.projectedItem === bm.projectedItem &&
+         a.showAssistantMeta === bm.showAssistantMeta &&
++        sameTurnEdits(a.edits, bm.edits) &&
+         a.assistantMetaBelow === bm.assistantMetaBelow &&
+         a.suppressEmptyResponse === bm.suppressEmptyResponse &&
+         a.showAssistantCopyButton === bm.showAssistantCopyButton &&
+diff --git a/apps/web/src/components/chat/MessagesTimeline.tsx b/apps/web/src/components/chat/MessagesTimeline.tsx
+index 216676f0..fdf0c3cc 100644
+--- a/apps/web/src/components/chat/MessagesTimeline.tsx
++++ b/apps/web/src/components/chat/MessagesTimeline.tsx
+@@ -23,7 +23,7 @@ import { AudioPreviewUnmountContext } from "../files/AudioPreview";
+ import { ThreadFindTimelineContext } from "./ThreadFindProvider";
+ import { MarkdownFindContext } from "./markdownFindContext";
+ import { ChatCanvasTimelineContext } from "./ChatCanvasContext";
+-import { WorkLogBlock } from "./WorkLog";
++import { trackTraceSize, WorkLogBlock } from "./WorkLog";
+ import { TimelinePendingApprovalRow } from "./TimelinePendingApprovalRow";
+ import type { WorktreeSetupSnapshot } from "@t3tools/contracts";
+ import { deriveTimelineMinimapItems } from "./timelineMinimapItems";
+@@ -305,6 +305,8 @@ interface MessagesTimelineProps {
+   /** Off where another region already speaks the thread's status, like a subagent's bar. */
+   announceTurnStatus?: boolean;
+   onOpenToolDiff?: (target: ToolCallDiffTarget) => void;
++  onOpenTurnDiff?: TimelineRowSharedState["onOpenTurnDiff"];
++  fileRewindTurnCount?: number | null;
+   subagentRequests?: TimelineRowSharedState["subagentRequests"];
+   onOpenThread: (
+     threadId: OrchestrationV2TurnItem["threadId"],
+@@ -442,6 +444,8 @@ const ConversationTimeline = memo(function ConversationTimeline({
+   displayThreadKey,
+   announceTurnStatus = true,
+   onOpenToolDiff,
++  onOpenTurnDiff,
++  fileRewindTurnCount = null,
+   onOpenThread,
+   subagentRequests,
+   renderHtmlRender,
+@@ -502,9 +506,26 @@ const ConversationTimeline = memo(function ConversationTimeline({
+   const [expandedRunIds, setExpandedRunIds] = useState<ReadonlySet<RunId>>(
+     () => listState.rememberedPosition?.disclosures?.runs ?? new Set(),
+   );
++  const [turnMotion, setTurnMotion] = useState<TurnMotion | null>(null);
++  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- expire the reveal even when virtualization unmounts its last transitioning row
++  useEffect(() => {
++    if (!turnMotion) return;
++    const timer = window.setTimeout(() => setTurnMotion(null), 250);
++    return () => window.clearTimeout(timer);
++  }, [turnMotion]);
+   const [expandedWorkGroupIds, setExpandedWorkGroupIds] = useState<ReadonlySet<string>>(
+     () => listState.rememberedPosition?.disclosures?.workGroups ?? new Set(),
+   );
++  const [workMotion, setWorkMotion] = useState<{
++    groupId: string;
++    phase: "opening" | "closing";
++  } | null>(null);
++  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- release the temporary virtual row even when it scrolls offscreen before transitionend
++  useEffect(() => {
++    if (!workMotion) return;
++    const timer = window.setTimeout(() => setWorkMotion(null), 150);
++    return () => window.clearTimeout(timer);
++  }, [workMotion]);
+   const [expandedAttemptIds, setExpandedAttemptIds] = useState<ReadonlySet<RunAttemptId>>(
+     () => listState.rememberedPosition?.disclosures?.attempts ?? new Set(),
+   );
+@@ -543,7 +564,9 @@ const ConversationTimeline = memo(function ConversationTimeline({
+     paintedExpandedRunIds = rememberedPosition?.disclosures?.runs ?? new Set();
+     paintedExpandedWorkGroupIds = rememberedPosition?.disclosures?.workGroups ?? new Set();
+     paintedExpandedAttemptIds = rememberedPosition?.disclosures?.attempts ?? new Set();
++    setTurnMotion(null);
+     setExpandedRunIds(paintedExpandedRunIds);
++    setWorkMotion(null);
+     setExpandedWorkGroupIds(paintedExpandedWorkGroupIds);
+     setExpandedAttemptIds(paintedExpandedAttemptIds);
+   }
+@@ -553,16 +576,34 @@ const ConversationTimeline = memo(function ConversationTimeline({
+   const normalizedFindQuery = findQuery.trim();
+   const findActive = findExpanded;
+ 
+-  const preserveDisclosurePosition = (anchorKey: string, pauseLiveFollow = false) => {
++  const preserveDisclosurePosition = (
++    anchorKey: string,
++    opening: boolean,
++    pauseLiveFollow = false,
++  ) => {
+     const list = listRef.current;
+-    if (!list || (!pauseLiveFollow && isWorking && list.getState().isFollowingEnd)) return;
++    if (!list) return;
++    const state = list.getState();
++    if (!pauseLiveFollow && isWorking && state.isFollowingEnd) return;
++    // A held header can move past the new scroll limit on every frame of a collapse.
++    // Keep bottom follow intact there and release any previous header anchor elsewhere.
++    if (!opening && state.isFollowingEnd && state.isAtEnd) return;
+     list.cancelScroll();
+-    list.anchorVisibleContent({ key: anchorKey });
++    if (opening) list.anchorVisibleContent({ key: anchorKey });
+   };
+ 
+   // Turn and attempt folds reveal later rows rather than growing their own row.
+   const onToggleTurnFold = (runId: RunId) => {
+-    preserveDisclosurePosition(`turn-fold:${runId}`);
++    const opening = !paintedExpandedRunIds.has(runId);
++    preserveDisclosurePosition(`turn-fold:${runId}`, opening);
++    if (!prefersReducedMotion && !findActive) {
++      setTurnMotion({
++        runId,
++        before: projectedRows,
++        opening,
++        following: isWorking && !!listRef.current?.getState().isFollowingEnd,
++      });
++    }
+     setExpandedRunIds((existing) => {
+       const next = new Set(existing);
+       if (next.has(runId)) {
+@@ -574,7 +615,14 @@ const ConversationTimeline = memo(function ConversationTimeline({
+     });
+   };
+   const onToggleWorkGroup = (groupId: string, anchorKey: string) => {
+-    preserveDisclosurePosition(anchorKey, true);
++    const opening = !paintedExpandedWorkGroupIds.has(groupId);
++    preserveDisclosurePosition(anchorKey, opening, true);
++    if (groupId.startsWith("work-group:") && !prefersReducedMotion) {
++      setWorkMotion({
++        groupId,
++        phase: opening ? "opening" : "closing",
++      });
++    }
+     setExpandedWorkGroupIds((existing) => {
+       const next = new Set(existing);
+       if (next.has(groupId)) {
+@@ -586,7 +634,10 @@ const ConversationTimeline = memo(function ConversationTimeline({
+     });
+   };
+   const onToggleAttemptFold = (attemptId: RunAttemptId) => {
+-    preserveDisclosurePosition(`attempt-fold:${attemptId}`);
++    preserveDisclosurePosition(
++      `attempt-fold:${attemptId}`,
++      !paintedExpandedAttemptIds.has(attemptId),
++    );
+     setExpandedAttemptIds((existing) => {
+       const next = new Set(existing);
+       if (next.has(attemptId)) {
+@@ -739,6 +790,11 @@ const ConversationTimeline = memo(function ConversationTimeline({
+   const pendingApprovalRequestIds = new Set(
+     pendingApprovals.filter(isVisiblePendingApproval).map((approval) => approval.requestId),
+   );
++  const transition = identityChanged || prefersReducedMotion ? null : workMotion;
++  const renderedWorkGroupIds =
++    transition?.phase === "closing"
++      ? new Set(paintedExpandedWorkGroupIds).add(transition.groupId)
++      : paintedExpandedWorkGroupIds;
+   const rawRows = useIncrementalTimelineRows(`${listIdentityKey}\0${workspaceRoot ?? ""}`, {
+     timelineEntries,
+     pendingApprovalRequestIds,
+@@ -747,7 +803,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
+     expandedRunIds: visibleExpandedRunIds,
+     subagentRequests,
+     expandedAttemptIds: visibleExpandedAttemptIds,
+-    expandedWorkGroupIds: paintedExpandedWorkGroupIds,
++    expandedWorkGroupIds: renderedWorkGroupIds,
+     isWorking,
+     runlessWorkActive,
+     activeTurnStartedAt,
+@@ -760,7 +816,11 @@ const ConversationTimeline = memo(function ConversationTimeline({
+     toolCallVisibility,
+     revealedMessageId,
+   });
+-  const rows = useStableRows(rawRows, listIdentityKey);
++  const projectedRows = useStableRows(rawRows, listIdentityKey);
++  const { rows, reveal } = resolveTurnMotion(
++    projectedRows,
++    identityChanged || prefersReducedMotion || findActive ? null : turnMotion,
++  );
+   const readAloudSettings = useClientSettings((settings) => settings.readAloud);
+   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Lends the read-aloud player a way back to a reply that virtualization unmounted.
+   useEffect(
+@@ -1360,6 +1420,8 @@ const ConversationTimeline = memo(function ConversationTimeline({
+     onFileDownload,
+     openPullRequest,
+     onOpenToolDiff,
++    onOpenTurnDiff,
++    fileRewindTurnCount,
+     onOpenThread,
+     subagentRequests,
+     renderHtmlRender,
+@@ -1369,7 +1431,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
+     onToggleTurnFold,
+     onToggleAttemptFold,
+     onToggleWorkGroup,
+-    onToggleWorkEntry: (anchorKey) => preserveDisclosurePosition(anchorKey, true),
++    onToggleWorkEntry: (anchorKey, opening) => preserveDisclosurePosition(anchorKey, opening, true),
+     onCancelWorktreeSetup: onCancelWorktreeSetup ?? null,
+     retryableWorkspacePreparationRunIds,
+     onRetryWorkspacePreparation: onRetryWorkspacePreparation ?? null,
+@@ -1634,6 +1696,14 @@ const ConversationTimeline = memo(function ConversationTimeline({
+       {gapControls(item.id)}
+       <div
+         className="messages-timeline-row-frame"
++        data-fold-reveal={reveal?.ids.has(item.id) ? reveal.phase : undefined}
++        data-fold-slide={(reveal?.slide && reveal.ids.has(item.id)) || undefined}
++        inert={reveal?.phase === "closing" && reveal.ids.has(item.id)}
++        onTransitionRun={
++          item.kind === "work" || reveal?.ids.has(item.id)
++            ? (event) => trackTraceSize(event, listRef.current, item.id)
++            : undefined
++        }
+         onPlayCapture={(event) => onAudioPlaybackChange(item.id, event)}
+         onPauseCapture={(event) => onAudioPlaybackChange(item.id, event)}
+         onEndedCapture={(event) => onAudioPlaybackChange(item.id, event)}
+@@ -1645,7 +1715,20 @@ const ConversationTimeline = memo(function ConversationTimeline({
+           data-timeline-root="true"
+         >
+           <AudioPreviewUnmountContext value={onAudioUnmount}>
+-            <TimelineRowContent row={item} />
++            <TimelineRowContent
++              row={
++                transition?.phase === "closing" &&
++                "groupId" in item &&
++                item.groupId === transition.groupId
++                  ? { ...item, expanded: false }
++                  : item
++              }
++              workMotion={
++                transition && item.id === `${transition.groupId}:details`
++                  ? transition.phase
++                  : undefined
++              }
++            />
+           </AudioPreviewUnmountContext>
+         </div>
+       </div>
+@@ -1653,6 +1736,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
+   );
+   const listExtraData = {
+     identity: listIdentityKey,
++    reveal,
+     rowCount: rows.length,
+     sharedState,
+     gapRowsKey,
+@@ -1955,6 +2039,53 @@ function timelineRowSpanIndices(
+   return Array.from({ length: last - first + 1 }, (_, i) => first + i);
+ }
+ 
++interface TurnMotion {
++  runId: RunId;
++  before: readonly MessagesTimelineRow[];
++  opening: boolean;
++  following: boolean;
++}
++
++// Each turn is a range of virtual rows. Keep its answers and persistent cards in place,
++// and hold only the disappearing rows until the closing animation finishes.
++function resolveTurnMotion(projected: MessagesTimelineRow[], motion: TurnMotion | null) {
++  const idle = { rows: projected, reveal: null };
++  if (!motion) return idle;
++  const header = `turn-fold:${motion.runId}`;
++  const expanded = motion.opening ? projected : motion.before;
++  const folded = motion.opening ? motion.before : projected;
++  const start = expanded.findIndex((row) => row.id === header);
++  const foldedStart = folded.findIndex((row) => row.id === header);
++  if (start < 0 || foldedStart < 0) return idle;
++
++  const retained = new Set(folded.map((row) => row.id));
++  const ids = new Set<string>();
++  let cursor = foldedStart + 1;
++  const closingRows = motion.opening ? null : projected.slice(0, cursor);
++  for (let index = start + 1; index < expanded.length; index++) {
++    const row = expanded[index]!;
++    if (row.kind === "turn-fold" || (row.kind === "message" && row.message.role === "user")) break;
++    if (!retained.has(row.id)) {
++      ids.add(row.id);
++      closingRows?.push(row);
++    } else if (closingRows) {
++      const current = projected[cursor];
++      if (current?.id !== row.id) break;
++      closingRows.push(current);
++      cursor++;
++    }
++  }
++  if (!ids.size) return idle;
++  // Keep the final layout during live follow. Zero-height rows would also make
++  // the virtual list mount an entire long history at once.
++  const reveal = {
++    ids,
++    phase: motion.opening ? "opening" : "closing",
++    slide: motion.following || ids.size > 12,
++  };
++  return { rows: closingRows ? closingRows.concat(projected.slice(cursor)) : projected, reveal };
++}
++
+ function createTimelineKeyExtractor() {
+   return (item: MessagesTimelineRow) => item.id;
+ }
+@@ -1969,7 +2100,13 @@ function getItemType(item: MessagesTimelineRow) {
+     : `message:${item.message.id}`;
+ }
+ 
+-const TimelineRowContent = memo(function TimelineRowContent({ row }: { row: TimelineRow }) {
++const TimelineRowContent = memo(function TimelineRowContent({
++  row,
++  workMotion,
++}: {
++  row: TimelineRow;
++  workMotion?: "opening" | "closing" | undefined;
++}) {
+   const isExpandedToolGroup = row.kind === "work" && row.isExpandedToolGroup;
+   const isWorkLogEvent =
+     row.kind === "event" &&
+@@ -2020,6 +2157,7 @@ const TimelineRowContent = memo(function TimelineRowContent({ row }: { row: Time
+       {isWorkLogRow ? (
+         <WorkLogBlock
+           continues={row.continuesWorkLog}
++          motion={workMotion}
+           layout={
+             isExpandedToolGroup
+               ? "group-content"
+diff --git a/apps/web/src/components/chat/ModelListRow.tsx b/apps/web/src/components/chat/ModelListRow.tsx
+index acb4b886..29482631 100644
+--- a/apps/web/src/components/chat/ModelListRow.tsx
++++ b/apps/web/src/components/chat/ModelListRow.tsx
+@@ -2,7 +2,7 @@ import { type ProviderDriverKind, type ProviderInstanceId } from "@t3tools/contr
+ import { T, useGT } from "gt-react";
+ import { memo } from "react";
+ import { CheckIcon, StarIcon } from "lucide-react";
+-import { getDisplayModelName } from "./providerIconUtils";
++import { getComposerModelName, getDisplayModelName } from "./providerIconUtils";
+ import { ComboboxItem } from "../ui/combobox";
+ import { Button } from "../ui/button";
+ import { Badge } from "../ui/badge";
+@@ -13,6 +13,8 @@ import { ProviderInstanceIcon } from "./ProviderInstanceIcon";
+ import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+ 
+ export const ModelListRow = memo(function ModelListRow(props: {
++  composer?: boolean;
++  compact?: boolean;
+   index: number;
+   slug: string;
+   name: string;
+@@ -42,6 +44,9 @@ export const ModelListRow = memo(function ModelListRow(props: {
+     subProvider: props.subProvider,
+   };
+ 
++  const displayName = props.composer
++    ? getComposerModelName(model, props.driverKind)
++    : getDisplayModelName(model);
+   const row = (
+     <ComboboxItem
+       hideIndicator
+@@ -55,33 +60,36 @@ export const ModelListRow = memo(function ModelListRow(props: {
+           "data-disabled:pointer-events-auto data-disabled:cursor-not-allowed",
+       )}
+     >
+-      {/* One row shape in every tab: the logo names the provider, so Favorites needs no second line. */}
+-      <ProviderInstanceIcon
+-        driverKind={props.driverKind}
+-        displayName={props.providerDisplayName}
+-        accentColor={props.providerAccentColor}
+-        acpRegistryAgentId={props.acpRegistryAgentId}
+-        acpRegistryIconUrl={props.acpRegistryIconUrl}
+-        showBadge={props.showInstanceBadge}
+-        className="size-4"
+-        iconClassName="size-4"
+-        indicatorBackground="var(--popover)"
+-        badgeClassName="right-[-0.125rem] bottom-[-0.125rem] h-3 min-w-3 px-0.5 text-5xs"
+-      />
++      {!props.compact && (
++        <ProviderInstanceIcon
++          driverKind={props.driverKind}
++          displayName={props.providerDisplayName}
++          accentColor={props.providerAccentColor}
++          acpRegistryAgentId={props.acpRegistryAgentId}
++          acpRegistryIconUrl={props.acpRegistryIconUrl}
++          showBadge={props.showInstanceBadge}
++          className="size-4"
++          iconClassName="size-4"
++          indicatorBackground="var(--popover)"
++          badgeClassName="right-[-0.125rem] bottom-[-0.125rem] h-3 min-w-3 px-0.5 text-5xs"
++        />
++      )}
+       <div className="flex min-w-0 flex-1 items-center gap-2 text-left">
+         <div
+           className="min-w-0 truncate text-sm font-normal leading-snug"
+           // Names the row in full on hover only when it is cut off.
+           onPointerEnter={(event) => {
+             const name = event.currentTarget;
+-            name.title = name.scrollWidth > name.clientWidth ? getDisplayModelName(model) : "";
++            name.title = name.scrollWidth > name.clientWidth ? displayName : "";
+           }}
+         >
+-          {getDisplayModelName(model)}
++          {displayName}
+           {/* The logo is decorative, so name the provider for screen readers. */}
+           <span className="sr-only">, {props.providerDisplayName}</span>
+         </div>
+-        {props.isSelected ? <CheckIcon className="size-3.5 shrink-0" aria-hidden="true" /> : null}
++        {props.isSelected && !props.compact ? (
++          <CheckIcon className="size-3.5 shrink-0" aria-hidden="true" />
++        ) : null}
+         {props.subProvider ? (
+           <span className="min-w-0 shrink truncate text-xs text-muted-foreground/70">
+             {props.subProvider}
+@@ -102,7 +110,10 @@ export const ModelListRow = memo(function ModelListRow(props: {
+         ) : null}
+       </div>
+ 
+-      <div className="flex shrink-0 items-center gap-1.5">
++      <div
++        className="flex shrink-0 items-center gap-1.5"
++        data-codex-row-actions={props.compact || undefined}
++      >
+         <SharedTooltipTrigger
+           render={
+             <Button
+@@ -133,6 +144,13 @@ export const ModelListRow = memo(function ModelListRow(props: {
+         />
+         {props.jumpLabel ? <Kbd>{props.jumpLabel}</Kbd> : null}
+       </div>
++      {props.compact && props.isSelected && (
++        <CheckIcon
++          aria-hidden="true"
++          className="size-[15px] shrink-0 opacity-80"
++          strokeWidth={1.6}
++        />
++      )}
+     </ComboboxItem>
+   );
+ 
+diff --git a/apps/web/src/components/chat/ModelPickerContent.tsx b/apps/web/src/components/chat/ModelPickerContent.tsx
+index aa6c7458..3fa36732 100644
+--- a/apps/web/src/components/chat/ModelPickerContent.tsx
++++ b/apps/web/src/components/chat/ModelPickerContent.tsx
+@@ -27,7 +27,7 @@ import {
+   type ReactNode,
+   type RefObject,
+ } from "react";
+-import { ChevronRightIcon } from "lucide-react";
++import { ChevronLeftIcon, ChevronRightIcon, SlidersHorizontalIcon } from "lucide-react";
+ import { ModelListRow } from "./ModelListRow";
+ import { ModelPickerSidebar } from "./ModelPickerSidebar";
+ import { useProviderWorkspaceSnapshotRefresh } from "./useProviderWorkspaceSnapshotRefresh";
+@@ -366,10 +366,11 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
+   onInstanceModelChange: (instanceId: ProviderInstanceId, model: string) => void;
+   /** The owning popup moves focus here when it opens (its `initialFocus`). */
+   searchInputRef: RefObject<HTMLInputElement | null>;
+-  /** Sits beside an effort column: fills the shared row, and stacks above it on narrow screens. */
++  /** The compact composer view shares this list and its provider, search and selection logic. */
+   docked?: boolean;
+   /** Right at the end of the search text moves into the popup's effort column. */
+   onFocusEffort?: () => void;
++  onOpenOptions?: () => void;
+   /** Closes the list column, inside the popup's fixed height. */
+   listFooter?: ReactNode;
+   onAddProvider?: () => void;
+@@ -442,6 +443,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
+   const [selectedInstanceId, setSelectedInstanceId] = useState<ProviderInstanceId | "favorites">(
+     () => {
+       if (
++        props.docked ||
+         props.lockedProvider !== null ||
+         activeInstanceHasSelectableUnavailableModel ||
+         activeInstanceNeedsSetup
+@@ -502,6 +504,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
+ 
+   const handleSelectInstance = (instanceId: ProviderInstanceId | "favorites") => {
+     setSelectedInstanceId(instanceId);
++    setSearchQuery("");
+     // Focusing the search on touch raises the on-screen keyboard on every provider tap.
+     if (view.matchMedia("(pointer: coarse)").matches) return;
+     view.requestAnimationFrame(() => {
+@@ -700,7 +703,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
+     }
+     return [...available, ...disabled];
+   })();
+-  const showSidebar = !isSearching && sidebarInstanceEntries.length > 0;
++  const showSidebar = props.docked || (!isSearching && sidebarInstanceEntries.length > 0);
+   const instanceOrder = instanceEntries.map((entry) => entry.instanceId);
+ 
+   const filteredModels = (() => {
+@@ -909,6 +912,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
+       event.repeat ||
+       event.isComposing ||
+       event.keyCode === 229 ||
++      pickerContentRef.current?.closest("[inert]") ||
+       isCommandPaletteOpen(view)
+     ) {
+       return;
+@@ -928,7 +932,6 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
+         disabledInstanceIds: lockedDisabledInstanceIds,
+         selectableUnavailableInstanceIds,
+       });
+-      setSearchQuery("");
+       handleSelectInstance(next);
+       announce(
+         next === "favorites" ? gt`Favorites` : (entryByInstanceId.get(next)?.displayName ?? next),
+@@ -967,7 +970,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
+         ref={pickerContentRef}
+         className={cn(
+           "relative flex w-screen max-w-90 flex-row overflow-hidden",
+-          props.docked ? "max-sm:h-56 max-sm:w-full max-sm:max-w-none" : "max-h-86.5",
++          props.docked ? "h-[min(321px,var(--available-height))] w-full" : "max-h-86.5",
+         )}
+         // Docked, the popup sets the height; a minimum here would overflow short windows.
+         style={
+@@ -1052,98 +1055,125 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
+               showSidebar && "border-l border-border/70",
+             )}
+           >
+-            <ComboboxSearchInput
+-              ref={searchInputRef}
+-              placeholder={gt`Search models...`}
+-              value={searchQuery}
+-              onChange={(e) => {
+-                if (!isSearching) setSearchHeight(pickerContentRef.current?.offsetHeight ?? 0);
+-                setSearchQuery(e.target.value);
+-              }}
+-              onKeyDown={(e) => {
+-                if (e.nativeEvent.isComposing || e.keyCode === 229) {
+-                  (e as typeof e & { preventBaseUIHandler?: () => void }).preventBaseUIHandler?.();
+-                  e.stopPropagation();
+-                  return;
+-                }
+-                if (
+-                  showSidebar &&
+-                  !e.altKey &&
+-                  !e.ctrlKey &&
+-                  !e.metaKey &&
+-                  ((e.key === "ArrowLeft" && !e.shiftKey && searchQuery.length === 0) ||
+-                    (e.key === "Tab" && e.shiftKey))
+-                ) {
+-                  const sidebar = e.currentTarget
+-                    .closest("[data-model-picker-content]")
+-                    ?.querySelector("[data-model-picker-sidebar]");
+-                  const button =
+-                    sidebar?.querySelector<HTMLButtonElement>(
+-                      'button[aria-pressed="true"]:not(:disabled)',
+-                    ) ?? sidebar?.querySelector<HTMLButtonElement>("button:not(:disabled)");
+-                  if (button) {
+-                    e.preventDefault();
++            <div data-codex-search={props.docked || undefined} className="contents">
++              <ComboboxSearchInput
++                ref={searchInputRef}
++                placeholder={props.docked ? gt`Select model` : gt`Search models...`}
++                value={searchQuery}
++                onChange={(e) => {
++                  if (!isSearching) setSearchHeight(pickerContentRef.current?.offsetHeight ?? 0);
++                  setSearchQuery(e.target.value);
++                }}
++                onKeyDown={(e) => {
++                  if (e.nativeEvent.isComposing || e.keyCode === 229) {
++                    (
++                      e as typeof e & { preventBaseUIHandler?: () => void }
++                    ).preventBaseUIHandler?.();
+                     e.stopPropagation();
+-                    button.focus();
+                     return;
+                   }
+-                }
+-                if (e.key === "Escape") {
+-                  e.preventDefault();
+-                  e.stopPropagation();
+-                  onRequestClose?.();
+-                  return;
+-                }
+-                if (
+-                  props.onFocusEffort &&
+-                  e.key === "ArrowRight" &&
+-                  !e.altKey &&
+-                  !e.ctrlKey &&
+-                  !e.metaKey &&
+-                  !e.shiftKey &&
+-                  e.currentTarget.selectionStart === searchQuery.length
+-                ) {
+-                  e.preventDefault();
+-                  e.stopPropagation();
+-                  // The column shows the selected model's effort, so a highlighted model is picked
+-                  // first; the owning popup then moves focus to that model's levels.
+-                  const highlighted = highlightedModelKeyRef.current
+-                    ? parseModelPickerModelKey(highlightedModelKeyRef.current)
+-                    : null;
+-                  const pickedNew =
+-                    highlighted !== null &&
+-                    highlightedModelKeyRef.current !== activeModelKey &&
+-                    handleModelSelect(highlighted.slug, highlighted.instanceId) !== null;
+-                  if (!pickedNew) props.onFocusEffort();
+-                  return;
+-                }
+-                if (e.key === "Enter" && highlightedModelKeyRef.current) {
+-                  (e as typeof e & { preventBaseUIHandler?: () => void }).preventBaseUIHandler?.();
+-                  e.preventDefault();
+-                  e.stopPropagation();
+-                  const legacyInstanceId = parseModelPickerLegacySectionKey(
+-                    highlightedModelKeyRef.current,
+-                  );
+-                  if (legacyInstanceId) {
+-                    toggleLegacySection(legacyInstanceId);
++                  if (
++                    showSidebar &&
++                    !e.altKey &&
++                    !e.ctrlKey &&
++                    !e.metaKey &&
++                    ((e.key === "ArrowLeft" && !e.shiftKey && searchQuery.length === 0) ||
++                      (e.key === "Tab" && e.shiftKey))
++                  ) {
++                    const sidebar = e.currentTarget
++                      .closest("[data-model-picker-content]")
++                      ?.querySelector("[data-model-picker-sidebar]");
++                    const button =
++                      sidebar?.querySelector<HTMLButtonElement>(
++                        'button[aria-pressed="true"]:not(:disabled)',
++                      ) ?? sidebar?.querySelector<HTMLButtonElement>("button:not(:disabled)");
++                    if (button) {
++                      e.preventDefault();
++                      e.stopPropagation();
++                      button.focus();
++                      return;
++                    }
++                  }
++                  if (e.key === "Escape") {
++                    e.preventDefault();
++                    e.stopPropagation();
++                    if (props.docked && searchQuery) setSearchQuery("");
++                    else onRequestClose?.();
+                     return;
+                   }
+-                  if (subProviderSectionByKey.has(highlightedModelKeyRef.current)) {
+-                    toggleSubProviderSection(highlightedModelKeyRef.current);
++                  if (
++                    props.onFocusEffort &&
++                    e.key === "ArrowRight" &&
++                    !e.altKey &&
++                    !e.ctrlKey &&
++                    !e.metaKey &&
++                    !e.shiftKey &&
++                    e.currentTarget.selectionStart === searchQuery.length
++                  ) {
++                    e.preventDefault();
++                    e.stopPropagation();
++                    // The column shows the selected model's effort, so a highlighted model is picked
++                    // first; the owning popup then moves focus to that model's levels.
++                    const highlighted = highlightedModelKeyRef.current
++                      ? parseModelPickerModelKey(highlightedModelKeyRef.current)
++                      : null;
++                    const pickedNew =
++                      highlighted !== null &&
++                      highlightedModelKeyRef.current !== activeModelKey &&
++                      handleModelSelect(highlighted.slug, highlighted.instanceId) !== null;
++                    if (!pickedNew) props.onFocusEffort();
+                     return;
+                   }
+-                  const model = parseModelPickerModelKey(highlightedModelKeyRef.current);
+-                  if (model) {
+-                    handleModelSelect(model.slug, model.instanceId, e.shiftKey);
++                  if (e.key === "Enter" && highlightedModelKeyRef.current) {
++                    (
++                      e as typeof e & { preventBaseUIHandler?: () => void }
++                    ).preventBaseUIHandler?.();
++                    e.preventDefault();
++                    e.stopPropagation();
++                    const legacyInstanceId = parseModelPickerLegacySectionKey(
++                      highlightedModelKeyRef.current,
++                    );
++                    if (legacyInstanceId) {
++                      toggleLegacySection(legacyInstanceId);
++                      return;
++                    }
++                    if (subProviderSectionByKey.has(highlightedModelKeyRef.current)) {
++                      toggleSubProviderSection(highlightedModelKeyRef.current);
++                      return;
++                    }
++                    const model = parseModelPickerModelKey(highlightedModelKeyRef.current);
++                    if (model) {
++                      handleModelSelect(model.slug, model.instanceId, e.shiftKey);
++                    }
++                    return;
+                   }
+-                  return;
+-                }
+-                e.stopPropagation();
+-              }}
+-              onMouseDown={(e) => e.stopPropagation()}
+-              onTouchStart={(e) => e.stopPropagation()}
+-            />
+-
++                  e.stopPropagation();
++                }}
++                onMouseDown={(e) => e.stopPropagation()}
++                onTouchStart={(e) => e.stopPropagation()}
++              />
++              {props.onOpenOptions && (
++                <button
++                  type="button"
++                  data-codex-tool
++                  aria-label={gt`Model options`}
++                  onClick={props.onOpenOptions}
++                >
++                  <SlidersHorizontalIcon className="size-3.5" />
++                </button>
++              )}
++              {props.docked && (
++                <button
++                  type="button"
++                  data-codex-tool
++                  aria-label={gt`Back`}
++                  data-picker-back
++                  onClick={props.onFocusEffort}
++                >
++                  <ChevronLeftIcon className="size-4" />
++                </button>
++              )}
++            </div>
+             <ModelPickerList
+               listRef={modelListRef}
+               itemKeys={filteredItemKeys}
+@@ -1220,6 +1250,8 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
+                 return (
+                   <ModelListRow
+                     key={modelKey}
++                    composer={!!props.docked}
++                    compact={!!props.docked && !!selectedEntry && !isSearching}
+                     index={index}
+                     slug={model.slug}
+                     name={model.name}
+diff --git a/apps/web/src/components/chat/ProviderModelPicker.tsx b/apps/web/src/components/chat/ProviderModelPicker.tsx
+index e2019911..df95edd6 100644
+--- a/apps/web/src/components/chat/ProviderModelPicker.tsx
++++ b/apps/web/src/components/chat/ProviderModelPicker.tsx
+@@ -17,6 +17,9 @@ import {
+   useRef,
+   useState,
+ } from "react";
++import { ChevronLeftIcon } from "lucide-react";
++import { FastBolt } from "./EffortGlyph";
++import "./CodexPicker.css";
+ import { Badge } from "../ui/badge";
+ import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
+ import { cn } from "~/lib/utils";
+@@ -25,14 +28,20 @@ import { ModelPickerContent, resolveModelPickerSelectedModel } from "./ModelPick
+ import { retainedModelWhileProviderLocked } from "./ProviderModelPicker.logic";
+ import { ChatGptSharingControl } from "./ChatGptSharingControl";
+ import { ProviderInstanceIcon } from "./ProviderInstanceIcon";
+-import { ModelEsque, getDisplayModelName, getTriggerDisplayModelName } from "./providerIconUtils";
++import {
++  ModelEsque,
++  getComposerModelName,
++  getDisplayModelName,
++  getTriggerDisplayModelName,
++} from "./providerIconUtils";
+ import { shouldShowInstanceBadge, type ProviderInstanceEntry } from "../../providerInstances";
+ import { ComposerControl, type ComposerControlSize } from "./ComposerControl";
+ import { takeOpenTarget, useComposerMenuProps } from "./composerEventScope";
+ import { shortcutLabelForCommand } from "../../keybindings";
+ import { serverEnvironment } from "../../state/server";
+ import { useAtomCommand } from "../../state/use-atom-command";
+-import { SharedTooltipTrigger } from "../ui/shared-tooltip";
++import { SharedTooltipTrigger, useSharedTooltip } from "../ui/shared-tooltip";
++import { Kbd } from "../ui/kbd";
+ 
+ /** Holds the page still behind the open picker; its lifetime is the popup element's. */
+ function lockBackgroundScroll(popup: HTMLElement | null) {
+@@ -85,8 +94,13 @@ function lockBackgroundScroll(popup: HTMLElement | null) {
+   };
+ }
+ 
+-/** What a docked effort column needs from its picker: the model it serves. */
+-export const DockedPickerContext = createContext<{ modelLabel: string }>({ modelLabel: "" });
++type PickerView = "effort" | "models" | "options";
++
++export const DockedPickerContext = createContext<{
++  modelLabel: string;
++  view?: PickerView;
++  navigate?: (view: PickerView) => void;
++}>({ modelLabel: "" });
+ 
+ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
+   environmentId: EnvironmentId | null;
+@@ -118,16 +132,14 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
+   onAddProvider?: () => void;
+   getModelDisabledReason?: (instanceId: ProviderInstanceId, model: string) => string | null;
+   onInstanceModelChange: (instanceId: ProviderInstanceId, model: string) => void;
++  speed?: string | null;
+   /** Shown after the model name inside the same trigger, such as the effort level. */
+   triggerSuffix?: ReactNode;
+   /** Names the suffix for the tooltip and screen readers. */
+   triggerDetail?: string | null;
+   /** Composer shortcuts this trigger answers besides the picker's own. */
+   triggerShortcuts?: string;
+-  /**
+-   * Docks an effort column beside the list and a footer under both. The popup then stays open
+-   * until Escape or an outside press, and picking a model moves focus to its levels.
+-   */
++  /** Enables the composer's effort, model list and additional options views. */
+   effortColumn?: ReactNode;
+   footer?: ReactNode;
+ }) {
+@@ -158,6 +170,10 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
+   const isCoarsePointer = useMediaQuery({ pointer: "coarse" });
+   const size = props.size ?? "sm";
+   const docked = props.effortColumn !== undefined;
++  // Palette, slash command and model shortcut open directly to search. A trigger press opens effort.
++  const [view, setView] = useState<PickerView>("models");
++  const [leaving, setLeaving] = useState<PickerView | null>(null);
++  const reducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
+ 
+   const activeEntry =
+     props.instanceEntries.find((entry) => entry.instanceId === props.activeInstanceId) ?? null;
+@@ -194,34 +210,31 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
+     }
+   };
+ 
+-  /**
+-   * Focuses the selected reasoning level, else the first level. With `rows: "any"` it falls back
+-   * to the column's first enabled option. False when nothing took focus.
+-   */
+-  const focusEffort = (rows: "levels" | "any") => {
+-    const column = popupRef.current?.querySelector("[data-model-picker-effort]");
+-    const level =
+-      column?.querySelector<HTMLElement>(
+-        '[data-effort-level][aria-checked="true"]:not(:disabled)',
+-      ) ?? column?.querySelector<HTMLElement>("[data-effort-level]:not(:disabled)");
+-    // No aria-checked here: an On switch is checked but is not where focus belongs.
+-    const row =
+-      level ??
+-      (rows === "any"
+-        ? column?.querySelector<HTMLElement>("[data-effort-row]:not(:disabled)")
+-        : null);
+-    row?.focus({ preventScroll: true });
+-    row?.scrollIntoView({ block: "nearest" });
+-    return row != null;
++  const navigate = (next: PickerView) => {
++    if (next !== view) {
++      setLeaving(reducedMotion || next === "options" || view === "options" ? null : view);
++      setView(next);
++    }
++    window.requestAnimationFrame(() => {
++      const popup = popupRef.current;
++      const active = popup?.querySelector("[data-codex-page]:not([inert])");
++      const focus =
++        next === "models" && !isCoarsePointer
++          ? searchInputRef.current
++          : (active?.querySelector<HTMLElement>('input[type="range"]:enabled') ??
++            active?.querySelector<HTMLElement>("[data-picker-back], [data-picker-model]"));
++      (focus ?? popup)?.focus({ preventScroll: true });
++    });
+   };
+   const openTarget = (target: "effort" | "permissions") => {
+-    if (target === "effort") {
+-      focusEffort("any");
+-      return;
++    navigate(target === "effort" ? "effort" : "options");
++    if (target === "permissions") {
++      window.requestAnimationFrame(() => {
++        popupRef.current
++          ?.querySelector<HTMLButtonElement>("[data-composer-permissions-trigger]")
++          ?.click();
++      });
+     }
+-    popupRef.current
+-      ?.querySelector<HTMLButtonElement>("[data-composer-permissions-trigger]")
+-      ?.click();
+   };
+ 
+   const handleInstanceModelChange = (instanceId: ProviderInstanceId, model: string) => {
+@@ -231,8 +244,7 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
+       setIsMenuOpen(false);
+       return;
+     }
+-    // The column renders the new model's levels on commit.
+-    window.requestAnimationFrame(() => focusEffort("levels"));
++    navigate("effort");
+   };
+ 
+   const shortcutLabel = props.keybindings
+@@ -292,7 +304,30 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
+     .filter(Boolean)
+     .join(" · ");
+ 
+-  const triggerText = props.triggerLabel ?? multipleLabel ?? triggerTitle;
++  const effortShortcut =
++    docked && props.keybindings
++      ? shortcutLabelForCommand(props.keybindings, "composer.effort")
++      : null;
++  const effortTooltip = useSharedTooltip(
++    {
++      render: () => (
++        <span className="flex items-center gap-2">
++          {gt`Select effort`}
++          {effortShortcut && <Kbd>{effortShortcut}</Kbd>}
++        </span>
++      ),
++      contentKey: effortShortcut,
++      side: "top",
++    },
++    docked && !isMenuOpen && !props.disabled,
++  );
++
++  const triggerText =
++    props.triggerLabel ??
++    multipleLabel ??
++    (docked && selectedModel
++      ? getComposerModelName(selectedModel, activeEntry?.driverKind)
++      : triggerTitle);
+   const triggerTextProps = {
+     className: cn(
+       "min-w-0 flex-1 overflow-hidden truncate",
+@@ -342,7 +377,8 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
+       {...(docked
+         ? {
+             docked,
+-            onFocusEffort: () => void focusEffort("any"),
++            onFocusEffort: () => navigate("effort"),
++            onOpenOptions: () => navigate("options"),
+             // Inside the fixed height, so switching to or from a ChatGPT plan never resizes it.
+             ...(props.selectedModels === undefined
+               ? { listFooter: <ChatGptSharingControl provider={activeEntry?.snapshot ?? null} /> }
+@@ -360,10 +396,15 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
+           setIsMenuOpen(false);
+           return;
+         }
++        if (open && docked) setView("effort");
+         setIsMenuOpen(open);
+       }}
+       onOpenChangeComplete={(open) => {
+         const target = takeOpenTarget(triggerRef.current);
++        if (!open) {
++          setLeaving(null);
++          setView("models");
++        }
+         if (open && docked && target) openTarget(target);
+       }}
+     >
+@@ -379,6 +420,8 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
+               .join(", ")}
+             size={size}
+             data-chat-provider-model-picker="true"
++            data-codex-trigger={docked || undefined}
++            {...effortTooltip}
+             data-composer-shortcut={props.triggerShortcuts}
+             onClick={(event) => {
+               if (!isMenuOpen || !docked) return;
+@@ -404,6 +447,9 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
+         <span
+           className={cn("flex min-w-0 flex-1 items-center", size === "xs" ? "gap-1" : "gap-1.5")}
+         >
++          {docked && props.speed && !selectedEntries && (
++            <FastBolt ultra={props.speed === "Ultrafast"} />
++          )}
+           {selectedEntries && props.triggerLabel === undefined ? (
+             <span
+               data-chat-provider-model-picker-icon
+@@ -480,7 +526,8 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
+             unlock?.();
+           };
+         }}
+-        initialFocus={isCoarsePointer ? popupRef : searchInputRef}
++        initialFocus={isCoarsePointer || (docked && view !== "models") ? popupRef : searchInputRef}
++        sideOffset={docked ? 8 : 4}
+         align={props.popupAlign ?? "start"}
+         // Docked, the popup opens above the composer and slides over it when that space is short,
+         // so a short window gets its full height (Floating UI sizes to the viewport) instead of a sliver.
+@@ -488,33 +535,66 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
+           ? { side: "top" as const, collisionAvoidance: { side: "shift", align: "shift" } as const }
+           : {})}
+         className="before:hidden"
++        data-codex-picker={docked || undefined}
++        onKeyDown={(event) => {
++          if (
++            !docked ||
++            view === "effort" ||
++            event.defaultPrevented ||
++            event.key !== "ArrowLeft" ||
++            event.target instanceof HTMLInputElement ||
++            !event.currentTarget.contains(event.target as Node)
++          )
++            return;
++          event.preventDefault();
++          navigate("effort");
++        }}
+         padding="none"
+         touchBackdrop
+       >
+         {props.effortColumn ? (
+-          <DockedPickerContext value={{ modelLabel: triggerTitle }}>
+-            <div className="flex max-h-(--available-height) flex-col">
+-              {/* One fixed height, so a model with more options never resizes the popup. Short
+-                  windows shrink it and keep the footer. */}
+-              <div className="flex h-86.5 min-h-0 max-sm:h-auto max-sm:flex-col">
+-                {picker}
+-                <div
+-                  data-model-picker-effort
+-                  className="flex min-h-0 w-48 flex-col sm:shrink-0 border-l border-border/70 bg-muted/40 max-sm:h-64 max-sm:w-full max-sm:border-t max-sm:border-l-0"
+-                  onKeyDown={(event) => {
+-                    if (event.key !== "ArrowLeft" || event.altKey || event.ctrlKey || event.metaKey)
+-                      return;
+-                    event.preventDefault();
+-                    event.stopPropagation();
+-                    searchInputRef.current?.focus();
+-                  }}
+-                >
+-                  {props.effortColumn}
+-                </div>
++          <div data-codex-pages={view} data-switching={leaving !== null || undefined}>
++            {(leaving ? [leaving, view] : [view]).map((page) => (
++              <div
++                key={page}
++                data-codex-page={page}
++                inert={page !== view}
++                onAnimationEnd={(event) => {
++                  if (
++                    event.target === event.currentTarget &&
++                    event.animationName === "picker-enter" &&
++                    page === view
++                  )
++                    setLeaving(null);
++                }}
++              >
++                {page === "models" ? (
++                  picker
++                ) : (
++                  <DockedPickerContext value={{ modelLabel: triggerText, view: page, navigate }}>
++                    <div
++                      data-model-picker-effort
++                      className="flex max-h-(--available-height) flex-col overflow-y-auto overscroll-contain"
++                    >
++                      {page === "options" && (
++                        <button
++                          data-picker-back
++                          type="button"
++                          className="flex items-center gap-1 rounded-lg px-2 pt-2 text-muted-foreground hover:text-foreground"
++                          onClick={() => navigate("effort")}
++                        >
++                          <ChevronLeftIcon className="size-4" />
++                          {gt`Back`}
++                        </button>
++                      )}
++                      {props.effortColumn}
++                      {page === "options" && props.footer}
++                    </div>
++                  </DockedPickerContext>
++                )}
+               </div>
+-              {props.footer}
+-            </div>
+-          </DockedPickerContext>
++            ))}
++          </div>
+         ) : (
+           picker
+         )}
+diff --git a/apps/web/src/components/chat/ThreadDetailsCard.tsx b/apps/web/src/components/chat/ThreadDetailsCard.tsx
+index 7d0beb78..fbdfbb57 100644
+--- a/apps/web/src/components/chat/ThreadDetailsCard.tsx
++++ b/apps/web/src/components/chat/ThreadDetailsCard.tsx
+@@ -174,12 +174,15 @@ export function ThreadDetailsCard({
+             topInset > 0 && "transition-[top] duration-150 ease-out motion-reduce:transition-none",
+           )}
+           style={{
+-            right: placement.right,
++            ...(placement.right < THREAD_DETAILS_CARD_GAP
++              ? { left: placement.x }
++              : { right: placement.right }),
+             top: placement.y,
+             width: placement.width,
+             maxHeight: height,
+           }}
+           data-density={density}
++          inert={placement.right < 0}
+           data-thread-details-panel="inline"
+         >
+           {card}
+diff --git a/apps/web/src/components/chat/TimelineAssistantRows.tsx b/apps/web/src/components/chat/TimelineAssistantRows.tsx
+index 210c56e4..f4ad1199 100644
+--- a/apps/web/src/components/chat/TimelineAssistantRows.tsx
++++ b/apps/web/src/components/chat/TimelineAssistantRows.tsx
+@@ -22,6 +22,7 @@ import { HtmlRenderFrame } from "./HtmlRenderFrame";
+ import { McpAppFrame } from "./McpAppFrame";
+ import { readResponseSubagents, useAssistantMessageText } from "../../state/entities";
+ import { MessageCopyButton } from "./MessageCopyButton";
++import { TurnEditsCard } from "./TurnEditsCard";
+ import { AssistantCitationSource } from "./AssistantCitationSource";
+ import { resolveAssistantMessageCopyState } from "./MessagesTimeline.logic";
+ import { cn } from "~/lib/utils";
+@@ -98,6 +99,7 @@ export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind
+             <AssistantStatusBadge status="interrupted" />
+           </div>
+         ) : null}
++        {row.edits && <TurnEditsCard edits={row.edits} />}
+         {row.showAssistantMeta ? (
+           <AssistantMessageMeta
+             className="mt-1.5"
+@@ -205,6 +207,7 @@ export function AssistantMetaTimelineRow({
+ }) {
+   return (
+     <div className="px-1">
++      {row.edits && <TurnEditsCard edits={row.edits} />}
+       <AssistantMessageMeta
+         className="mt-0.5"
+         projectedItem={row.projectedItem}
+diff --git a/apps/web/src/components/chat/TimelineWorkEntryRow.tsx b/apps/web/src/components/chat/TimelineWorkEntryRow.tsx
+index 1fed6242..26704bc2 100644
+--- a/apps/web/src/components/chat/TimelineWorkEntryRow.tsx
++++ b/apps/web/src/components/chat/TimelineWorkEntryRow.tsx
+@@ -30,7 +30,7 @@ import {
+ } from "@t3tools/client-runtime/work-log/item-detail";
+ import { claudeSkillInvocation } from "@t3tools/shared/toolActivity";
+ import { msg, T, useGT, useMessages, Var, select, part } from "gt-react";
+-import { memo, use, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
++import { memo, use, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
+ import {
+   workEntryDisplayIndicatesToolFailure,
+   workEntrySignalsSevereFailure,
+@@ -44,13 +44,7 @@ import { McpSignInAction } from "./McpSignInAction";
+ import { useMcpServerIcon } from "./McpServerIconsContext";
+ import { McpSignInCard } from "./McpSignInCard";
+ import * as DateTime from "effect/DateTime";
+-import {
+-  ChevronRightIcon,
+-  CircleAlertIcon,
+-  ExternalLinkIcon,
+-  XIcon,
+-  RotateCcwIcon,
+-} from "lucide-react";
++import { CircleAlertIcon, ExternalLinkIcon, XIcon, RotateCcwIcon } from "lucide-react";
+ import type { SideThreadOpenIntent } from "@t3tools/client-runtime/side-thread";
+ import { Button, InlineButton } from "../ui/button";
+ import { useSideThreadTrigger } from "../../hooks/useSideThreadTrigger";
+@@ -424,16 +418,27 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
+   const expandedEntries =
+     groupView?.state.expandedEntries ?? ctx.workGroupViewState.expandedEntries;
+   const [expanded, setExpanded] = useState(() => expandedEntries.has(workEntry.id));
++  const [closing, setClosing] = useState(false);
++  const showContent = expanded || closing;
++  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- release the mounted output after its CSS exit, including interrupted transitions
++  useEffect(() => {
++    if (!closing) return;
++    const timer = window.setTimeout(() => setClosing(false), 250);
++    return () => window.clearTimeout(timer);
++  }, [closing]);
+   const syncLayout = useSyncLayout();
+   const labelRef = useRef<HTMLSpanElement>(null);
+   const [labelCutOff, setLabelCutOff] = useState(false);
+   const toggleExpanded = () => {
+     const next = !expanded;
+-    if (groupView) groupView.onToggleEntry();
+-    else if (groupAnchorKey !== undefined) ctx.onToggleWorkEntry(groupAnchorKey);
++    if (groupView) groupView.onToggleEntry(next);
++    else if (groupAnchorKey !== undefined) ctx.onToggleWorkEntry(groupAnchorKey, next);
+     if (next) expandedEntries.add(workEntry.id);
+     else expandedEntries.delete(workEntry.id);
+     if (!next && workEntry.projectedItem?.item.type === "file_change") setLabelCutOff(false);
++    setClosing(
++      !next && !labelOnly && !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
++    );
+     setExpanded(next);
+     syncLayout();
+   };
+@@ -451,15 +456,22 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
+   const labelOnly = item !== undefined && inspectorRepeatsLabel(item, previewText);
+   // An opened edit row wraps a cut-off file name, since its panel no longer repeats the path.
+   const opensFileName = expanded && item?.type === "file_change";
++  const measureLabel = labelOnly ? !expanded : opensFileName && !labelCutOff;
+   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- only layout knows whether the label fits on one line
+   useLayoutEffect(() => {
+     const label = labelRef.current;
+-    const measures = labelOnly ? !expanded : opensFileName && !labelCutOff;
+-    if (!label || !measures || !previewText) return;
+-    const measure = () => setLabelCutOff(label.scrollWidth > label.clientWidth);
++    if (!label || !measureLabel || !previewText) return;
++    const measure = () => {
++      // Themes can hide the original text behind a short ::before label on collapsed buttons.
++      // It still needs the disclosure. Removing it would restore the long text and overflow again.
++      setLabelCutOff(
++        label.scrollWidth > label.clientWidth ||
++          (labelOnly && getComputedStyle(label).fontSize === "0px"),
++      );
++    };
+     measure();
+     return observeResize(label, measure);
+-  }, [labelOnly, expanded, opensFileName, labelCutOff, previewText]);
++  }, [labelOnly, measureLabel, previewText]);
+   const wrapLabel = expanded && (labelOnly || (opensFileName && labelCutOff));
+   const selectableLabel = wrapLabel || opensFileName;
+   const pendingApproval =
+@@ -631,7 +643,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
+       viewedImage,
+     );
+   const expandedBody =
+-    expanded && !isReasoning && (plainOutput !== undefined || item === undefined)
++    showContent && !isReasoning && (plainOutput !== undefined || item === undefined)
+       ? plainOutput !== undefined
+         ? plainOutput
+         : buildToolCallExpandedBody(
+@@ -727,6 +739,8 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
+           : undefined
+       }
+       toggle={rowToggleProps}
++      disclosure={canExpandProjectedItem ? expanded : undefined}
++      closing={closing}
+       wrapLabel={wrapLabel}
+       icon={
+         <span
+@@ -829,28 +843,10 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
+           !toolIconAcceptsTint(entryToolIcon) ? (
+             <XIcon aria-hidden className={cn("size-3 shrink-0", failedToolIconClassName)} />
+           ) : null}
+-          {canExpandProjectedItem ? (
+-            <span
+-              className={cn(
+-                "flex size-4 shrink-0 items-center justify-center",
+-                wrapLabel && "mt-1",
+-                !expanded &&
+-                  "opacity-0 transition-opacity group-hover/timeline-row:opacity-100 group-focus-within/timeline-row:opacity-100 pointer-coarse:opacity-100",
+-              )}
+-              aria-hidden
+-            >
+-              <ChevronRightIcon
+-                className={cn(
+-                  "size-3 shrink-0 text-icon-muted opacity-70 transition-transform duration-200",
+-                  expanded && "rotate-90",
+-                )}
+-              />
+-            </span>
+-          ) : null}
+         </>
+       }
+     >
+-      {expanded && viewedImage && threadRef ? (
++      {showContent && viewedImage && threadRef ? (
+         <WorkLogDetails kind="media">
+           <ChatMarkdownAssetImage
+             environmentId={threadRef.environmentId}
+@@ -863,14 +859,14 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
+           />
+         </WorkLogDetails>
+       ) : null}
+-      {expanded && workEntry.questionAnswer ? (
++      {showContent && workEntry.questionAnswer ? (
+         <QuestionAnswerHistory
+           answer={workEntry.questionAnswer}
+           questions={userInputRequestQuestions(workEntry.structuredPayload)}
+         />
+       ) : null}
+-      {expanded && isReasoning ? <ReasoningTraceContent entries={[workEntry]} /> : null}
+-      {expanded &&
++      {showContent && isReasoning ? <ReasoningTraceContent entries={[workEntry]} /> : null}
++      {showContent &&
+       !isReasoning &&
+       !labelOnly &&
+       !workEntry.questionAnswer &&
+diff --git a/apps/web/src/components/chat/TimelineWorkGroupRows.tsx b/apps/web/src/components/chat/TimelineWorkGroupRows.tsx
+index 426289fe..ffc46cb4 100644
+--- a/apps/web/src/components/chat/TimelineWorkGroupRows.tsx
++++ b/apps/web/src/components/chat/TimelineWorkGroupRows.tsx
+@@ -1,5 +1,5 @@
+ import { TimelinePendingApprovalRow } from "./TimelinePendingApprovalRow";
+-import { WorkLogButton, WorkLogList, WorkLogRow } from "./WorkLog";
++import { trackTraceSize, TraceChevron, WorkLogButton, WorkLogList, WorkLogRow } from "./WorkLog";
+ import type { WorktreeSetupSnapshot } from "@t3tools/contracts";
+ import { type ToolActivityIcon } from "@t3tools/contracts";
+ import {
+@@ -20,7 +20,7 @@ import { workEntryDisplayIndicatesToolFailure } from "../../session-logic";
+ import ChatMarkdown from "../ChatMarkdown";
+ import { escapeAsterisksOutsideMath } from "~/markdown/wordsHast";
+ import { assetMediaActionsSource } from "./ChatMarkdownMedia";
+-import { ChevronDownIcon, ChevronRightIcon, Minimize2Icon, XIcon } from "lucide-react";
++import { Minimize2Icon, XIcon } from "lucide-react";
+ import { Button } from "../ui/button";
+ import { getVirtualizedScrollFadeClassName } from "../ui/scroll-area";
+ import {
+@@ -125,7 +125,7 @@ function WorkingTimer({ createdAt }: { createdAt: string }) {
+   );
+ }
+ 
+-const groupedWorkEntryHeight = 28;
++const groupedWorkEntryHeight = 32;
+ const workGroupOverflowAllowance = 2 * groupedWorkEntryHeight;
+ const workGroupOverflowAllowanceVar = "--work-group-overflow-allowance";
+ 
+@@ -193,6 +193,7 @@ function ExpandedWorkGroupEntries({
+   const [restoringPosition, setRestoringPosition] = useState(initialScrollIndex !== undefined);
+   const listRef = useRef<LegendListRef>(null);
+   const [expandedContentHeight, setExpandedContentHeight] = useState(0);
++  const resizingEntries = useRef(new Map<string, Animation>());
+   const [fades, setFades] = useState({ top: false, bottom: false, viewportHeight: 0 });
+   const [appendState, setAppendState] = useState({ entries, follow: false });
+   // Capture the pre-change edge once per incoming array, before new layout
+@@ -210,7 +211,7 @@ function ExpandedWorkGroupEntries({
+   const groupView = {
+     state: viewState,
+     viewedImages,
+-    onToggleEntry: () => onToggleWorkEntry(anchorKey),
++    onToggleEntry: (opening: boolean) => onToggleWorkEntry(anchorKey, opening),
+   };
+   const updateScrollFades = useStableCallback(() => {
+     const element = listRef.current?.getScrollableNode();
+@@ -284,15 +285,25 @@ function ExpandedWorkGroupEntries({
+   }, [updateScrollFades]);
+ 
+   const renderEntry = ({ item }: { item: TimelineWorkEntry }) => (
+-    <div className="min-h-7">
++    <div
++      className="min-h-8"
++      onTransitionRun={(event) =>
++        trackTraceSize(event, listRef.current, item.id, resizingEntries.current)
++      }
++    >
+       <SimpleWorkEntryRow key={item.id} workEntry={item} workspaceRoot={workspaceRoot} />
+     </div>
+   );
+ 
+-  const updateExpandedContentHeight = () => {
++  const updateExpandedContentHeight = useStableCallback(() => {
+     const state = listRef.current?.getState();
++    // A closing row still contributes to the scroll limit until the last frame.
++    const resizing = resizingEntries.current;
++    const measured = resizing.size
++      ? new Set([...viewState.expandedEntries, ...resizing.keys()])
++      : viewState.expandedEntries;
+     let height = 0;
+-    for (const entryId of viewState.expandedEntries) {
++    for (const entryId of measured) {
+       if (state?.indexByKey(entryId) === undefined) continue;
+       height += Math.max(
+         0,
+@@ -300,7 +311,7 @@ function ExpandedWorkGroupEntries({
+       );
+     }
+     setExpandedContentHeight(height);
+-  };
++  });
+ 
+   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- reads expanded row sizes from LegendList's measured state after layout
+   useLayoutEffect(updateExpandedContentHeight, [entries, updateExpandedContentHeight]);
+@@ -366,7 +377,6 @@ export function WorkDisclosure({
+ }) {
+   const gt = useGT();
+   const count = agents?.running ?? 0;
+-  const Chevron = expanded ? ChevronDownIcon : ChevronRightIcon;
+   return (
+     <button
+       type="button"
+@@ -386,7 +396,7 @@ export function WorkDisclosure({
+           </>
+         ) : null}
+       </span>
+-      <Chevron className="size-3.5 shrink-0" />
++      <TraceChevron expanded={expanded} />
+     </button>
+   );
+ }
+@@ -541,6 +551,7 @@ export function ThinkingTimelineRow({ row }: { row: Extract<TimelineRow, { kind:
+       onClick={() => ctx.onToggleWorkGroup(groupId, row.id)}
+     >
+       {activity}
++      <TraceChevron expanded={row.expanded === true} />
+     </button>
+   );
+ }
+@@ -736,37 +747,40 @@ export function LiveWorkEntryTimelineRow({
+           wrapLabel
+         />
+       ) : null}
+-      <LiveActivityRow
+-        label={
+-          thoughtIsStatus ? (
+-            row.active ? (
+-              gt`Thinking`
++      <span className="flex min-w-0 max-w-full items-center">
++        <LiveActivityRow
++          label={
++            thoughtIsStatus ? (
++              row.active ? (
++                gt`Thinking`
++              ) : (
++                gt`Thought`
++              )
++            ) : row.entry.itemType === "reasoning" ? (
++              <ChatMarkdown
++                inline
++                text={sliceThoughtPreviewSource(row.entry.detail ?? label)}
++                cwd={ctx.markdownCwd}
++                parseRawHtml={false}
++                extensions={
++                  row.active
++                    ? thoughtPreviewMarkdown(gt`Thinking`)
++                    : thoughtPreviewMarkdown(gt`Thought`)
++                }
++              />
++            ) : threadLabel ? (
++              <ThreadReadLabel label={threadLabel} linked={false} />
+             ) : (
+-              gt`Thought`
++              label
+             )
+-          ) : row.entry.itemType === "reasoning" ? (
+-            <ChatMarkdown
+-              inline
+-              text={sliceThoughtPreviewSource(row.entry.detail ?? label)}
+-              cwd={ctx.markdownCwd}
+-              parseRawHtml={false}
+-              extensions={
+-                row.active
+-                  ? thoughtPreviewMarkdown(gt`Thinking`)
+-                  : thoughtPreviewMarkdown(gt`Thought`)
+-              }
+-            />
+-          ) : threadLabel ? (
+-            <ThreadReadLabel label={threadLabel} linked={false} />
+-          ) : (
+-            label
+-          )
+-        }
+-        iconName={workEntryIconName(row.entry)}
+-        toolIcon={row.entry.toolIcon ?? row.entry.toolSource?.icon ?? serverIcon}
+-        failed={failed}
+-        active={row.active}
+-      />
++          }
++          iconName={workEntryIconName(row.entry)}
++          toolIcon={row.entry.toolIcon ?? row.entry.toolSource?.icon ?? serverIcon}
++          failed={failed}
++          active={row.active}
++        />
++        <TraceChevron expanded={row.expanded} />
++      </span>
+     </button>
+   );
+ }
+@@ -806,6 +820,7 @@ function WorkGroupHeader(props: {
+   return (
+     <WorkLogButton
+       aria-label={props.failed ? gt`${{ label: props.label }}, tool call failed` : props.label}
++      disclosure={props.expanded}
+       aria-expanded={props.expanded}
+       onClick={props.onToggle}
+       icon={
+diff --git a/apps/web/src/components/chat/TurnEditsCard.css b/apps/web/src/components/chat/TurnEditsCard.css
+new file mode 100644
+index 00000000..d16e497e
+--- /dev/null
++++ b/apps/web/src/components/chat/TurnEditsCard.css
+@@ -0,0 +1,46 @@
++[data-turn-edits] {
++  background: color-mix(in srgb, var(--foreground) 3%, var(--background));
++  border-color: color-mix(in srgb, var(--foreground) 10%, transparent);
++  color: color-mix(in srgb, var(--foreground) 88%, var(--background));
++  border-radius: 10px;
++}
++
++[data-turn-edits] > header {
++  background: color-mix(in srgb, var(--foreground) 3%, transparent);
++  border-bottom: 1px solid color-mix(in srgb, var(--foreground) 9%, transparent);
++}
++
++:root.dark:not([data-diff-color-scheme="blue-orange"]) [data-turn-edits] {
++  --diff-addition-foreground: #34a53c;
++  --diff-deletion-foreground: #ff4942;
++}
++
++[data-turn-edits] > header > div:last-child,
++[data-turn-edits] > header [role="group"] {
++  font-size: 0.8125rem;
++  line-height: 1.125rem;
++}
++
++[data-turn-edits] > header button:last-child {
++  border-radius: 10px;
++  border-color: color-mix(in srgb, var(--foreground) 9%, transparent);
++}
++
++[data-turn-edits] [role="group"] > span {
++  font-family: inherit;
++  font-variant-numeric: normal;
++}
++
++[data-turn-edits] button:enabled:not([aria-disabled="true"]) {
++  cursor: pointer;
++  transition: background-color 120ms ease;
++}
++
++[data-turn-edits] button:enabled:not([aria-disabled="true"]):hover {
++  background-color: color-mix(in srgb, var(--foreground) 6%, transparent);
++}
++
++[data-turn-edits] button:focus-visible {
++  outline: 2px solid var(--ring);
++  outline-offset: -2px;
++}
+diff --git a/apps/web/src/components/chat/TurnEditsCard.tsx b/apps/web/src/components/chat/TurnEditsCard.tsx
+new file mode 100644
+index 00000000..0a3dc4fb
+--- /dev/null
++++ b/apps/web/src/components/chat/TurnEditsCard.tsx
+@@ -0,0 +1,352 @@
++import { useAtomValue } from "@effect/atom-react";
++import { repositoryFilePath, turnChanges } from "@t3tools/client-runtime/state/thread-repositories";
++import { turnItemDetailRevision } from "@t3tools/client-runtime/work-log/item-detail";
++import type { EnvironmentId, OrchestrationV2ProjectedTurnItem } from "@t3tools/contracts";
++import { buildFileLinkParentSuffixByPath, fileLinkLabel } from "@t3tools/shared/fileLinks";
++import { fileDisplayName, workspaceRelativeFilePath } from "@t3tools/shared/path";
++import { AsyncResult, Atom } from "effect/reactivity";
++import { part, plural, T, useGT } from "gt-react";
++import { Undo2Icon } from "lucide-react";
++import { use, useState, type ReactNode } from "react";
++import type { ToolCallRef } from "../../diffPanelStore";
++import {
++  getDiffLineStat,
++  getRenderablePatch,
++  resolveFileDiffPath,
++  type DiffLineStat,
++} from "../../lib/diffRendering";
++import { toolCallDiff } from "../../lib/toolCallDiff";
++import { orchestrationEnvironment } from "../../state/orchestration";
++import type { TurnDiffSummary } from "../../types";
++import { Menu, MenuItem, MenuPopup, MenuTrigger } from "../ui/menu";
++import { SharedTooltipTrigger } from "../ui/shared-tooltip";
++import { DiffStatLabel } from "./DiffStatLabel";
++import { TimelineRowActivityCtx, TimelineRowCtx } from "./timelineRowContext";
++import type { TurnEdits } from "./turnEdits";
++import "./TurnEditsCard.css";
++
++interface RecordedEdit {
++  target: ToolCallRef;
++  paths: readonly string[];
++}
++
++interface EditedFile {
++  path: string;
++  stats: DiffLineStat | null;
++  tools: RecordedEdit[];
++}
++
++function checkpointCard(checkpoint: TurnDiffSummary) {
++  const { rootFiles, repositories, totals } = turnChanges(checkpoint);
++  const files: EditedFile[] = rootFiles.map((file) => ({
++    path: file.path,
++    stats: file,
++    tools: [],
++  }));
++  for (const repo of repositories) {
++    for (const file of repo.files) {
++      files.push({
++        path: repositoryFilePath(repo.relativePath ?? repo.name, file.path),
++        stats: file,
++        tools: [],
++      });
++    }
++  }
++  return { files, count: totals.count, stats: totals, tools: [] };
++}
++
++interface EditsCardData {
++  count: number;
++  files: EditedFile[];
++  stats: DiffLineStat | null;
++  tools: RecordedEdit[];
++}
++
++function addStats(left: DiffLineStat | null, right: DiffLineStat | null): DiffLineStat | null {
++  return (
++    left &&
++    right && {
++      additions: left.additions + right.additions,
++      deletions: left.deletions + right.deletions,
++    }
++  );
++}
++
++function patchCounts(
++  item: OrchestrationV2ProjectedTurnItem["item"] | null,
++  paths: string[],
++  root: string | undefined,
++) {
++  const counts = new Map<string, DiffLineStat>();
++  if (item?.type !== "file_change") return counts;
++  if (paths.length === 1 && item.additions !== undefined && item.deletions !== undefined) {
++    counts.set(paths[0]!, { additions: item.additions, deletions: item.deletions });
++    return counts;
++  }
++  const diff = toolCallDiff(item, root);
++  const patch = !diff.truncated && getRenderablePatch(diff.patch, "turn-edits");
++  if (!patch || patch.kind !== "files") return counts;
++  for (const file of patch.files) {
++    const path = resolveFileDiffPath(file);
++    const key =
++      paths.length === 1 && patch.files.length === 1
++        ? paths[0]!
++        : (workspaceRelativeFilePath(path, root) ?? path);
++    counts.set(key, getDiffLineStat([file]));
++  }
++  return counts;
++}
++
++// Scratch folders have no checkpoint. Use the diff panel's cached details, loading at most
++// three missing patches at once and keeping unknown counts blank until they arrive.
++function recordedEditsAtom(
++  items: readonly OrchestrationV2ProjectedTurnItem[],
++  environmentId: EnvironmentId,
++  root: string | undefined,
++) {
++  const relative = (path: string) => workspaceRelativeFilePath(path, root) ?? path;
++  const records = items.flatMap(({ item, sourceThreadId, sourceItemId }) => {
++    if (item.type !== "file_change") return [];
++    const paths = [
++      ...new Set(
++        item.changes?.length
++          ? item.changes.map((change) => relative(change.path))
++          : [relative(item.fileName)],
++      ),
++    ];
++    const target = {
++      threadId: sourceThreadId,
++      itemId: sourceItemId,
++      revision: turnItemDetailRevision(item),
++    };
++    const tool = { target, paths };
++    const needsDetail =
++      item.diffStr === undefined &&
++      (paths.length > 1 || item.additions === undefined || item.deletions === undefined);
++    const counts = Atom.make((get) => {
++      if (!needsDetail) return patchCounts(item, paths, root);
++      const detail = get(orchestrationEnvironment.turnItem({ environmentId, input: target }));
++      if (detail._tag === "Initial") return null;
++      return patchCounts(AsyncResult.getOrElse(detail, () => null)?.item ?? null, paths, root);
++    });
++    return [{ tool, paths, counts, needsDetail }];
++  });
++  return Atom.make((get): EditsCardData => {
++    let pending = 0;
++    const byPath = new Map<string, EditedFile>();
++    for (const record of records) {
++      const counts = record.needsDetail && pending >= 3 ? null : get(record.counts);
++      if (counts === null) pending++;
++      for (const path of record.paths) {
++        const stats = counts?.get(path) ?? null;
++        const file = byPath.get(path);
++        if (file) {
++          file.tools.push(record.tool);
++          file.stats = addStats(file.stats, stats);
++        } else {
++          byPath.set(path, { path, stats, tools: [record.tool] });
++        }
++      }
++    }
++    const files = Array.from(byPath.values());
++    const stats = files.reduce<DiffLineStat | null>((sum, file) => addStats(sum, file.stats), {
++      additions: 0,
++      deletions: 0,
++    });
++    return { files, count: files.length, stats, tools: records.map((record) => record.tool) };
++  });
++}
++
++function ChangeButton({
++  tools,
++  parents,
++  onOpen,
++  children,
++  className,
++}: {
++  tools: readonly RecordedEdit[];
++  parents: ReadonlyMap<string, string>;
++  onOpen: (() => void) | undefined;
++  children: ReactNode;
++  className: string;
++}) {
++  const { onOpenToolDiff } = use(TimelineRowCtx);
++  if (tools.length > 1 && onOpenToolDiff)
++    return (
++      <Menu>
++        <MenuTrigger render={<button type="button" className={className} />}>
++          {children}
++        </MenuTrigger>
++        <MenuPopup align="end" className="max-w-sm">
++          {tools.map((tool, index) => (
++            <MenuItem key={tool.target.itemId} onClick={() => onOpenToolDiff(tool.target)}>
++              <span className="text-muted-foreground tabular-nums">{index + 1}</span>
++              <span className="truncate">
++                {tool.paths.map((path) => fileLinkLabel({ path }, parents)).join(", ")}
++              </span>
++            </MenuItem>
++          ))}
++        </MenuPopup>
++      </Menu>
++    );
++  const tool = tools[0];
++  const open = tool && onOpenToolDiff ? () => onOpenToolDiff(tool.target) : onOpen;
++  return (
++    <button type="button" className={className} disabled={!open} onClick={open}>
++      {children}
++    </button>
++  );
++}
++
++const PREVIEW_COUNT = 4;
++
++function Card({ edits, data }: { edits: TurnEdits; data: EditsCardData }) {
++  const ctx = use(TimelineRowCtx);
++  const activity = use(TimelineRowActivityCtx);
++  const gt = useGT();
++  const [expanded, setExpanded] = useState(false);
++  const { count, stats, files, tools } = data;
++  const { checkpoint, messageId, turnCount } = edits;
++  const openTurn = checkpoint && ctx.onOpenTurnDiff;
++  const undo =
++    ctx.fileRewindTurnCount === turnCount &&
++    messageId !== undefined &&
++    turnCount !== undefined &&
++    checkpoint?.runId === activity.latestRunId &&
++    !activity.isWorking &&
++    !activity.isRevertingCheckpoint
++      ? () => ctx.onRevertToTurnCount(turnCount, messageId)
++      : undefined;
++  const parents = buildFileLinkParentSuffixByPath(files.map((file) => file.path));
++  const visible = expanded ? files : files.slice(0, PREVIEW_COUNT);
++  return (
++    <section
++      data-turn-edits=""
++      className="-mx-1 mt-4 mb-3 overflow-hidden rounded-xl border text-sm"
++    >
++      <header className="flex flex-wrap items-center gap-2.5 p-3">
++        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-black/5 text-muted-foreground dark:bg-black/30">
++          <svg
++            className="size-5"
++            aria-hidden="true"
++            viewBox="0 0 20 20"
++            fill="none"
++            stroke="currentColor"
++            strokeWidth="1.5"
++            strokeLinecap="round"
++          >
++            <rect x="2" y="2" width="16" height="16" rx="3" />
++            <path d="M7.5 8h5M10 5.5v5M7.5 14h5" />
++          </svg>
++        </span>
++        <div className="min-w-0">
++          <div className="font-medium">{gt`${plural({ count }, { one: part`Edited ${{ count }} file`, other: part`Edited ${{ count }} files` })}`}</div>
++          {stats && (
++            <DiffStatLabel
++              layout="inline"
++              additions={stats.additions}
++              deletions={stats.deletions}
++              className="text-xs"
++            />
++          )}
++        </div>
++        <div className="ms-auto flex items-center gap-3">
++          <SharedTooltipTrigger
++            render={
++              <button
++                type="button"
++                aria-disabled={!undo}
++                onClick={undo}
++                className="flex items-center gap-1 rounded-md px-1.5 py-1 text-muted-foreground aria-disabled:opacity-60"
++              />
++            }
++            label={
++              undo
++                ? gt`Review options to rewind this conversation and restore files, including your own edits.`
++                : gt`Undo requires the latest turn and a restorable worktree checkpoint.`
++            }
++          >
++            <T>Undo</T>
++            <Undo2Icon className="size-3.5" />
++          </SharedTooltipTrigger>
++          <ChangeButton
++            className="rounded-lg border bg-foreground/3 px-2.5 py-1"
++            tools={tools}
++            parents={parents}
++            onOpen={openTurn ? () => openTurn(checkpoint.runId) : undefined}
++          >
++            <T>View changes</T>
++          </ChangeButton>
++        </div>
++      </header>
++      {visible.map(({ path, stats: fileStats, tools: fileTools }) => {
++        const name = fileDisplayName(path);
++        const suffix = fileLinkLabel({ path }, parents).slice(name.length);
++        const [first, ...rest] = fileTools;
++        const open =
++          first && ctx.onOpenToolDiff
++            ? () =>
++                ctx.onOpenToolDiff?.({
++                  ...first.target,
++                  focusedFile: path,
++                  ...(rest.length ? { additionalEdits: rest.map((tool) => tool.target) } : {}),
++                })
++            : openTurn
++              ? () => openTurn(checkpoint.runId, path)
++              : undefined;
++        return (
++          <SharedTooltipTrigger
++            key={path}
++            label={path}
++            render={
++              <button
++                type="button"
++                className="flex h-9 w-full items-center justify-between gap-3 px-3 text-start"
++                aria-label={gt`View changes to ${{ path }}`}
++                disabled={!open}
++                onClick={open}
++              />
++            }
++          >
++            <span dir="ltr" className="flex min-w-0 whitespace-pre">
++              <span className="max-w-full shrink-0 truncate">{name}</span>
++              {suffix && <span className="ms-1 truncate text-muted-foreground">{suffix}</span>}
++            </span>
++            {fileStats && (
++              <DiffStatLabel
++                layout="inline"
++                additions={fileStats.additions}
++                deletions={fileStats.deletions}
++                className="shrink-0"
++              />
++            )}
++          </SharedTooltipTrigger>
++        );
++      })}
++      {files.length > PREVIEW_COUNT && (
++        <button
++          type="button"
++          className="h-9 w-full px-3 text-start text-muted-foreground"
++          aria-expanded={expanded}
++          onClick={() => setExpanded(!expanded)}
++        >
++          {expanded ? gt`Show less` : gt`Show more`}
++        </button>
++      )}
++    </section>
++  );
++}
++
++function RecordedCard({ items }: { items: readonly OrchestrationV2ProjectedTurnItem[] }) {
++  const ctx = use(TimelineRowCtx);
++  const data = useAtomValue(
++    recordedEditsAtom(items, ctx.activeThreadEnvironmentId, ctx.workspaceRoot),
++  );
++  return <Card edits={{ tools: items }} data={data} />;
++}
++
++export function TurnEditsCard({ edits }: { edits: TurnEdits }) {
++  const ctx = use(TimelineRowCtx);
++  if (edits.checkpoint) return <Card edits={edits} data={checkpointCard(edits.checkpoint)} />;
++  return edits.tools && ctx.onOpenToolDiff ? <RecordedCard items={edits.tools} /> : null;
++}
+diff --git a/apps/web/src/components/chat/V2ItemInspector.tsx b/apps/web/src/components/chat/V2ItemInspector.tsx
+index 7366547a..48305ea7 100644
+--- a/apps/web/src/components/chat/V2ItemInspector.tsx
++++ b/apps/web/src/components/chat/V2ItemInspector.tsx
+@@ -116,6 +116,7 @@ function StructuredValue({
+   const Tag = inline ? "span" : "pre";
+   return (
+     <Tag
++      data-trace-code={inline ? undefined : syntax}
+       className={
+         inline ? undefined : cn("max-h-80 overflow-auto text-muted-foreground", monoClassName)
+       }
+diff --git a/apps/web/src/components/chat/WorkLog.css b/apps/web/src/components/chat/WorkLog.css
+new file mode 100644
+index 00000000..a366626c
+--- /dev/null
++++ b/apps/web/src/components/chat/WorkLog.css
+@@ -0,0 +1,187 @@
++[data-trace-group],
++[data-trace-body] {
++  display: grid;
++  grid-template-rows: 1fr;
++}
++
++[data-trace-group] > div,
++[data-trace-body] > div {
++  min-height: 0;
++  overflow: clip;
++}
++
++[data-trace-group="closing"],
++[data-trace-body="closed"] {
++  grid-template-rows: 0fr;
++  opacity: 0;
++}
++
++/* Match the standalone header's bottom gap before its separate detail row unmounts. */
++[data-trace-group="closing"][data-trace-final] {
++  padding-bottom: 0.5rem;
++}
++
++[data-trace-list] {
++  position: relative;
++  margin-inline-start: 8px;
++  padding-inline-start: 16px;
++}
++
++[data-trace-list]::before {
++  position: absolute;
++  inset-block: 5px;
++  inset-inline-start: 0;
++  width: 1px;
++  background: color-mix(in srgb, var(--foreground) 11%, transparent);
++  content: "";
++}
++
++[data-trace-list] [data-work-entry-id] {
++  padding-block: 4px;
++}
++
++[data-trace-line] > div:first-child {
++  gap: 6px;
++}
++
++[data-trace-line] > div:first-child > span:first-child {
++  width: 18px;
++}
++
++[data-trace-line] > div:first-child > span:first-child > span {
++  width: 18px;
++}
++
++[data-trace-line] > div:first-child > div {
++  flex: 0 1 auto;
++}
++
++[data-trace-line] .text-secondary-label {
++  color: color-mix(in srgb, var(--foreground) 55%, transparent);
++  transition: color 120ms ease;
++}
++
++button:is(:hover, :focus-visible) > [data-trace-line] .text-secondary-label,
++[data-trace-line]:is(:hover, :focus-visible) .text-secondary-label {
++  color: color-mix(in srgb, var(--foreground) 90%, transparent);
++}
++
++[data-trace-chevron] {
++  color: var(--muted-foreground);
++  align-self: center;
++  opacity: 0;
++  transition:
++    rotate 160ms ease-out,
++    opacity 100ms ease;
++}
++
++[data-trace-chevron="open"] {
++  rotate: 90deg;
++}
++
++[aria-expanded]:is(:hover, :focus-visible) [data-trace-chevron],
++[data-trace-chevron="open"],
++[data-timeline-row-kind="turn-fold"] [data-trace-chevron],
++[data-timeline-row-kind="working"] [data-trace-chevron] {
++  opacity: 0.8;
++}
++
++[data-trace-list] [data-trace-detail] {
++  margin-inline-start: 2px;
++}
++
++[data-trace-detail="text"] {
++  border-inline-start: 1px solid color-mix(in srgb, var(--foreground) 12%, transparent);
++  padding-inline-start: 14px;
++  margin-inline-start: 10px;
++}
++
++[data-trace-detail="panel"] pre[data-trace-code]::before {
++  content: attr(data-trace-code);
++  display: block;
++  margin-block-end: 8px;
++  font-family: var(--font-sans);
++  color: var(--muted-foreground);
++}
++
++[data-trace-detail="panel"] pre[data-trace-code],
++[data-trace-detail="panel"] > pre {
++  padding: 10px 12px;
++  border: 1px solid color-mix(in srgb, var(--foreground) 8%, transparent);
++  border-radius: 10px;
++  background: color-mix(in srgb, var(--foreground) 2%, transparent);
++}
++
++@media (pointer: coarse) {
++  [data-trace-chevron] {
++    opacity: 0.75;
++  }
++}
++
++@media (prefers-reduced-motion: no-preference) {
++  .messages-timeline-row-frame[data-fold-reveal] {
++    interpolate-size: allow-keywords;
++    overflow: clip;
++    transition:
++      height 220ms cubic-bezier(0.22, 0.72, 0.22, 1),
++      opacity 160ms ease-out;
++  }
++
++  .messages-timeline-row-frame[data-fold-reveal][data-fold-slide] {
++    transition:
++      translate 220ms cubic-bezier(0.22, 0.72, 0.22, 1),
++      opacity 180ms ease-out;
++  }
++
++  .messages-timeline-row-frame[data-fold-reveal="closing"]:not([data-fold-slide]) {
++    height: 0;
++  }
++  .messages-timeline-row-frame[data-fold-reveal="closing"][data-fold-slide] {
++    translate: 0 -8px;
++  }
++  .messages-timeline-row-frame[data-fold-reveal="closing"] {
++    opacity: 0;
++  }
++
++  @starting-style {
++    .messages-timeline-row-frame[data-fold-reveal="opening"]:not([data-fold-slide]) {
++      height: 0;
++    }
++    .messages-timeline-row-frame[data-fold-reveal="opening"][data-fold-slide] {
++      translate: 0 -8px;
++    }
++    .messages-timeline-row-frame[data-fold-reveal="opening"] {
++      opacity: 0;
++    }
++  }
++
++  [data-trace-group] {
++    transition:
++      grid-template-rows 125ms cubic-bezier(0.22, 0.8, 0.25, 1),
++      padding-bottom 125ms ease-out,
++      opacity 110ms ease-out;
++  }
++
++  @starting-style {
++    [data-trace-group="opening"][data-trace-final] {
++      padding-bottom: 0.5rem;
++    }
++    [data-trace-group="opening"] {
++      grid-template-rows: 0fr;
++      opacity: 0;
++    }
++  }
++
++  [data-trace-body] {
++    transition:
++      grid-template-rows 235ms cubic-bezier(0.22, 0.72, 0.22, 1),
++      opacity 155ms ease-out;
++  }
++}
++
++@media (prefers-reduced-motion: reduce) {
++  [data-trace-chevron],
++  [data-trace-line] .text-secondary-label {
++    transition: none;
++  }
++}
+diff --git a/apps/web/src/components/chat/WorkLog.tsx b/apps/web/src/components/chat/WorkLog.tsx
+index b836858b..ca791d03 100644
+--- a/apps/web/src/components/chat/WorkLog.tsx
++++ b/apps/web/src/components/chat/WorkLog.tsx
+@@ -6,22 +6,62 @@ import {
+   useRef,
+   type ComponentProps,
+   type ReactNode,
++  type TransitionEvent,
+ } from "react";
++import type { LegendListRef } from "@legendapp/list/react";
++import { ChevronRightIcon } from "lucide-react";
++import "./WorkLog.css";
+ import { cn } from "../../lib/utils";
+ 
+ const GroupedRows = createContext(false);
+ 
++// The inner tool list and outer timeline both position rows absolutely. Measure in
++// the same frame as the reveal so subsequent rows track its edge in both directions.
++export function trackTraceSize(
++  event: TransitionEvent<HTMLDivElement>,
++  list: LegendListRef | null,
++  key: string,
++  resizing?: Map<string, Animation>,
++) {
++  const panel = event.target;
++  const property = event.nativeEvent.propertyName;
++  if (!list || !(panel instanceof HTMLElement)) return;
++  const isFold = property === "height" && panel.hasAttribute("data-fold-reveal");
++  const isDetails =
++    property === "grid-template-rows" && panel.matches("[data-trace-body], [data-trace-group]");
++  if (!isFold && !isDetails) return;
++  const state = list.getState();
++  const index = state.indexByKey(key);
++  const row = index === undefined ? undefined : state.elementAtIndex(index);
++  const animation = panel
++    .getAnimations()
++    .find((effect) => "transitionProperty" in effect && effect.transitionProperty === property);
++  if (!row || !animation) return;
++  resizing?.set(key, animation);
++  const measure = () => {
++    if (animation.playState !== "running" || !row.isConnected || !row.contains(panel)) {
++      if (resizing?.get(key) === animation) resizing.delete(key);
++      return;
++    }
++    list.setItemSize(key, row.getBoundingClientRect());
++    requestAnimationFrame(measure);
++  };
++  measure();
++}
++
+ /** Groups may span virtualized timeline items. Each part owns its trailing space. */
+ export function WorkLogBlock({
+   layout = "standalone",
+   continues = false,
++  motion,
+   children,
+ }: {
+   layout?: "standalone" | "group-header" | "group-content";
+   continues?: boolean | undefined;
++  motion?: "opening" | "closing" | undefined;
+   children: ReactNode;
+ }) {
+-  return (
++  const block = (
+     <div
+       className={
+         continues || layout === "group-header"
+@@ -34,12 +74,24 @@ export function WorkLogBlock({
+       {children}
+     </div>
+   );
++  if (layout !== "group-content") return block;
++  return (
++    <div
++      data-trace-group={motion ?? "open"}
++      data-trace-final={!continues || undefined}
++      inert={motion === "closing"}
++    >
++      <div>{block}</div>
++    </div>
++  );
+ }
+ 
+ export function WorkLogList({ children }: { children: ReactNode }) {
+   return (
+     <GroupedRows value>
+-      <div className="flex min-w-0 flex-col ps-4">{children}</div>
++      <div data-trace-list className="flex min-w-0 flex-col">
++        {children}
++      </div>
+     </GroupedRows>
+   );
+ }
+@@ -49,6 +101,7 @@ type RowContent = {
+   label: ReactNode;
+   trailing?: ReactNode;
+   wrapLabel?: boolean;
++  disclosure?: boolean | undefined;
+ };
+ 
+ const focusRingClassName =
+@@ -56,10 +109,18 @@ const focusRingClassName =
+ 
+ type LineProps = Omit<ComponentProps<"div">, "className" | "style" | "children">;
+ 
+-function WorkLogLine({ icon, label, trailing, wrapLabel, ...lineProps }: RowContent & LineProps) {
++function WorkLogLine({
++  icon,
++  label,
++  trailing,
++  wrapLabel,
++  disclosure,
++  ...lineProps
++}: RowContent & LineProps) {
+   return (
+     <div
+       {...lineProps}
++      data-trace-line={disclosure !== undefined || undefined}
+       className={cn(
+         "flex min-h-6 min-w-0 gap-1.5 text-sm leading-relaxed select-none [&_*]:select-none",
+         wrapLabel ? "items-start" : "items-center",
+@@ -83,12 +144,23 @@ function WorkLogLine({ icon, label, trailing, wrapLabel, ...lineProps }: RowCont
+         >
+           {label}
+         </div>
++        {disclosure !== undefined && <TraceChevron expanded={disclosure} />}
+       </div>
+       {trailing}
+     </div>
+   );
+ }
+ 
++export function TraceChevron({ expanded }: { expanded: boolean }) {
++  return (
++    <ChevronRightIcon
++      aria-hidden="true"
++      data-trace-chevron={expanded ? "open" : "closed"}
++      className="size-3.5 shrink-0"
++    />
++  );
++}
++
+ function useRowClassName(interactive: boolean, focusable = interactive) {
+   const grouped = use(GroupedRows);
+   return cn(
+@@ -104,18 +176,26 @@ export function WorkLogButton({
+   label,
+   trailing,
+   wrapLabel = false,
++  disclosure,
+   ...buttonProps
+ }: RowContent & Omit<ComponentProps<"button">, "className" | "style" | "children">) {
+   const className = useRowClassName(true);
+   return (
+     <button {...buttonProps} type="button" className={className}>
+-      <WorkLogLine icon={icon} label={label} trailing={trailing} wrapLabel={wrapLabel} />
++      <WorkLogLine
++        icon={icon}
++        label={label}
++        trailing={trailing}
++        wrapLabel={wrapLabel}
++        disclosure={disclosure}
++      />
+     </button>
+   );
+ }
+ 
+ type RowProps = Omit<ComponentProps<"div">, "className" | "style"> & {
+   toggle?: LineProps | undefined;
++  closing?: boolean;
+ };
+ 
+ /**
+@@ -128,6 +208,8 @@ export function WorkLogRow({
+   trailing,
+   wrapLabel = false,
+   toggle,
++  closing,
++  disclosure,
+   children,
+   ...rowProps
+ }: RowContent & RowProps) {
+@@ -138,12 +220,19 @@ export function WorkLogRow({
+       <WorkLogLine
+         aria-controls={toggle ? detailsId : undefined}
+         {...toggle}
++        disclosure={disclosure}
+         icon={icon}
+         label={label}
+         trailing={trailing}
+         wrapLabel={wrapLabel}
+       />
+-      {toggle ? <div id={detailsId}>{children}</div> : children}
++      {toggle ? (
++        <div id={detailsId} data-trace-body={disclosure ? "open" : "closed"} inert={closing}>
++          <div>{children}</div>
++        </div>
++      ) : (
++        children
++      )}
+     </div>
+   );
+ }
+@@ -172,6 +261,7 @@ export function WorkLogDetails({
+   return (
+     <div
+       ref={scrollerRef}
++      data-trace-detail={kind}
+       onScroll={(event) => {
+         const { scrollHeight, scrollTop, clientHeight } = event.currentTarget;
+         atLiveEdgeRef.current = scrollHeight - scrollTop - clientHeight <= LIVE_EDGE_PX;
+diff --git a/apps/web/src/components/chat/canvasStore.test.ts b/apps/web/src/components/chat/canvasStore.test.ts
+index 13160234..aa5c472b 100644
+--- a/apps/web/src/components/chat/canvasStore.test.ts
++++ b/apps/web/src/components/chat/canvasStore.test.ts
+@@ -3,6 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
+ import {
+   createChatCanvasStore,
+   resolveChatCanvasModel,
++  selectCanvasMeasurements,
+   type ChatCanvasMeasurements,
+ } from "./canvasStore";
+ 
+@@ -38,6 +39,46 @@ describe("chat canvas model", () => {
+     expect(resolve(1400, 900)).toBe("popover");
+   });
+ 
++  it("keeps the chat centered against the visible edge while a panel covers and uncovers details", () => {
++    const resolve = (width: number, workspaceWidth = 1300) =>
++      resolveChatCanvasModel({
++        measurements: {
++          ...measurements(width),
++          workspaceWidth,
++          narrowestWidth: workspaceWidth - 540,
++        },
++        detailsCardMeasurement: null,
++        threadRef,
++        preview: null,
++        detailsCardInlineOpen: true,
++      });
++    for (const width of [1300, 1230, 1050, 1008, 880, 760, 990, 1060, 1300]) {
++      const { layout, detailsCardPlacement } = resolve(width);
++      const edge = Math.min(1008, width);
++      expect(layout.chat.left * 2 + layout.chat.width).toBe(edge);
++      if (width <= 1008) expect(detailsCardPlacement).toBeNull();
++      else expect(detailsCardPlacement?.x).toBe(1008);
++    }
++    // At wide sizes the card follows the right panel's edge instead.
++    for (const width of [1700, 1450, 1160]) {
++      expect(resolve(width, 1700).detailsCardPlacement?.x).toBe(width - 292);
++    }
++    expect(resolve(870, 950).detailsCardPlacement).toBeNull();
++  });
++
++  it("uses the live width on a toggle and the cached destination width on a thread switch", () => {
++    const store = createChatCanvasStore();
++    store.getState().setMeasurements(measurements(760), true, threadRef);
++    store.getState().setMeasurements(measurements(1300), false, threadRef);
++    expect(selectCanvasMeasurements(store.getState(), true, { ...threadRef }).width).toBe(1300);
++    expect(
++      selectCanvasMeasurements(store.getState(), true, {
++        ...threadRef,
++        threadId: ThreadId.make("other"),
++      }).width,
++    ).toBe(760);
++  });
++
+   it("gives a closed card the presentation it opens in beside a dragged preview", () => {
+     const resolve = (detailsCardInlineOpen: boolean, fullContentHeight: number | null = 400) =>
+       resolveChatCanvasModel({
+diff --git a/apps/web/src/components/chat/canvasStore.ts b/apps/web/src/components/chat/canvasStore.ts
+index 944bcad3..0a91bf2a 100644
+--- a/apps/web/src/components/chat/canvasStore.ts
++++ b/apps/web/src/components/chat/canvasStore.ts
+@@ -13,6 +13,8 @@ interface CanvasEdges {
+ 
+ export interface ChatCanvasMeasurements {
+   readonly width: number;
++  /** Chat plus the inline panel, whose moving edge can cover the details card. */
++  readonly workspaceWidth?: number;
+   readonly narrowestWidth?: number;
+   readonly height: number;
+   readonly padding: number;
+@@ -28,6 +30,7 @@ export interface ChatCanvasMeasurements {
+ 
+ interface ChatCanvasStoreState {
+   readonly measurements: ChatCanvasMeasurements;
++  readonly measuredThread: ScopedThreadRef | null;
+   /**
+    * The last measurement taken with the right panel open and with it closed. A thread switch can
+    * open or close the panel, and laying out with the other state's width costs a second layout
+@@ -38,7 +41,11 @@ interface ChatCanvasStoreState {
+     readonly closed?: ChatCanvasMeasurements;
+   };
+   readonly detailsCardMeasurement: DetailsCardMeasurement | null;
+-  readonly setMeasurements: (next: ChatCanvasMeasurements, rightPanelOpen: boolean) => void;
++  readonly setMeasurements: (
++    next: ChatCanvasMeasurements,
++    rightPanelOpen: boolean,
++    threadRef?: ScopedThreadRef | null,
++  ) => void;
+   readonly measureDetailsCard: (next: DetailsCardMeasurement) => void;
+ }
+ 
+@@ -61,6 +68,7 @@ const sameEdges = (a: CanvasEdges | null, b: CanvasEdges | null) =>
+ 
+ const sameMeasurements = (a: ChatCanvasMeasurements, b: ChatCanvasMeasurements) =>
+   a.width === b.width &&
++  a.workspaceWidth === b.workspaceWidth &&
+   a.narrowestWidth === b.narrowestWidth &&
+   a.height === b.height &&
+   a.padding === b.padding &&
+@@ -79,16 +87,23 @@ const sameMeasurements = (a: ChatCanvasMeasurements, b: ChatCanvasMeasurements)
+ export const createChatCanvasStore = () =>
+   createStore<ChatCanvasStoreState>()((set) => ({
+     measurements: INITIAL_MEASUREMENTS,
++    measuredThread: null,
+     measurementsByRightPanel: {},
+     detailsCardMeasurement: null,
+-    setMeasurements: (next, rightPanelOpen) =>
++    setMeasurements: (next, rightPanelOpen, threadRef = null) =>
+       set((state) => {
+         const key = rightPanelOpen ? "open" : "closed";
+         const known = state.measurementsByRightPanel[key];
+         const measurements = known && sameMeasurements(known, next) ? known : next;
+-        if (measurements === known && measurements === state.measurements) return state;
++        if (
++          measurements === known &&
++          measurements === state.measurements &&
++          sameThread(state.measuredThread, threadRef)
++        )
++          return state;
+         return {
+           measurements,
++          measuredThread: threadRef,
+           measurementsByRightPanel: { ...state.measurementsByRightPanel, [key]: measurements },
+         };
+       }),
+@@ -106,8 +121,18 @@ export const createChatCanvasStore = () =>
+ 
+ export type ChatCanvasStore = ReturnType<typeof createChatCanvasStore>;
+ 
+-export const selectCanvasMeasurements = (state: ChatCanvasStoreState, rightPanelOpen: boolean) =>
+-  state.measurementsByRightPanel[rightPanelOpen ? "open" : "closed"] ?? state.measurements;
++const sameThread = (a: ScopedThreadRef | null, b: ScopedThreadRef | null) =>
++  a === b || (a?.environmentId === b?.environmentId && a?.threadId === b?.threadId);
++
++// Cached destination widths help on a thread switch, but a toggle starts at the live width.
++export const selectCanvasMeasurements = (
++  state: ChatCanvasStoreState,
++  rightPanelOpen: boolean,
++  threadRef: ScopedThreadRef | null,
++) =>
++  sameThread(state.measuredThread, threadRef)
++    ? state.measurements
++    : (state.measurementsByRightPanel[rightPanelOpen ? "open" : "closed"] ?? state.measurements);
+ 
+ export function resolveChatCanvasModel({
+   measurements,
+@@ -129,14 +154,16 @@ export function resolveChatCanvasModel({
+   const lane = { padding: measurements.padding, minChatWidth: measurements.minChatWidth };
+   // The preview avoids where an open inline card would sit, whether or not a
+   // preview overlap has pushed the card itself into popover mode.
+-  const preferredDetailsCard = resolveThreadDetailsCardLayout({
++  const cardBounds = {
+     container,
++    workspaceWidth: measurements.workspaceWidth ?? 0,
+     narrowestWidth: measurements.narrowestWidth ?? measurements.width,
+     width: measurements.detailsCardWidth,
+     lane,
+-    frame: null,
+     topInset: detailsCardTopInset,
+-  });
++  };
++  const anchor = resolveThreadDetailsCardLayout({ ...cardBounds, frame: null });
++  const preferredDetailsCard = anchor && anchor.x < container.width ? anchor : null;
+   const measuredHeight =
+     threadRef !== null &&
+     detailsCardMeasurement !== null &&
+@@ -185,18 +212,18 @@ export function resolveChatCanvasModel({
+       : null);
+   const openLayout =
+     detailsCardInlineOpen || !openCard || !preview ? layout : resolveLayout(openCard);
+-  const detailsCardPlacement = resolveThreadDetailsCardLayout({
+-    container,
+-    narrowestWidth: measurements.narrowestWidth ?? measurements.width,
+-    width: measurements.detailsCardWidth,
+-    lane,
+-    frame: openLayout.frame,
+-    overlapsDetailsCard: openLayout.overlapsDetailsCard,
+-    topInset: detailsCardTopInset,
+-  });
++  const detailsCardPlacement =
++    preferredDetailsCard && openLayout.overlapsDetailsCard
++      ? resolveThreadDetailsCardLayout({
++          ...cardBounds,
++          frame: openLayout.frame,
++          overlapsDetailsCard: true,
++        })
++      : preferredDetailsCard;
+   const detailsCardMode: ThreadPanelPresentation = detailsCardPlacement ? "inline" : "popover";
+   return {
+     container,
++    detailsCardAnchor: anchor,
+     lane,
+     layout,
+     detailsCardTopInset,
+diff --git a/apps/web/src/components/chat/chatCanvasLayout.test.ts b/apps/web/src/components/chat/chatCanvasLayout.test.ts
+index 4b71f8b7..13fe7b87 100644
+--- a/apps/web/src/components/chat/chatCanvasLayout.test.ts
++++ b/apps/web/src/components/chat/chatCanvasLayout.test.ts
+@@ -122,13 +122,18 @@ describe("workspace card beside chat", () => {
+       detailsCard: { left: width - 292, right: width - 12, bottom: 400 },
+       preview: player,
+     });
+-  it("keeps chat centered while the card fits beside it", () => {
+-    expect(withCard(1500).chat).toEqual({ left: 382, width: 736, insetStart: 0, insetEnd: 0 });
+-  });
+-  it("narrows chat only after it reaches the left padding", () => {
+-    expect(withCard(1108).chat).toMatchObject({ left: 48, width: 736 });
+-    expect(withCard(1028).chat).toEqual({ left: 48, width: 656, insetStart: 0, insetEnd: 276 });
+-    expect(withCard(1012).chat).toMatchObject({ left: 48, width: 640 });
++  it.each([
++    [1500, 736],
++    [1250, 736],
++    [1108, 736],
++    [1028, 656],
++    [1012, 640],
++  ])("centers chat between the sidebar and the card at %i pixels", (width, chatWidth) => {
++    const { chat } = withCard(width);
++    const cardLeft = width - 292;
++    expect(chat.width).toBe(chatWidth);
++    expect(chat.left).toBe(cardLeft - chat.left - chat.width);
++    expect((width + chat.insetStart - chat.insetEnd) / 2).toBe(cardLeft / 2);
+   });
+   it("keeps chat inside its lane beside a resized preview on the left", () => {
+     const player = { ...preview, width: 240, position: { x: 12, y: 200 } };
+diff --git a/apps/web/src/components/chat/chatCanvasLayout.ts b/apps/web/src/components/chat/chatCanvasLayout.ts
+index 258566b1..ab94dcdb 100644
+--- a/apps/web/src/components/chat/chatCanvasLayout.ts
++++ b/apps/web/src/components/chat/chatCanvasLayout.ts
+@@ -43,13 +43,17 @@ export function resolveChatCanvasLayout({
+     ? detailsCard.left - DETAILS_CARD_CLEARANCE
+     : container.width - padding;
+   const normalWidth = Math.max(0, Math.min(centeredWidth, laneRight - padding));
+-  const canvasCenterLeft = (container.width - normalWidth) / 2;
+-  const normalLeft = Math.max(padding, Math.min(canvasCenterLeft, laneRight - normalWidth));
++  const availableWidth = detailsCard?.left ?? container.width;
++  const normalLeft = detailsCard
++    ? (availableWidth - normalWidth) / 2
++    : Math.max(padding, (availableWidth - normalWidth) / 2);
++  // In tight layouts, share the existing padding and card clearance equally on both sides.
++  const insetStart = Math.min(0, normalLeft - padding);
+   let chat = {
+     left: normalLeft,
+     width: normalWidth,
+-    insetStart: 0,
+-    insetEnd: Math.max(0, container.width - normalLeft * 2 - normalWidth),
++    insetStart,
++    insetEnd: container.width - availableWidth + insetStart,
+   };
+   let frame: PreviewMiniPlayerFrame | null = null;
+   let overlapsChat = false;
+@@ -127,7 +131,7 @@ export function resolveChatCanvasLayout({
+         const endWidth = Math.min(maxChatWidth, laneRight - start);
+         return endWidth >= minChatWidth ? laneAt(start, endWidth) : null;
+       }
+-      const left = Math.min(normalLeft, player.x - GAP - width);
++      const left = Math.max(padding, Math.min(normalLeft, player.x - GAP - width));
+       return {
+         left,
+         width,
+diff --git a/apps/web/src/components/chat/composerControlsOwnership.ts b/apps/web/src/components/chat/composerControlsOwnership.ts
+index fd453a48..45bb8c85 100644
+--- a/apps/web/src/components/chat/composerControlsOwnership.ts
++++ b/apps/web/src/components/chat/composerControlsOwnership.ts
+@@ -1,22 +1,18 @@
+-/**
+- * Where the permissions chip shows, whether the mode block overflows, and which control answers
+- * the composer.mode shortcut. The model picker's footer always holds Permissions, so the chip
+- * only shows while the mode differs from the default. The rule: composer.mode has one target.
+- */
++/** The expanded footer keeps permissions beside Attach. Only the collapsed row can overflow. */
+ export function resolveComposerControlsOwnership(input: {
+-  /** Permissions hide while the mode is the default, or while the new-thread strip names it. */
++  /** The collapsed row omits the default mode and modes already shown in the context strip. */
+   readonly matchesDefault: boolean;
+   readonly collapsed: boolean;
+   /** How many trailing blocks the width measurement moved into the overflow menu. */
+   readonly measuredHiddenBlockCount: number;
+ }) {
+-  const accessDisplay = input.matchesDefault
+-    ? ("hidden" as const)
+-    : input.collapsed
+-      ? ("icon" as const)
+-      : ("label" as const);
++  const accessDisplay = !input.collapsed
++    ? ("label" as const)
++    : input.matchesDefault
++      ? ("hidden" as const)
++      : ("icon" as const);
+   const showModeBlock = accessDisplay !== "hidden";
+-  const modeHidden = showModeBlock && input.measuredHiddenBlockCount > 0;
++  const modeHidden = input.collapsed && showModeBlock && input.measuredHiddenBlockCount > 0;
+   const hiddenBlockIds = modeHidden ? (["mode"] as const) : ([] as const);
+   const overflowShowsPermissions = modeHidden;
+   return {
+@@ -26,6 +22,6 @@ export function resolveComposerControlsOwnership(input: {
+     hiddenBlockIds,
+     overflowShowsPermissions,
+     /** Without a visible chip or an overflow menu holding it, the model picker answers composer.mode. */
+-    pickerOwnsModeShortcut: !overflowShowsPermissions && (accessDisplay === "hidden" || modeHidden),
++    pickerOwnsModeShortcut: !showModeBlock,
+   };
+ }
+diff --git a/apps/web/src/components/chat/providerIconUtils.ts b/apps/web/src/components/chat/providerIconUtils.ts
+index 565dc25c..27442d72 100644
+--- a/apps/web/src/components/chat/providerIconUtils.ts
++++ b/apps/web/src/components/chat/providerIconUtils.ts
+@@ -35,6 +35,15 @@ export function getDisplayModelName(
+   return stripLeadingQualifier(name, model.subProvider);
+ }
+ 
++/** Codex reports names like GPT-6.3-Astra. Keep its slug intact for selection and search. */
++export function getComposerModelName(
++  model: ModelEsque,
++  driverKind: ProviderDriverKind | undefined,
++) {
++  const name = getDisplayModelName(model);
++  return driverKind === "codex" ? name.replace(/^(GPT-\d+(?:\.\d+)?)-(?=[A-Z])/u, "$1 ") : name;
++}
++
+ export function getTriggerDisplayModelName(
+   model: ModelEsque,
+   driverKind: ProviderDriverKind | null | undefined,
+diff --git a/apps/web/src/components/chat/threadDetailsCardLayout.ts b/apps/web/src/components/chat/threadDetailsCardLayout.ts
+index 2fc2453a..7a25b06a 100644
+--- a/apps/web/src/components/chat/threadDetailsCardLayout.ts
++++ b/apps/web/src/components/chat/threadDetailsCardLayout.ts
+@@ -14,6 +14,7 @@ export function resolveThreadDetailsCardDensity(
+ 
+ export function resolveThreadDetailsCardLayout({
+   container,
++  workspaceWidth = 0,
+   narrowestWidth = container.width,
+   width,
+   lane,
+@@ -22,7 +23,8 @@ export function resolveThreadDetailsCardLayout({
+   topInset = 0,
+ }: {
+   container: { width: number; height: number };
+-  // While a panel animates the container, the card fits only if it fits at both ends.
++  workspaceWidth?: number;
++  // Width available with both side panels at their widest.
+   narrowestWidth?: number;
+   /** The measured --thread-details-panel-width, which scales with the interface font size. */
+   width: number;
+@@ -32,12 +34,13 @@ export function resolveThreadDetailsCardLayout({
+   topInset?: number;
+ }) {
+   const gap = THREAD_DETAILS_CARD_GAP;
+-  const x = container.width - width - gap;
+-  // The transition ends are sampled once, so a resize mid-animation can leave them
+-  // wider than the container is now.
+-  const fitWidth = Math.min(narrowestWidth, container.width);
+-  if (fitWidth - width - gap - DETAILS_CARD_CLEARANCE - lane.padding < lane.minChatWidth)
+-    return null;
++  const required = width + gap + DETAILS_CARD_CLEARANCE + lane.padding + lane.minChatWidth;
++  // If both panels won't fit, pin details to the workspace edge. The chat column
++  // clips it as the right panel slides over it, releasing only the covered width.
++  const besidePanel = Math.min(narrowestWidth, container.width) >= required;
++  const anchorWidth = besidePanel ? container.width : workspaceWidth;
++  const x = anchorWidth - width - gap;
++  if (anchorWidth < required) return null;
+   const y = gap + topInset;
+   const height =
+     overlapsDetailsCard && frame && frame.x + frame.width > x - gap && frame.x < x + width + gap
+@@ -46,7 +49,7 @@ export function resolveThreadDetailsCardLayout({
+   if (height < 160) return null;
+   return {
+     x,
+-    right: gap,
++    right: container.width - anchorWidth + gap,
+     width,
+     y,
+     height,
+diff --git a/apps/web/src/components/chat/timelineRowContext.ts b/apps/web/src/components/chat/timelineRowContext.ts
+index bc3d103a..339e6e3a 100644
+--- a/apps/web/src/components/chat/timelineRowContext.ts
++++ b/apps/web/src/components/chat/timelineRowContext.ts
+@@ -77,6 +77,8 @@ export interface TimelineRowSharedState {
+   onImageExpand: (preview: ExpandedImagePreview) => void;
+   displayThreadKey?: string;
+   onOpenToolDiff: ((target: ToolCallDiffTarget) => void) | undefined;
++  onOpenTurnDiff?: ((runId: RunId, path?: string) => void) | undefined;
++  fileRewindTurnCount?: number | null;
+   /**
+    * Draws a published HTML visual. Unset, the row loads it from the environment; the guest page
+    * loads it through its own route.
+@@ -102,7 +104,7 @@ export interface TimelineRowSharedState {
+   onFileDownload: (attachment: ChatFileAttachment) => void;
+   openPullRequest: (event: MouseEvent<HTMLElement>, url: string) => void;
+   onToggleWorkGroup: (groupId: string, anchorKey: string) => void;
+-  onToggleWorkEntry: (anchorKey: string) => void;
++  onToggleWorkEntry: (anchorKey: string, opening: boolean) => void;
+   onCancelWorktreeSetup: (() => void) | null;
+   retryableWorkspacePreparationRunIds: ReadonlySet<RunId>;
+   onRetryWorkspacePreparation: ((runId: RunId) => void) | null;
+@@ -142,7 +144,7 @@ export interface WorkGroupViewedImage {
+ export const WorkGroupViewCtx = createContext<{
+   state: WorkGroupViewState;
+   viewedImages: ReadonlyArray<WorkGroupViewedImage>;
+-  onToggleEntry: () => void;
++  onToggleEntry: (opening: boolean) => void;
+ } | null>(null);
+ 
+ export type TimelineWorkEntry = Extract<
+diff --git a/apps/web/src/components/chat/turnEdits.ts b/apps/web/src/components/chat/turnEdits.ts
+new file mode 100644
+index 00000000..68b57dfc
+--- /dev/null
++++ b/apps/web/src/components/chat/turnEdits.ts
+@@ -0,0 +1,60 @@
++import type { MessageId, OrchestrationV2ProjectedTurnItem, RunId } from "@t3tools/contracts";
++import { shallow } from "zustand/vanilla/shallow";
++import type { TimelineEntry } from "../../session-logic";
++import type { TurnDiffSummary } from "../../types";
++
++export interface TurnEdits {
++  readonly checkpoint?: TurnDiffSummary;
++  readonly tools?: ReadonlyArray<OrchestrationV2ProjectedTurnItem>;
++  readonly messageId?: MessageId;
++  readonly turnCount?: number;
++}
++
++// Collect references before the timeline folds or hides tools. Only mounted cards parse patches.
++export function collectTurnEdits(
++  entries: readonly TimelineEntry[],
++  summaries: readonly TurnDiffSummary[],
++) {
++  const edits = new Map<RunId, TurnEdits>();
++  for (const checkpoint of summaries) {
++    if (checkpoint.status === "stale") continue;
++    if (
++      (checkpoint.status === "ready" &&
++        (checkpoint.files.length || checkpoint.filesTotal?.count)) ||
++      checkpoint.repositories?.some((repo) => repo.files.length || repo.filesTotal?.count)
++    ) {
++      edits.set(checkpoint.runId, { checkpoint });
++    }
++  }
++  const tools = new Map<RunId, OrchestrationV2ProjectedTurnItem[]>();
++  for (const entry of entries) {
++    if (entry.kind !== "work") continue;
++    const projected = entry.entry.projectedItem;
++    if (!projected || projected.visibility === "inherited") continue;
++    const { item } = projected;
++    if (
++      item.type !== "file_change" ||
++      item.status !== "completed" ||
++      !item.runId ||
++      edits.has(item.runId)
++    )
++      continue;
++    const list = tools.get(item.runId);
++    if (list) list.push(projected);
++    else tools.set(item.runId, [projected]);
++  }
++  for (const [runId, items] of tools) edits.set(runId, { tools: items });
++  return edits;
++}
++
++export function sameTurnEdits(left: TurnEdits | undefined, right: TurnEdits | undefined) {
++  return (
++    left === right ||
++    (left !== undefined &&
++      right !== undefined &&
++      left.messageId === right.messageId &&
++      left.turnCount === right.turnCount &&
++      shallow(left.checkpoint, right.checkpoint) &&
++      shallow(left.tools, right.tools))
++  );
++}
+diff --git a/apps/web/src/components/chat/useRightPanelActions.ts b/apps/web/src/components/chat/useRightPanelActions.ts
+index c5b2400a..6b83ce80 100644
+--- a/apps/web/src/components/chat/useRightPanelActions.ts
++++ b/apps/web/src/components/chat/useRightPanelActions.ts
+@@ -10,6 +10,7 @@ import { useStableCallback } from "../../hooks/useStableCallback";
+ import { writeTextToClipboard } from "../../hooks/useCopyToClipboard";
+ import {
+   type DeviceServiceState,
++  type RunId,
+   type ScopedThreadRef,
+   type PreviewSessionSnapshot,
+   type ServerSettings,
+@@ -352,6 +353,14 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
+       .openPullRequest(activeThreadRef, withPullRequestUrlHost(pullRequestPanelTarget));
+   };
+   const addPullRequestSurfaceStable = useStableCallback(addPullRequestSurface);
++  const onOpenTurnDiffStable = useStableCallback((runId: RunId, path?: string) => {
++    if (!isServerThread || !activeThreadRef || embedded) return;
++    const diff = useDiffPanelStore.getState();
++    if (path === undefined) diff.selectTurnRepository(activeThreadRef, runId, null);
++    else diff.selectTurn(activeThreadRef, runId, path, "file-only");
++    useRightPanelStore.getState().open(activeThreadRef, "diff");
++    onDiffPanelOpen?.();
++  });
+   const onOpenToolDiffStable = useStableCallback((target: ToolCallDiffTarget) => {
+     if (!isServerThread || !activeThreadRef) return;
+     useDiffPanelStore.getState().selectToolCall(activeThreadRef, target);
+@@ -395,6 +404,7 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
+     keepFileSurfaceStable,
+     moveRightPanelSurfacesStable,
+     onOpenToolDiffStable,
++    onOpenTurnDiffStable,
+     onToggleDiffStable,
+     openChangesFromThreadPanelStable,
+     openFileSurfaceStable,
+diff --git a/apps/web/src/components/diffs/additionalFileEdits.ts b/apps/web/src/components/diffs/additionalFileEdits.ts
+new file mode 100644
+index 00000000..431b854c
+--- /dev/null
++++ b/apps/web/src/components/diffs/additionalFileEdits.ts
+@@ -0,0 +1,48 @@
++import type { FileDiffMetadata } from "@pierre/diffs";
++import type { EnvironmentId } from "@t3tools/contracts";
++import { Atom } from "effect/reactivity";
++import type { ToolCallDiffTarget } from "../../diffPanelStore";
++import { getRenderablePatch, resolveFileDiffPath } from "../../lib/diffRendering";
++import { toolCallDiff } from "../../lib/toolCallDiff";
++import { orchestrationEnvironment } from "../../state/orchestration";
++
++const empty = Atom.make({ files: [] as FileDiffMetadata[], pending: false, incomplete: false });
++
++// A scratch turn can edit one file in several calls. Keep the patches in their original
++// order: later hunks are relative to intermediate versions, not the start of the turn.
++export function additionalFileEditsAtom(
++  selection: ToolCallDiffTarget | null,
++  environmentId: EnvironmentId | undefined,
++  cwd: string | undefined,
++  ignoreWhitespace: boolean,
++) {
++  const path = selection?.focusedFile;
++  const edits = selection?.additionalEdits;
++  if (!path || !edits?.length || !environmentId) return empty;
++  return Atom.make((get) => {
++    const files: FileDiffMetadata[] = [];
++    let pending = false;
++    let incomplete = false;
++    for (const input of edits) {
++      const result = get(orchestrationEnvironment.turnItem({ environmentId, input }));
++      if (result._tag === "Initial") {
++        pending = true;
++        continue;
++      }
++      const item = result._tag === "Success" ? result.value.item : null;
++      if (item?.type !== "file_change") {
++        incomplete = true;
++        continue;
++      }
++      const preview = toolCallDiff(item, cwd);
++      const patch = getRenderablePatch(preview.patch, "turn-edits", { ignoreWhitespace });
++      const matching =
++        patch?.kind === "files"
++          ? patch.files.filter((file) => resolveFileDiffPath(file) === path)
++          : [];
++      if (!matching.length || preview.truncated) incomplete = true;
++      files.push(...matching);
++    }
++    return { files, pending, incomplete };
++  });
++}
+diff --git a/apps/web/src/diffPanelStore.ts b/apps/web/src/diffPanelStore.ts
+index 945972c0..3fda2295 100644
+--- a/apps/web/src/diffPanelStore.ts
++++ b/apps/web/src/diffPanelStore.ts
+@@ -14,14 +14,19 @@ import { createJSONStorage, persist } from "zustand/middleware";
+ import { withNewFilesFolded } from "./lib/diffCollapse";
+ import { resolveStorage } from "./lib/storage";
+ 
+-export interface ToolCallDiffTarget {
++export interface ToolCallRef {
+   readonly threadId: ThreadId;
+   readonly itemId: TurnItemId;
+   readonly revision: string;
+ }
+ 
++export interface ToolCallDiffTarget extends ToolCallRef {
++  readonly focusedFile?: string;
++  readonly additionalEdits?: readonly ToolCallRef[];
++}
++
+ export type DiffPanelSelection =
+-  | ({ kind: "tool-call" } & ToolCallDiffTarget)
++  | ({ kind: "tool-call"; revealRequestId?: number } & ToolCallDiffTarget)
+   | { kind: "branch"; baseRef: string | null }
+   | { kind: "unstaged" }
+   /** Follows the thread's newest turn, falling back to the branch while it has none. */
+@@ -32,6 +37,7 @@ export type DiffPanelSelection =
+       turnId: RunId;
+       /** From the thread's folder, so a tracked repository's file carries that repository's folder. */
+       filePath: string | null;
++      fileOnly?: true;
+       revealRequestId: number;
+       /** A turn diff section key to narrow to; absent shows every repository. */
+       repository?: string;
+@@ -57,7 +63,12 @@ interface DiffPanelStoreState {
+   setDefaultScope: (scope: DiffPanelDefaultScope) => void;
+   selectBranchBaseRef: (ref: ScopedThreadRef, baseRef: string | null) => void;
+   selectToolCall: (ref: ScopedThreadRef, target: ToolCallDiffTarget) => void;
+-  selectTurn: (ref: ScopedThreadRef, turnId: RunId, filePath?: string) => void;
++  selectTurn: (
++    ref: ScopedThreadRef,
++    turnId: RunId,
++    filePath?: string,
++    mode?: "reveal" | "file-only",
++  ) => void;
+   selectTurnRepository: (ref: ScopedThreadRef, turnId: RunId, repository: string | null) => void;
+   /** Records the checkout the commit came from; null is the thread's folder. */
+   selectCommit: (ref: ScopedThreadRef, sha: string, repositoryPath: string | null) => void;
+@@ -138,13 +149,22 @@ export const useDiffPanelStore = create<DiffPanelStoreState>()(
+           };
+         }),
+       selectToolCall: (ref, target) =>
+-        set((state) => ({
+-          byThreadKey: {
+-            ...state.byThreadKey,
+-            [scopedThreadKey(ref)]: { kind: "tool-call", ...target },
+-          },
+-        })),
+-      selectTurn: (ref, turnId, filePath) =>
++        set((state) => {
++          const key = scopedThreadKey(ref);
++          const previous = state.byThreadKey[key];
++          const request = previous?.kind === "tool-call" ? previous.revealRequestId : undefined;
++          return {
++            byThreadKey: {
++              ...state.byThreadKey,
++              [key]: {
++                kind: "tool-call",
++                ...target,
++                ...(target.focusedFile ? { revealRequestId: (request ?? 0) + 1 } : {}),
++              },
++            },
++          };
++        }),
++      selectTurn: (ref, turnId, filePath, mode) =>
+         set((state) => {
+           const threadKey = scopedThreadKey(ref);
+           const previous = state.byThreadKey[threadKey];
+@@ -157,6 +177,7 @@ export const useDiffPanelStore = create<DiffPanelStoreState>()(
+                 kind: "turn",
+                 turnId,
+                 filePath: requestedPath,
++                ...(requestedPath !== null && mode === "file-only" ? { fileOnly: true } : {}),
+                 revealRequestId: previous?.kind === "turn" ? previous.revealRequestId + 1 : 1,
+                 // A requested file may sit outside the repository the view was narrowed to.
+                 ...(requestedPath === null &&
+@@ -225,7 +246,9 @@ export const useDiffPanelStore = create<DiffPanelStoreState>()(
+         set({
+           byThreadKey: {
+             ...state.byThreadKey,
+-            [threadKey]: { ...previous, turnId: latestTurnId },
++            [threadKey]: previous.fileOnly
++              ? { kind: "turn", turnId: latestTurnId, filePath: null, revealRequestId: 0 }
++              : { ...previous, turnId: latestTurnId },
+           },
+         });
+       },

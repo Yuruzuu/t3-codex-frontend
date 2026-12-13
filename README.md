@@ -1,0 +1,45 @@
+# Personal chat frontend
+
+An unofficial customization of [T3 Code](https://github.com/pingdotgg/t3code) for personal use. This project is independent of T3 Tools, Inc.
+
+[**Download the ready-to-load ZIP**](https://github.com/Yuruzuu/t3-codex-frontend/releases/download/v1.0.0/t3-codex-frontend-v1.0.0.zip) · [Releases](https://github.com/Yuruzuu/t3-codex-frontend/releases)
+
+**Windows setup**
+
+1. Download `t3-codex-frontend-v1.0.0.zip` and choose **Extract All**.
+2. In a compatible T3 Code Nightly, press **Alt** to reveal the menu and select **View → Use Custom Frontend…**.
+3. Browse to the extracted **frontend** folder containing `index.html` and select **Trust and Use**.
+
+Keep the extracted folder in place. **View → Restore Bundled Frontend** switches back. No Node.js or build step is required.
+
+Built from [v0.1.17-nightly.20261212.6133](https://github.com/pingdotgg/t3code/tree/12b85feed0ca0ed922b433599cbdb60f08a69703). The Windows desktop host has not been tested. The [Clawd Nyx theme](https://github.com/Yuruzuu/t3-themes/blob/main/Clawd/t3-clawd-nyx.json) is separate.
+
+The folder contains the web interface only. The installed desktop app supplies the server, sign-in, settings, providers, and conversations. Use a compatible desktop build and save unsent work before switching. A custom frontend runs with your desktop permissions.
+
+If you already cloned this repository, select its `frontend` directory directly. To verify the release ZIP in PowerShell, run `Get-FileHash .\t3-codex-frontend-v1.0.0.zip -Algorithm SHA256` and compare the result with [SHA256SUMS](SHA256SUMS).
+
+## Included changes
+
+- Provider-aware model picker with reasoning effort, speed controls, and a compact composer.
+- Inline permissions control and centered chat layout.
+- Animated trace expansion and collapse that preserves the bottom scroll position.
+- An edited-files summary with four visible rows and focused per-file diffs.
+- Thread Details stays at the right edge when the workspace panel opens and closes.
+
+## Rebuild from source
+
+[frontend.patch](frontend.patch) contains the complete source changes against the pinned upstream revision, including new files and regression tests. To rebuild from this repository's root with Git and [Vite+](https://github.com/pingdotgg/t3code/blob/12b85feed0ca0ed922b433599cbdb60f08a69703/docs/operations/00_development.md) installed, run the following commands.
+
+```sh
+git clone --depth 1 --branch v0.1.17-nightly.20261212.6133 https://github.com/pingdotgg/t3code.git t3code
+cd t3code
+git apply --check ../frontend.patch
+git apply ../frontend.patch
+vp i
+cd apps/web
+vp build
+```
+
+The resulting folder is `t3code/apps/web/dist`. Leave `VITE_HTTP_URL` and `VITE_WS_URL` unset so the desktop app supplies the connection.
+
+See the [upstream license](LICENSE) and [third-party notices](frontend/third-party-licenses.json).
