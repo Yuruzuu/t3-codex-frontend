@@ -2,11 +2,11 @@
 
 An unofficial customization of [T3 Code](https://github.com/pingdotgg/t3code) for personal use. This project is independent of T3 Tools, Inc.
 
-[**Download the ready-to-load ZIP**](https://github.com/Yuruzuu/t3-codex-frontend/releases/download/v1.1.0/t3-codex-frontend-v1.1.0.zip) · [Releases](https://github.com/Yuruzuu/t3-codex-frontend/releases)
+[**Download the ready-to-load ZIP**](https://github.com/Yuruzuu/t3-codex-frontend/releases/download/v1.1.1/t3-codex-frontend-v1.1.1.zip) · [Releases](https://github.com/Yuruzuu/t3-codex-frontend/releases)
 
 **Windows setup**
 
-1. Download `t3-codex-frontend-v1.1.0.zip` and choose **Extract All**.
+1. Download `t3-codex-frontend-v1.1.1.zip` and choose **Extract All**.
 2. In a compatible T3 Code Nightly, press **Alt** to reveal the menu and select **View → Use Custom Frontend…**.
 3. Browse to the extracted **frontend** folder containing `index.html` and select **Trust and Use**.
 
@@ -16,9 +16,12 @@ Built from [v0.1.17-nightly.20261212.6133](https://github.com/pingdotgg/t3code/t
 
 The folder contains the web interface only. The installed desktop app supplies the server, sign-in, settings, providers, and conversations. Use a compatible desktop build and save unsent work before switching. A custom frontend runs with your desktop permissions.
 
-If you already cloned this repository, select its `frontend` directory directly. To verify the release ZIP in PowerShell, run `Get-FileHash .\t3-codex-frontend-v1.1.0.zip -Algorithm SHA256` and compare the result with [SHA256SUMS](SHA256SUMS).
+If you already cloned this repository, select its `frontend` directory directly. To verify the release ZIP in PowerShell, run `Get-FileHash .\t3-codex-frontend-v1.1.1.zip -Algorithm SHA256` and compare the result with [SHA256SUMS](SHA256SUMS).
 
 ## Included changes
+
+- The model options button now responds to a press and the picker animates into settings and back. The transition respects reduced motion.
+- The composer is shorter with rounder corners and still expands for multiline drafts.
 
 - Provider-aware model picker with reasoning effort, speed controls, and a compact composer.
 - A permissions popup with visible descriptions, provider limits and a checkmark for the active mode. The composer keeps its original icon.
