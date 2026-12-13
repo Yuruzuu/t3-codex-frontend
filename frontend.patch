@@ -1397,10 +1397,22 @@ index 00000000..2f498492
 +  }
 +}
 diff --git a/apps/web/src/components/chat/ComposerControlsBar.tsx b/apps/web/src/components/chat/ComposerControlsBar.tsx
-index a155da88..5c1617f4 100644
+index a155da88..8e9e4a39 100644
 --- a/apps/web/src/components/chat/ComposerControlsBar.tsx
 +++ b/apps/web/src/components/chat/ComposerControlsBar.tsx
-@@ -55,7 +55,7 @@ export function ComposerControlsBar(props: {
+@@ -32,11 +32,6 @@ import {
+ import type { useComposerProviderModel } from "./useComposerProviderModel";
+ import { resolveComposerControlsOwnership } from "./composerControlsOwnership";
+ 
+-/**
+- * The composer footer controls: the model picker (which also holds effort, speed and
+- * permissions), mode controls and the overflow menu for blocks that do not fit. Rendered in the
+- * expanded footer or the resting controls host.
+- */
+ // Model and effort share one trigger; it stays filled while its popup is open.
+ const MODEL_TRIGGER_STATES = "data-popup-open:bg-accent data-popup-open:text-foreground";
+ 
+@@ -55,7 +50,7 @@ export function ComposerControlsBar(props: {
    promptUltrathink: PromptUltrathink;
    onPromptEdit: (edit: (prompt: string) => string) => void;
    effortDisplay: EffortDisplay;
@@ -1409,15 +1421,39 @@ index a155da88..5c1617f4 100644
    permissionsShownInStrip: boolean;
    compatibleRuntimeMode: RuntimeMode;
    defaultRuntimeMode: RuntimeMode | undefined;
-@@ -221,6 +221,7 @@ export function ComposerControlsBar(props: {
+@@ -141,7 +136,6 @@ export function ComposerControlsBar(props: {
+     hiddenBlockCount: restingHiddenBlockCount,
+     hiddenBlockIds: hiddenRestingBlockIds,
+     overflowShowsPermissions,
+-    pickerOwnsModeShortcut,
+   } = resolveComposerControlsOwnership({
+     matchesDefault: accessMatchesDefault || props.permissionsShownInStrip,
+     collapsed: composerControlsCollapsed,
+@@ -221,20 +215,12 @@ export function ComposerControlsBar(props: {
          MODEL_TRIGGER_STATES,
          composerControlsCollapsed ? "min-w-13 shrink text-xs!" : "min-w-13",
        )}
 +      speed={effort.speed}
        triggerSuffix={effort.suffix}
        triggerDetail={effort.detail}
-       triggerShortcuts={
-@@ -268,7 +269,7 @@ export function ComposerControlsBar(props: {
+-      triggerShortcuts={
+-        pickerOwnsModeShortcut ? "composer.effort composer.mode" : "composer.effort"
+-      }
++      triggerShortcuts="composer.effort"
+       effortColumn={<ComposerEffortColumn traits={traitsInput} />}
+-      footer={
+-        <ComposerPickerFooter
+-          traits={traitsInput}
+-          runtimeMode={compatibleRuntimeMode}
+-          runtimeModeOptions={compatibleRuntimeModeOptions}
+-          onRuntimeModeChange={handleRuntimeModeChange}
+-        />
+-      }
++      footer={traitsInput ? <ComposerPickerFooter traits={traitsInput} /> : null}
+       terminalOpen={terminalOpen}
+       open={modelPickerOpen}
+       instanceIndicatorBackground={
+@@ -268,7 +254,7 @@ export function ComposerControlsBar(props: {
      </ComposerControl>
    ) : (
      <>
@@ -1426,7 +1462,7 @@ index a155da88..5c1617f4 100644
  
        <>
          {restingBlockDefs.map((def, index) => {
-@@ -277,6 +278,7 @@ export function ComposerControlsBar(props: {
+@@ -277,6 +263,7 @@ export function ComposerControlsBar(props: {
              <div
                key={def.id}
                data-resting-block={def.id}
@@ -1434,7 +1470,7 @@ index a155da88..5c1617f4 100644
                data-composer-block-icon-only={
                  index >= restingBlockDefs.length - iconOnlyBlockCount ? "true" : "false"
                }
-@@ -313,6 +315,7 @@ export function ComposerControlsBar(props: {
+@@ -313,6 +300,7 @@ export function ComposerControlsBar(props: {
            />
          </div>
        </>
@@ -1657,26 +1693,34 @@ index 5aa9abea..99397269 100644
      </div>
    );
 diff --git a/apps/web/src/components/chat/ComposerModelEffort.tsx b/apps/web/src/components/chat/ComposerModelEffort.tsx
-index fc83fbd9..804753a2 100644
+index fc83fbd9..1ea24c94 100644
 --- a/apps/web/src/components/chat/ComposerModelEffort.tsx
 +++ b/apps/web/src/components/chat/ComposerModelEffort.tsx
-@@ -8,7 +8,14 @@ import type { ProviderOptionDescriptor, RuntimeMode } from "@t3tools/contracts";
+@@ -4,11 +4,11 @@ import {
+   isReasoningControl,
+   selectableProviderOptionChoices,
+ } from "@t3tools/client-runtime/model-traits";
+-import type { ProviderOptionDescriptor, RuntimeMode } from "@t3tools/contracts";
++import type { ProviderOptionDescriptor } from "@t3tools/contracts";
  import type { EffortDisplay } from "@t3tools/contracts/settings";
  import { getProviderOptionCurrentLabel } from "@t3tools/shared/model";
  import { msg, T, useGT, useMessages } from "gt-react";
 -import { CheckIcon, ChevronRightIcon, ChevronUpIcon, WorkflowIcon } from "lucide-react";
-+import {
-+  CheckIcon,
-+  ChevronRightIcon,
-+  ChevronUpIcon,
-+  RotateCcwIcon,
-+  WorkflowIcon,
-+  ZapIcon,
-+} from "lucide-react";
++import { CheckIcon, ChevronRightIcon, RotateCcwIcon, WorkflowIcon, ZapIcon } from "lucide-react";
  import { type KeyboardEvent, type ReactNode, use, useRef, useState } from "react";
  
  import { m, type MessageResolver } from "~/i18n/messages";
-@@ -38,7 +45,7 @@ import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+@@ -23,8 +23,7 @@ import {
+ } from "../ui/menu";
+ import { Switch } from "../ui/switch";
+ import type { ComposerControlSize } from "./ComposerControl";
+-import { ComposerPermissionsSection, type RuntimeModeOption } from "./ComposerFooterControls";
+-import { composerFloatingLayerProps, focusCheckedPermission } from "./composerEventScope";
++import { composerFloatingLayerProps } from "./composerEventScope";
+ import { EffortGlyph, FastBolt, resolveEffortGlyph } from "./EffortGlyph";
+ import { DockedPickerContext } from "./ProviderModelPicker";
+ import {
+@@ -38,7 +37,7 @@ import { SharedTooltipTrigger } from "../ui/shared-tooltip";
  type SelectDescriptor = Extract<ProviderOptionDescriptor, { type: "select" }>;
  type BooleanDescriptor = Extract<ProviderOptionDescriptor, { type: "boolean" }>;
  
@@ -1685,7 +1729,7 @@ index fc83fbd9..804753a2 100644
  function splitSpeed(
    selects: ReadonlyArray<SelectDescriptor>,
    toggles: ReadonlyArray<BooleanDescriptor>,
-@@ -88,10 +95,10 @@ export function describeComposerEffort(
+@@ -88,10 +87,10 @@ export function describeComposerEffort(
    effortDisplay: EffortDisplay,
    size: ComposerControlSize,
    resolve: MessageResolver = m,
@@ -1699,7 +1743,7 @@ index fc83fbd9..804753a2 100644
    const modelSelection =
      traits.instanceId && traits.model
        ? { instanceId: traits.instanceId, model: traits.model, options: traits.modelOptions ?? [] }
-@@ -137,7 +144,6 @@ export function describeComposerEffort(
+@@ -137,7 +136,6 @@ export function describeComposerEffort(
                modelSelection,
                traits.reportedModelSelection,
              ) ?? (reasoning.id === "thinking" ? reasoning.label : null));
@@ -1707,7 +1751,7 @@ index fc83fbd9..804753a2 100644
    // Agent options such as modes live in the picker; the trigger adds only the context window.
    const contextWindow =
      visibility.contextWindowDescriptor &&
-@@ -146,9 +152,10 @@ export function describeComposerEffort(
+@@ -146,9 +144,10 @@ export function describeComposerEffort(
        modelSelection,
        traits.reportedModelSelection,
      );
@@ -1720,7 +1764,7 @@ index fc83fbd9..804753a2 100644
      detail: display.label,
      suffix: (
        <span
-@@ -165,7 +172,7 @@ export function describeComposerEffort(
+@@ -165,7 +164,7 @@ export function describeComposerEffort(
          ) : glyph ? (
            <EffortGlyph count={glyph.count} filled={glyph.filled} size={size} />
          ) : null}
@@ -1729,7 +1773,7 @@ index fc83fbd9..804753a2 100644
          {display.ultracode ? (
            <WorkflowIcon aria-hidden="true" data-composer-control-icon className="size-3" />
          ) : null}
-@@ -544,11 +551,182 @@ function NoEffortRow() {
+@@ -544,11 +543,182 @@ function NoEffortRow() {
    );
  }
  
@@ -1913,7 +1957,7 @@ index fc83fbd9..804753a2 100644
    const visibility = props.traits
      ? getTraitsSectionVisibility({ ...props.traits, resolve: messages })
      : null;
-@@ -558,7 +736,6 @@ export function ComposerEffortColumn(props: { traits: TraitsSelectionInput | nul
+@@ -558,7 +728,6 @@ export function ComposerEffortColumn(props: { traits: TraitsSelectionInput | nul
        : null;
    return (
      <>
@@ -1921,7 +1965,7 @@ index fc83fbd9..804753a2 100644
        <div className="shrink-0 px-3 pt-2.5">
          <div className="flex h-8.25 -translate-y-px items-center gap-2 border-b border-border/70 pb-1.5 text-sm">
            <span className="text-muted-foreground">
-@@ -572,7 +749,7 @@ export function ComposerEffortColumn(props: { traits: TraitsSelectionInput | nul
+@@ -572,7 +741,7 @@ export function ComposerEffortColumn(props: { traits: TraitsSelectionInput | nul
            </span>
          </div>
        </div>
@@ -1930,7 +1974,7 @@ index fc83fbd9..804753a2 100644
        <div
          className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto overscroll-contain px-2 pt-2.5 pb-1.5"
          // Capture, so Up and Down on an option row move rows instead of opening its menu.
-@@ -587,82 +764,6 @@ export function ComposerEffortColumn(props: { traits: TraitsSelectionInput | nul
+@@ -587,187 +756,25 @@ export function ComposerEffortColumn(props: { traits: TraitsSelectionInput | nul
  const FOOTER_SEGMENT =
    "flex h-6 cursor-pointer items-center justify-center gap-1 px-2 text-muted-foreground text-xs outline-none first:rounded-l-md last:rounded-r-md hover:text-foreground data-checked:bg-input/72 data-checked:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset forced-colors:data-checked:outline-2 forced-colors:data-checked:outline-solid forced-colors:data-checked:-outline-offset-2 forced-colors:focus-visible:outline-2 forced-colors:focus-visible:outline-dashed forced-colors:focus-visible:-outline-offset-2 forced-colors:data-checked:focus-visible:outline-4 forced-colors:data-checked:focus-visible:outline-double forced-colors:data-checked:focus-visible:-outline-offset-4";
  
@@ -2010,26 +2054,128 @@ index fc83fbd9..804753a2 100644
 -  );
 -}
 -
- function UltracodeControl(props: { traits: TraitsSelectionInput }) {
+-function UltracodeControl(props: { traits: TraitsSelectionInput }) {
++export function ComposerPickerFooter(props: { traits: TraitsSelectionInput }) {
    const traits = useTraitsSelection(props.traits);
    const { ultracodeToggle } = splitSpeed(traits.selectDescriptors, traits.booleanDescriptors);
-@@ -752,7 +853,7 @@ function PermissionsMenu(props: {
+   if (traits.modelIsUnavailable || !ultracodeToggle) return null;
+   const on = ultracodeToggle.currentValue === true;
+   return (
+-    <div className="flex rounded-lg bg-input/40 p-0.5">
+-      <button
+-        type="button"
+-        aria-pressed={on}
+-        data-checked={on || undefined}
+-        className={FOOTER_SEGMENT}
+-        onClick={() => traits.changeBoolean(ultracodeToggle.id, !on)}
+-      >
+-        <WorkflowIcon aria-hidden="true" className="size-3" />
+-        {ultracodeToggle.label}
+-      </button>
+-    </div>
+-  );
+-}
+-
+-/** Permissions change rarely, so the footer names the mode and nests the choice in a menu. */
+-function PermissionsMenu(props: {
+-  runtimeMode: RuntimeMode;
+-  options: ReadonlyArray<RuntimeModeOption>;
+-  onChange: (mode: RuntimeMode) => void;
+-}) {
+-  const gt = useGT();
+-  const triggerRef = useRef<HTMLButtonElement>(null);
+-  const [menuOpen, setMenuOpen] = useState(false);
+-  const current = props.options.find((option) => option.mode === props.runtimeMode);
+-  if (!current) return null;
+-  const CurrentIcon = current.icon;
+-  return (
+-    <Menu
+-      open={menuOpen}
+-      onOpenChange={setMenuOpen}
+-      onOpenChangeComplete={(open) => {
+-        if (open) focusCheckedPermission(triggerRef.current);
+-      }}
+-    >
+-      <MenuTrigger
+-        render={
+-          <button
+-            ref={triggerRef}
+-            type="button"
+-            data-composer-permissions-trigger
+-            aria-label={gt`Permissions: ${{ mode: current.label }}`}
+-            className="ms-auto flex h-7 cursor-pointer items-center gap-1.5 rounded-md px-2 text-muted-foreground text-xs outline-none hover:bg-foreground/[0.09] hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset data-popup-open:bg-foreground/[0.09] data-popup-open:text-foreground"
+-          />
+-        }
+-      >
+-        <CurrentIcon aria-hidden="true" className="size-3.5" />
+-        {current.label}
+-        <ChevronUpIcon aria-hidden="true" className="size-3" />
+-      </MenuTrigger>
+-      <MenuPopup
+-        side="top"
+-        align="end"
+-        {...composerFloatingLayerProps}
+-        onBlur={(event) => {
+-          // Base UI skips focus-out dismissal when focus returns to the pre-open trigger.
+-          if (
+-            event.relatedTarget instanceof Node &&
+-            !event.currentTarget.contains(event.relatedTarget) &&
+-            !triggerRef.current?.contains(event.relatedTarget)
+-          ) {
+-            setMenuOpen(false);
+-          }
+-        }}
+-        onKeyDown={(event) => {
+-          const modified = event.shiftKey || event.altKey || event.ctrlKey || event.metaKey;
+-          if (event.key !== "Tab" || modified) return;
+-          // Tab past the last footer item hits the popover's guard and focuses its trigger.
+-          event.preventDefault();
+-          setMenuOpen(false);
+-          triggerRef.current?.focus();
+-        }}
+-      >
+-        <ComposerPermissionsSection
+-          runtimeMode={props.runtimeMode}
+-          runtimeModeOptions={props.options}
+-          onRuntimeModeChange={props.onChange}
+-        />
+-      </MenuPopup>
+-    </Menu>
+-  );
+-}
+-
+-/** The model picker's footer: speed stays one click away, permissions sit one menu deeper. */
+-export function ComposerPickerFooter(props: {
+-  traits: TraitsSelectionInput | null;
+-  runtimeMode: RuntimeMode;
+-  runtimeModeOptions: ReadonlyArray<RuntimeModeOption>;
+-  onRuntimeModeChange: (mode: RuntimeMode) => void;
+-}) {
+-  return (
+-    <div className="flex flex-wrap items-center gap-2 border-t border-border/70 bg-muted/40 px-3 py-2">
+-      {props.traits ? <SpeedControl traits={props.traits} /> : null}
+-      {props.traits ? <UltracodeControl traits={props.traits} /> : null}
+-      <PermissionsMenu
+-        runtimeMode={props.runtimeMode}
+-        options={props.runtimeModeOptions}
+-        onChange={props.onRuntimeModeChange}
+-      />
++    <div className="flex border-t border-border/70 bg-muted/40 px-3 py-2">
++      <div className="flex rounded-lg bg-input/40 p-0.5">
++        <button
++          type="button"
++          aria-pressed={on}
++          data-checked={on || undefined}
++          className={FOOTER_SEGMENT}
++          onClick={() => traits.changeBoolean(ultracodeToggle.id, !on)}
++        >
++          <WorkflowIcon aria-hidden="true" className="size-3" />
++          {ultracodeToggle.label}
++        </button>
++      </div>
+     </div>
    );
  }
- 
--/** The model picker's footer: speed stays one click away, permissions sit one menu deeper. */
-+/** Additional controls for workflow and permissions. */
- export function ComposerPickerFooter(props: {
-   traits: TraitsSelectionInput | null;
-   runtimeMode: RuntimeMode;
-@@ -761,7 +862,6 @@ export function ComposerPickerFooter(props: {
- }) {
-   return (
-     <div className="flex flex-wrap items-center gap-2 border-t border-border/70 bg-muted/40 px-3 py-2">
--      {props.traits ? <SpeedControl traits={props.traits} /> : null}
-       {props.traits ? <UltracodeControl traits={props.traits} /> : null}
-       <PermissionsMenu
-         runtimeMode={props.runtimeMode}
 diff --git a/apps/web/src/components/chat/ComposerPermissions.css b/apps/web/src/components/chat/ComposerPermissions.css
 new file mode 100644
 index 00000000..4fce463f
@@ -2292,7 +2438,7 @@ index 8370d99b..5ffc7d46 100644
    const brandIcon = sourceControlHostIcon(host);
    const faviconUrl = brandIcon ? null : faviconUrlForOrigin(`https://${host}`);
 diff --git a/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx b/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
-index 64161356..e1ac2e48 100644
+index 64161356..2104d21b 100644
 --- a/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
 +++ b/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
 @@ -16,6 +16,7 @@ import {
@@ -2303,15 +2449,17 @@ index 64161356..e1ac2e48 100644
    type OrchestrationV2Subagent,
  } from "@t3tools/contracts";
  import { type LegendListRef } from "@legendapp/list/react";
-@@ -34,6 +35,7 @@ import { describe, expect, it, onTestFinished, vi } from "vite-plus/test";
+@@ -33,7 +34,9 @@ import { describe, expect, it, onTestFinished, vi } from "vite-plus/test";
+ 
  import "~/index.css";
  import { appAtomRegistry } from "~/rpc/atomRegistry";
++import { useRightPanelStore } from "../../rightPanelStore";
  import { environmentThreadDetails } from "../../state/threads";
 +import { orchestrationEnvironment } from "../../state/orchestration";
  import { act, fakeTimers, render, stubGlobal } from "../../../test/render";
  import { RevertConfirmHost, openRevertConfirm } from "./ChatOverlayHosts";
  import { MessagesTimeline } from "./MessagesTimeline";
-@@ -279,6 +281,226 @@ function setup({ scheduledTasks = [] as ReadonlyArray<{ id: string; title: strin
+@@ -279,6 +282,334 @@ function setup({ scheduledTasks = [] as ReadonlyArray<{ id: string; title: strin
  const TASK_ID = ScheduledTaskId.make("task-1");
  const AUTOMATION_PROMPT = "Triage the inbox\n\nLabel every new issue and close duplicates.";
  
@@ -2435,6 +2583,110 @@ index 64161356..e1ac2e48 100644
 +    );
 +  });
 +
++  it("splits a Codex patch into clickable trace rows with individual stats", async () => {
++    const routeThreadKey = baseProps().routeThreadKey;
++    const previous = useRightPanelStore.getState();
++    onTestFinished(() => {
++      useRightPanelStore.setState(previous, true);
++    });
++    const onOpenToolDiff = vi.fn();
++    const paths = [
++      "/repo/src/GravestoneEffect.luau",
++      "/repo/src/UnitHoverManager.luau",
++      "/repo/src/UnitPlacementController.luau",
++    ];
++    const changes = paths.map((path) => ({ path, operation: "update" }));
++    const diffStr = paths
++      .map((path, index) =>
++        [
++          `diff --git "a/${path}" "b/${path}"`,
++          `--- "a/${path}"`,
++          `+++ "b/${path}"`,
++          `@@ -1 +1,${index + 1} @@`,
++          "-before",
++          ...Array(index + 1).fill("+after"),
++          "",
++        ].join("\n"),
++      )
++      .join("");
++    await using screen = await renderTimeline(
++      [
++        edit("patch", { fileName: paths[0], changes, diffStr, additions: 6, deletions: 3 }),
++        edit("deleted", {
++          changes: [{ path: "/repo/src/app.ts", operation: "delete" }],
++          additions: 0,
++          deletions: 2,
++        }),
++        answer,
++      ],
++      { workspaceRoot: "/repo", routeThreadKey, onOpenToolDiff },
++    );
++    await click(screen.button(/^Worked for/));
++    await vi.waitFor(() => expect(screen.buttons(/^Edited.*luau/)).toHaveLength(3));
++    const rows = screen.buttons(/^Edited.*luau/);
++    expect(rows.map((row) => row.textContent)).toEqual([
++      "EditedGravestoneEffect.luau+1-1",
++      "EditedUnitHoverManager.luau+2-1",
++      "EditedUnitPlacementController.luau+3-1",
++    ]);
++    for (const [index, row] of rows.entries()) {
++      const stats = row.querySelector<HTMLElement>('[role="group"]')!;
++      expect(getComputedStyle(stats.children[0]!).color).not.toBe(
++        getComputedStyle(stats.children[1]!).color,
++      );
++      await click(index === 1 ? stats : row);
++      expect(useRightPanelStore.getState().byThreadKey[routeThreadKey]?.activeSurfaceId).toBe(
++        "file:" + paths[index]!.slice("/repo/".length),
++      );
++    }
++    expect(onOpenToolDiff).not.toHaveBeenCalled();
++    await click(screen.button("Open diff · src/UnitHoverManager.luau"));
++    expect(onOpenToolDiff).toHaveBeenCalledWith(
++      expect.objectContaining({ itemId: "patch", focusedFile: "src/UnitHoverManager.luau" }),
++    );
++    await click(screen.button(/^Deletedapp.ts/));
++    expect(onOpenToolDiff).toHaveBeenCalledWith(
++      expect.objectContaining({ itemId: "deleted", focusedFile: "src/app.ts" }),
++    );
++  });
++
++  it("recovers files from a patch without metadata and distinguishes duplicate names on Windows", async () => {
++    const paths = ["src/a/app.ts", "src/b/app.ts"];
++    const diffStr = paths
++      .map((path) =>
++        [
++          `diff --git a/${path} b/${path}`,
++          `--- a/${path}`,
++          `+++ b/${path}`,
++          "@@ -1 +1 @@",
++          "-a",
++          "+b",
++          "",
++        ].join("\n"),
++      )
++      .join("");
++    const onOpenToolDiff = vi.fn();
++    await using screen = await renderTimeline(
++      [
++        edit("windows", {
++          fileName: "C:\\repo\\src\\a\\app.ts",
++          diffStr,
++          additions: 2,
++          deletions: 2,
++        }),
++        answer,
++      ],
++      { workspaceRoot: "C:\\repo", onOpenToolDiff },
++    );
++    await click(screen.button(/^Worked for/));
++    await vi.waitFor(() =>
++      expect(screen.buttons(/^Editedapp\.ts/).map((row) => row.textContent)).toEqual([
++        "Editedapp.ts · src/a+1-1",
++        "Editedapp.ts · src/b+1-1",
++      ]),
++    );
++  });
++
 +  it("loads missing counts for a multi-file patch in a scratch folder", async () => {
 +    const paths = ["/tmp/example.txt", "/repo/src/app.ts"];
 +    const files = paths.map((path) => ({ path, operation: "update" }));
@@ -2476,9 +2728,13 @@ index 64161356..e1ac2e48 100644
 +      </RegistryContext>,
 +    );
 +    expect(screen.text()).toContain("Edited 2 filesUndo");
++    await click(screen.button(/^Worked for/));
++    await vi.waitFor(() => expect(screen.button("Editedexample.txt")).toBeDefined());
 +    await act(async () =>
 +      appAtomRegistry.set(detail, AsyncResult.success({ item: projected.item })),
 +    );
++    expect(screen.button("Editedexample.txt+1-1")).toBeDefined();
++    expect(screen.button("Editedapp.ts+1-1")).toBeDefined();
 +    expect(screen.text()).toContain("Edited 2 files+2-2");
 +    expect(screen.button("View changes to /tmp/example.txt").textContent).toBe("example.txt+1-1");
 +    await click(screen.button("View changes to src/app.ts"));
@@ -2538,7 +2794,7 @@ index 64161356..e1ac2e48 100644
  it("opens Edit on the first destination prompt and only offers a conversation rewind", async () => {
    const props = baseProps();
    const runs = ["failed", "destination", "later"].map((id) => RunId.make(id));
-@@ -400,6 +622,65 @@ describe("MessagesTimeline work rows", () => {
+@@ -400,6 +731,65 @@ describe("MessagesTimeline work rows", () => {
      },
    );
  
@@ -2604,7 +2860,7 @@ index 64161356..e1ac2e48 100644
    it("keeps following a streaming turn after a heading is expanded at the bottom", async () => {
      const props = { ...baseProps(), isWorking: true };
      const runId = RunId.make("live-run");
-@@ -660,7 +941,9 @@ describe("MessagesTimeline work rows", () => {
+@@ -660,7 +1050,9 @@ describe("MessagesTimeline work rows", () => {
      await click(output);
      expect(toggle.getAttribute("aria-expanded")).toBe("true");
      await click(toggle);
@@ -2615,7 +2871,7 @@ index 64161356..e1ac2e48 100644
    });
  
    it("shows the absolute path once in an expanded missing-file error", async () => {
-@@ -2379,6 +2662,53 @@ it("keeps concurrent approvals actionable outside collapsed work and restores se
+@@ -2379,6 +2771,53 @@ it("keeps concurrent approvals actionable outside collapsed work and restores se
    await expect.element(screen.getByText("Open the current tab", { exact: true })).toBeVisible();
  });
  
@@ -2670,7 +2926,7 @@ index 64161356..e1ac2e48 100644
    setup();
    const threadId = ThreadId.make("failed-lone-running-thread");
 diff --git a/apps/web/src/components/chat/MessagesTimeline.logic.ts b/apps/web/src/components/chat/MessagesTimeline.logic.ts
-index d36632b3..72d037e7 100644
+index d36632b3..57c20de9 100644
 --- a/apps/web/src/components/chat/MessagesTimeline.logic.ts
 +++ b/apps/web/src/components/chat/MessagesTimeline.logic.ts
 @@ -58,6 +58,7 @@ import {
@@ -2681,7 +2937,19 @@ index d36632b3..72d037e7 100644
  import {
    idleCompactionOf,
    isCompactionCommandMessage,
-@@ -688,6 +689,7 @@ type MessagesTimelineRowContent =
+@@ -103,6 +104,11 @@ export function timelineEntryRunId(entry: TimelineEntry): RunId | null {
+   return entry.kind === "work" ? (entry.entry.runId ?? null) : null;
+ }
+ 
++function isCompletedFileEdit(entry: WorkLogEntry): boolean {
++  const item = entry.projectedItem?.item;
++  return item?.type === "file_change" && item.status === "completed";
++}
++
+ function workEntryIsActiveTurnActivity(entry: WorkLogEntry): boolean {
+   return (
+     entry.toolLifecycleStatus === "inProgress" ||
+@@ -688,6 +694,7 @@ type MessagesTimelineRowContent =
        message: ChatMessage;
        projectedItem?: OrchestrationV2ProjectedTurnItem;
        showAssistantMeta: boolean;
@@ -2689,7 +2957,7 @@ index d36632b3..72d037e7 100644
        /** The footer moved to an assistant-meta row below this run's trailing rows. */
        assistantMetaBelow?: boolean;
        suppressEmptyResponse?: boolean;
-@@ -703,6 +705,7 @@ type MessagesTimelineRowContent =
+@@ -703,6 +710,7 @@ type MessagesTimelineRowContent =
      }
    | {
        kind: "assistant-meta";
@@ -2697,7 +2965,27 @@ index d36632b3..72d037e7 100644
        projectedItem?: OrchestrationV2ProjectedTurnItem;
        id: string;
        createdAt: string;
-@@ -2851,7 +2854,30 @@ export function deriveMessagesTimelineRows(
+@@ -2459,13 +2467,18 @@ export function deriveMessagesTimelineRows(
+       }
+       const groupedEntries = [timelineEntry.entry];
+       let cursor = index + 1;
+-      if (!standaloneTrailingWorkEntryIds.has(timelineEntry.id)) {
++      // A completed patch already has one compact row per file. Keep edits out of tool summaries.
++      if (
++        !standaloneTrailingWorkEntryIds.has(timelineEntry.id) &&
++        !isCompletedFileEdit(timelineEntry.entry)
++      ) {
+         while (cursor < timelineEntries.length) {
+           const nextEntry = timelineEntries[cursor];
+           if (
+             !nextEntry ||
+             nextEntry.kind !== "work" ||
+             standaloneTrailingWorkEntryIds.has(nextEntry.id) ||
++            isCompletedFileEdit(nextEntry.entry) ||
+             isHiddenDeferredTurnAnchor(nextEntry.entry) ||
+             nextEntry.entry.sourceActivityKind === "context-compaction" ||
+             (nextEntry.entry.itemType === "error" &&
+@@ -2851,7 +2864,30 @@ export function deriveMessagesTimelineRows(
    const result = attachTrailingToolGroupsToAssistant(
      attachCreatedThreadSummaries(nextRows, timelineEntries, collapsedFoldMemberIds),
    );
@@ -2728,7 +3016,7 @@ index d36632b3..72d037e7 100644
      if (timelineRowIsWorkLog(row) && timelineRowIsWorkLog(result[index + 1])) {
        return { ...row, continuesWorkLog: true };
      }
-@@ -3224,6 +3250,7 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
+@@ -3224,6 +3260,7 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
      case "assistant-meta": {
        const bm = b as typeof a;
        return (
@@ -2736,7 +3024,7 @@ index d36632b3..72d037e7 100644
          a.createdAt === bm.createdAt &&
          a.projectedItem === bm.projectedItem &&
          a.message === bm.message &&
-@@ -3345,6 +3372,7 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
+@@ -3345,6 +3382,7 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
          a.message === bm.message &&
          a.projectedItem === bm.projectedItem &&
          a.showAssistantMeta === bm.showAssistantMeta &&
@@ -3500,7 +3788,7 @@ index aa6c7458..3fa36732 100644
                      slug={model.slug}
                      name={model.name}
 diff --git a/apps/web/src/components/chat/ProviderModelPicker.tsx b/apps/web/src/components/chat/ProviderModelPicker.tsx
-index e2019911..51e54f1a 100644
+index e2019911..c26e380b 100644
 --- a/apps/web/src/components/chat/ProviderModelPicker.tsx
 +++ b/apps/web/src/components/chat/ProviderModelPicker.tsx
 @@ -17,6 +17,9 @@ import {
@@ -3526,7 +3814,8 @@ index e2019911..51e54f1a 100644
 +} from "./providerIconUtils";
  import { shouldShowInstanceBadge, type ProviderInstanceEntry } from "../../providerInstances";
  import { ComposerControl, type ComposerControlSize } from "./ComposerControl";
- import { takeOpenTarget, useComposerMenuProps } from "./composerEventScope";
+-import { takeOpenTarget, useComposerMenuProps } from "./composerEventScope";
++import { takeOpenToEffort, useComposerMenuProps } from "./composerEventScope";
  import { shortcutLabelForCommand } from "../../keybindings";
  import { serverEnvironment } from "../../state/server";
  import { useAtomCommand } from "../../state/use-atom-command";
@@ -3588,7 +3877,7 @@ index e2019911..51e54f1a 100644
  
    const activeEntry =
      props.instanceEntries.find((entry) => entry.instanceId === props.activeInstanceId) ?? null;
-@@ -194,34 +212,40 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
+@@ -194,34 +212,30 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
      }
    };
  
@@ -3611,6 +3900,11 @@ index e2019911..51e54f1a 100644
 -    row?.focus({ preventScroll: true });
 -    row?.scrollIntoView({ block: "nearest" });
 -    return row != null;
+-  };
+-  const openTarget = (target: "effort" | "permissions") => {
+-    if (target === "effort") {
+-      focusEffort("any");
+-      return;
 +  const navigate = (next: PickerView) => {
 +    if (next !== view) {
 +      // Effort and options both size to their content. Capture the visible height
@@ -3624,7 +3918,10 @@ index e2019911..51e54f1a 100644
 +      }
 +      setLeaving(reducedMotion ? null : view);
 +      setView(next);
-+    }
+     }
+-    popupRef.current
+-      ?.querySelector<HTMLButtonElement>("[data-composer-permissions-trigger]")
+-      ?.click();
 +    window.requestAnimationFrame(() => {
 +      const popup = popupRef.current;
 +      const active = popup?.querySelector("[data-codex-page]:not([inert])");
@@ -3636,25 +3933,9 @@ index e2019911..51e54f1a 100644
 +      (focus ?? popup)?.focus({ preventScroll: true });
 +    });
    };
-   const openTarget = (target: "effort" | "permissions") => {
--    if (target === "effort") {
--      focusEffort("any");
--      return;
-+    navigate(target === "effort" ? "effort" : "options");
-+    if (target === "permissions") {
-+      window.requestAnimationFrame(() => {
-+        popupRef.current
-+          ?.querySelector<HTMLButtonElement>("[data-composer-permissions-trigger]")
-+          ?.click();
-+      });
-     }
--    popupRef.current
--      ?.querySelector<HTMLButtonElement>("[data-composer-permissions-trigger]")
--      ?.click();
-   };
  
    const handleInstanceModelChange = (instanceId: ProviderInstanceId, model: string) => {
-@@ -231,8 +255,7 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
+@@ -231,8 +245,7 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
        setIsMenuOpen(false);
        return;
      }
@@ -3664,7 +3945,7 @@ index e2019911..51e54f1a 100644
    };
  
    const shortcutLabel = props.keybindings
-@@ -292,7 +315,30 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
+@@ -292,7 +305,30 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
      .filter(Boolean)
      .join(" · ");
  
@@ -3696,7 +3977,7 @@ index e2019911..51e54f1a 100644
    const triggerTextProps = {
      className: cn(
        "min-w-0 flex-1 overflow-hidden truncate",
-@@ -342,7 +388,8 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
+@@ -342,7 +378,8 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
        {...(docked
          ? {
              docked,
@@ -3706,7 +3987,7 @@ index e2019911..51e54f1a 100644
              // Inside the fixed height, so switching to or from a ChatGPT plan never resizes it.
              ...(props.selectedModels === undefined
                ? { listFooter: <ChatGptSharingControl provider={activeEntry?.snapshot ?? null} /> }
-@@ -360,10 +407,15 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
+@@ -360,11 +397,16 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
            setIsMenuOpen(false);
            return;
          }
@@ -3714,15 +3995,18 @@ index e2019911..51e54f1a 100644
          setIsMenuOpen(open);
        }}
        onOpenChangeComplete={(open) => {
-         const target = takeOpenTarget(triggerRef.current);
+-        const target = takeOpenTarget(triggerRef.current);
+-        if (open && docked && target) openTarget(target);
++        const focusEffort = takeOpenToEffort(triggerRef.current);
 +        if (!open) {
 +          setLeaving(null);
 +          setView("models");
 +        }
-         if (open && docked && target) openTarget(target);
++        if (open && docked && focusEffort) navigate("effort");
        }}
      >
-@@ -379,6 +431,8 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
+       <PopoverTrigger
+@@ -379,16 +421,17 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
                .join(", ")}
              size={size}
              data-chat-provider-model-picker="true"
@@ -3731,7 +4015,19 @@ index e2019911..51e54f1a 100644
              data-composer-shortcut={props.triggerShortcuts}
              onClick={(event) => {
                if (!isMenuOpen || !docked) return;
-@@ -404,6 +458,9 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
+-              const target = takeOpenTarget(triggerRef.current);
+-              if (!target) return;
++              if (!takeOpenToEffort(triggerRef.current)) return;
+               // A shortcut aimed at the open picker moves within it instead of closing it.
+               (
+                 event as typeof event & { preventBaseUIHandler?: () => void }
+               ).preventBaseUIHandler?.();
+-              openTarget(target);
++              navigate("effort");
+             }}
+             className={cn(
+               "min-w-0 shrink justify-between whitespace-nowrap",
+@@ -404,6 +447,9 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
          <span
            className={cn("flex min-w-0 flex-1 items-center", size === "xs" ? "gap-1" : "gap-1.5")}
          >
@@ -3741,7 +4037,7 @@ index e2019911..51e54f1a 100644
            {selectedEntries && props.triggerLabel === undefined ? (
              <span
                data-chat-provider-model-picker-icon
-@@ -480,7 +537,8 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
+@@ -480,7 +526,8 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
              unlock?.();
            };
          }}
@@ -3751,7 +4047,7 @@ index e2019911..51e54f1a 100644
          align={props.popupAlign ?? "start"}
          // Docked, the popup opens above the composer and slides over it when that space is short,
          // so a short window gets its full height (Floating UI sizes to the viewport) instead of a sliver.
-@@ -488,33 +546,67 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
+@@ -488,33 +535,67 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
            ? { side: "top" as const, collisionAvoidance: { side: "shift", align: "shift" } as const }
            : {})}
          className="before:hidden"
@@ -3890,6 +4186,115 @@ index 210c56e4..f4ad1199 100644
        <AssistantMessageMeta
          className="mt-0.5"
          projectedItem={row.projectedItem}
+diff --git a/apps/web/src/components/chat/TimelineFileEdits.tsx b/apps/web/src/components/chat/TimelineFileEdits.tsx
+new file mode 100644
+index 00000000..99f40727
+--- /dev/null
++++ b/apps/web/src/components/chat/TimelineFileEdits.tsx
+@@ -0,0 +1,103 @@
++import { useAtomValue } from "@effect/atom-react";
++import type { OrchestrationV2ProjectedTurnItem, ScopedThreadRef } from "@t3tools/contracts";
++import { buildFileLinkParentSuffixByPath, fileLinkLabel } from "@t3tools/shared/fileLinks";
++import { resolveWorkspaceFilePath } from "@t3tools/shared/path";
++import { useGT } from "gt-react";
++import { DiffIcon, PencilIcon } from "lucide-react";
++import { use } from "react";
++import type { ToolCallDiffTarget } from "../../diffPanelStore";
++import { rightPanelHostRef, useRightPanelStore } from "../../rightPanelStore";
++import { SharedTooltipTrigger } from "../ui/shared-tooltip";
++import { DiffStatLabel } from "./DiffStatLabel";
++import { type FileChange, recordedEdit, recordedPaths } from "./recordedEdit";
++import { TimelineRowCtx } from "./timelineRowContext";
++
++export function TimelineFileEdits({
++  entryId,
++  projected,
++  item,
++  threadRef,
++  onOpenToolDiff,
++}: {
++  entryId: string;
++  projected: OrchestrationV2ProjectedTurnItem;
++  item: FileChange;
++  threadRef: ScopedThreadRef;
++  onOpenToolDiff: (target: ToolCallDiffTarget) => void;
++}) {
++  const gt = useGT();
++  const { workspaceRoot, activeThreadEnvironmentId } = use(TimelineRowCtx);
++  const edit = recordedEdit(item, projected, activeThreadEnvironmentId, workspaceRoot);
++  const counts = useAtomValue(edit.counts);
++  const paths = recordedPaths(edit.paths, counts);
++  const parents = buildFileLinkParentSuffixByPath(paths);
++  const openFile = (path: string) => {
++    // A side chat can open its file in a parent whose workspace is different.
++    const target =
++      workspaceRoot && rightPanelHostRef(threadRef) !== threadRef
++        ? resolveWorkspaceFilePath(path, workspaceRoot)
++        : path;
++    useRightPanelStore.getState().openFile(threadRef, target);
++  };
++  return (
++    <div
++      data-trace-edits
++      data-work-entry-id={entryId}
++      data-v2-item-type="file_change"
++      data-v2-item-visibility={projected.visibility}
++    >
++      {paths.map((path) => {
++        const stats = counts?.get(path);
++        const deleted = edit.operations.get(path) === "delete";
++        const showDiff = () => onOpenToolDiff({ ...edit.tool.target, focusedFile: path });
++        const diffLabel = gt`Open diff`;
++        return (
++          <div key={path} className="group/file-edit flex h-8 min-w-0 items-center gap-1 px-0.5">
++            <SharedTooltipTrigger
++              label={path}
++              render={
++                <button
++                  type="button"
++                  className="flex h-full min-w-0 cursor-pointer items-center gap-1 rounded-md text-sm text-secondary-label outline-none transition-colors hover:text-foreground focus-visible:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
++                  onClick={deleted ? showDiff : () => openFile(path)}
++                />
++              }
++            >
++              <PencilIcon className="me-1 size-3.5 shrink-0" strokeWidth={1.7} aria-hidden />
++              <span>{deleted ? gt`Deleted` : gt`Edited`}</span>
++              <span
++                className="truncate underline decoration-current/60 decoration-dotted underline-offset-2"
++                dir="auto"
++              >
++                {fileLinkLabel({ path }, parents)}
++              </span>
++              {stats && (
++                <DiffStatLabel
++                  layout="inline"
++                  className="shrink-0"
++                  additions={stats.additions}
++                  deletions={stats.deletions}
++                />
++              )}
++            </SharedTooltipTrigger>
++            {!deleted && (
++              <SharedTooltipTrigger
++                label={diffLabel}
++                render={
++                  <button
++                    type="button"
++                    aria-label={`${diffLabel} · ${path}`}
++                    onClick={showDiff}
++                    className="grid size-6 shrink-0 cursor-pointer place-items-center rounded-md text-muted-foreground transition-opacity hover:bg-foreground/5 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset pointer-fine:opacity-0 group-hover/file-edit:opacity-100 focus-visible:opacity-100"
++                  />
++                }
++              >
++                <DiffIcon className="size-3.5" aria-hidden />
++              </SharedTooltipTrigger>
++            )}
++          </div>
++        );
++      })}
++    </div>
++  );
++}
 diff --git a/apps/web/src/components/chat/TimelineUserMessageRow.tsx b/apps/web/src/components/chat/TimelineUserMessageRow.tsx
 index 08f0e619..bb37f52d 100644
 --- a/apps/web/src/components/chat/TimelineUserMessageRow.tsx
@@ -3911,10 +4316,16 @@ index 08f0e619..bb37f52d 100644
        lineBreaks
        parseRawHtml={false}
 diff --git a/apps/web/src/components/chat/TimelineWorkEntryRow.tsx b/apps/web/src/components/chat/TimelineWorkEntryRow.tsx
-index 1fed6242..26704bc2 100644
+index 1fed6242..d6f79140 100644
 --- a/apps/web/src/components/chat/TimelineWorkEntryRow.tsx
 +++ b/apps/web/src/components/chat/TimelineWorkEntryRow.tsx
-@@ -30,7 +30,7 @@ import {
+@@ -1,4 +1,5 @@
+ import { TimelinePendingApprovalRow } from "./TimelinePendingApprovalRow";
++import { TimelineFileEdits } from "./TimelineFileEdits";
+ import { WorkLogDetails, WorkLogRow } from "./WorkLog";
+ import {
+   getQuestionAnswerPreview,
+@@ -30,7 +31,7 @@ import {
  } from "@t3tools/client-runtime/work-log/item-detail";
  import { claudeSkillInvocation } from "@t3tools/shared/toolActivity";
  import { msg, T, useGT, useMessages, Var, select, part } from "gt-react";
@@ -3923,7 +4334,7 @@ index 1fed6242..26704bc2 100644
  import {
    workEntryDisplayIndicatesToolFailure,
    workEntrySignalsSevereFailure,
-@@ -44,13 +44,7 @@ import { McpSignInAction } from "./McpSignInAction";
+@@ -44,13 +45,7 @@ import { McpSignInAction } from "./McpSignInAction";
  import { useMcpServerIcon } from "./McpServerIconsContext";
  import { McpSignInCard } from "./McpSignInCard";
  import * as DateTime from "effect/DateTime";
@@ -3938,7 +4349,31 @@ index 1fed6242..26704bc2 100644
  import type { SideThreadOpenIntent } from "@t3tools/client-runtime/side-thread";
  import { Button, InlineButton } from "../ui/button";
  import { useSideThreadTrigger } from "../../hooks/useSideThreadTrigger";
-@@ -424,16 +418,27 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
+@@ -346,7 +341,22 @@ type WorkEntryRowProps = {
+ };
+ 
+ export const SimpleWorkEntryRow = memo(function SimpleWorkEntryRow(props: WorkEntryRowProps) {
+-  const item = props.workEntry.projectedItem?.item;
++  const projected = props.workEntry.projectedItem;
++  const item = projected?.item;
++  if (projected && item?.type === "file_change" && item.status === "completed") {
++    const { threadRef, onOpenToolDiff } = use(TimelineRowCtx);
++    if (threadRef && onOpenToolDiff) {
++      return (
++        <TimelineFileEdits
++          entryId={props.workEntry.id}
++          projected={projected}
++          item={item}
++          threadRef={threadRef}
++          onOpenToolDiff={onOpenToolDiff}
++        />
++      );
++    }
++  }
+   const childThreadId =
+     item?.type === "notification" ? notificationChildThreadId(item.source) : undefined;
+   if (item?.type !== "notification" || childThreadId === undefined) {
+@@ -424,16 +434,27 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
    const expandedEntries =
      groupView?.state.expandedEntries ?? ctx.workGroupViewState.expandedEntries;
    const [expanded, setExpanded] = useState(() => expandedEntries.has(workEntry.id));
@@ -3968,7 +4403,7 @@ index 1fed6242..26704bc2 100644
      setExpanded(next);
      syncLayout();
    };
-@@ -451,15 +456,22 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
+@@ -451,15 +472,22 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
    const labelOnly = item !== undefined && inspectorRepeatsLabel(item, previewText);
    // An opened edit row wraps a cut-off file name, since its panel no longer repeats the path.
    const opensFileName = expanded && item?.type === "file_change";
@@ -3995,7 +4430,7 @@ index 1fed6242..26704bc2 100644
    const wrapLabel = expanded && (labelOnly || (opensFileName && labelCutOff));
    const selectableLabel = wrapLabel || opensFileName;
    const pendingApproval =
-@@ -631,7 +643,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
+@@ -631,7 +659,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
        viewedImage,
      );
    const expandedBody =
@@ -4004,7 +4439,7 @@ index 1fed6242..26704bc2 100644
        ? plainOutput !== undefined
          ? plainOutput
          : buildToolCallExpandedBody(
-@@ -727,6 +739,8 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
+@@ -727,6 +755,8 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
            : undefined
        }
        toggle={rowToggleProps}
@@ -4013,7 +4448,7 @@ index 1fed6242..26704bc2 100644
        wrapLabel={wrapLabel}
        icon={
          <span
-@@ -829,28 +843,10 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
+@@ -829,28 +859,10 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
            !toolIconAcceptsTint(entryToolIcon) ? (
              <XIcon aria-hidden className={cn("size-3 shrink-0", failedToolIconClassName)} />
            ) : null}
@@ -4043,7 +4478,7 @@ index 1fed6242..26704bc2 100644
          <WorkLogDetails kind="media">
            <ChatMarkdownAssetImage
              environmentId={threadRef.environmentId}
-@@ -863,14 +859,14 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
+@@ -863,14 +875,14 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
            />
          </WorkLogDetails>
        ) : null}
@@ -4302,29 +4737,22 @@ index 00000000..d16e497e
 +}
 diff --git a/apps/web/src/components/chat/TurnEditsCard.tsx b/apps/web/src/components/chat/TurnEditsCard.tsx
 new file mode 100644
-index 00000000..0a3dc4fb
+index 00000000..b34e7195
 --- /dev/null
 +++ b/apps/web/src/components/chat/TurnEditsCard.tsx
-@@ -0,0 +1,352 @@
+@@ -0,0 +1,298 @@
 +import { useAtomValue } from "@effect/atom-react";
 +import { repositoryFilePath, turnChanges } from "@t3tools/client-runtime/state/thread-repositories";
-+import { turnItemDetailRevision } from "@t3tools/client-runtime/work-log/item-detail";
 +import type { EnvironmentId, OrchestrationV2ProjectedTurnItem } from "@t3tools/contracts";
 +import { buildFileLinkParentSuffixByPath, fileLinkLabel } from "@t3tools/shared/fileLinks";
-+import { fileDisplayName, workspaceRelativeFilePath } from "@t3tools/shared/path";
-+import { AsyncResult, Atom } from "effect/reactivity";
++import { fileDisplayName } from "@t3tools/shared/path";
++import { Atom } from "effect/reactivity";
 +import { part, plural, T, useGT } from "gt-react";
 +import { Undo2Icon } from "lucide-react";
 +import { use, useState, type ReactNode } from "react";
 +import type { ToolCallRef } from "../../diffPanelStore";
-+import {
-+  getDiffLineStat,
-+  getRenderablePatch,
-+  resolveFileDiffPath,
-+  type DiffLineStat,
-+} from "../../lib/diffRendering";
-+import { toolCallDiff } from "../../lib/toolCallDiff";
-+import { orchestrationEnvironment } from "../../state/orchestration";
++import type { DiffLineStat } from "../../lib/diffRendering";
++import { recordedEdit, recordedPaths } from "./recordedEdit";
 +import type { TurnDiffSummary } from "../../types";
 +import { Menu, MenuItem, MenuPopup, MenuTrigger } from "../ui/menu";
 +import { SharedTooltipTrigger } from "../ui/shared-tooltip";
@@ -4380,31 +4808,6 @@ index 00000000..0a3dc4fb
 +  );
 +}
 +
-+function patchCounts(
-+  item: OrchestrationV2ProjectedTurnItem["item"] | null,
-+  paths: string[],
-+  root: string | undefined,
-+) {
-+  const counts = new Map<string, DiffLineStat>();
-+  if (item?.type !== "file_change") return counts;
-+  if (paths.length === 1 && item.additions !== undefined && item.deletions !== undefined) {
-+    counts.set(paths[0]!, { additions: item.additions, deletions: item.deletions });
-+    return counts;
-+  }
-+  const diff = toolCallDiff(item, root);
-+  const patch = !diff.truncated && getRenderablePatch(diff.patch, "turn-edits");
-+  if (!patch || patch.kind !== "files") return counts;
-+  for (const file of patch.files) {
-+    const path = resolveFileDiffPath(file);
-+    const key =
-+      paths.length === 1 && patch.files.length === 1
-+        ? paths[0]!
-+        : (workspaceRelativeFilePath(path, root) ?? path);
-+    counts.set(key, getDiffLineStat([file]));
-+  }
-+  return counts;
-+}
-+
 +// Scratch folders have no checkpoint. Use the diff panel's cached details, loading at most
 +// three missing patches at once and keeping unknown counts blank until they arrive.
 +function recordedEditsAtom(
@@ -4412,40 +4815,18 @@ index 00000000..0a3dc4fb
 +  environmentId: EnvironmentId,
 +  root: string | undefined,
 +) {
-+  const relative = (path: string) => workspaceRelativeFilePath(path, root) ?? path;
-+  const records = items.flatMap(({ item, sourceThreadId, sourceItemId }) => {
-+    if (item.type !== "file_change") return [];
-+    const paths = [
-+      ...new Set(
-+        item.changes?.length
-+          ? item.changes.map((change) => relative(change.path))
-+          : [relative(item.fileName)],
-+      ),
-+    ];
-+    const target = {
-+      threadId: sourceThreadId,
-+      itemId: sourceItemId,
-+      revision: turnItemDetailRevision(item),
-+    };
-+    const tool = { target, paths };
-+    const needsDetail =
-+      item.diffStr === undefined &&
-+      (paths.length > 1 || item.additions === undefined || item.deletions === undefined);
-+    const counts = Atom.make((get) => {
-+      if (!needsDetail) return patchCounts(item, paths, root);
-+      const detail = get(orchestrationEnvironment.turnItem({ environmentId, input: target }));
-+      if (detail._tag === "Initial") return null;
-+      return patchCounts(AsyncResult.getOrElse(detail, () => null)?.item ?? null, paths, root);
-+    });
-+    return [{ tool, paths, counts, needsDetail }];
-+  });
++  const records = items.flatMap((projected) =>
++    projected.item.type === "file_change"
++      ? [recordedEdit(projected.item, projected, environmentId, root)]
++      : [],
++  );
 +  return Atom.make((get): EditsCardData => {
 +    let pending = 0;
 +    const byPath = new Map<string, EditedFile>();
 +    for (const record of records) {
 +      const counts = record.needsDetail && pending >= 3 ? null : get(record.counts);
 +      if (counts === null) pending++;
-+      for (const path of record.paths) {
++      for (const path of recordedPaths(record.paths, counts)) {
 +        const stats = counts?.get(path) ?? null;
 +        const file = byPath.get(path);
 +        if (file) {
@@ -4672,10 +5053,10 @@ index 7366547a..48305ea7 100644
        }
 diff --git a/apps/web/src/components/chat/WorkLog.css b/apps/web/src/components/chat/WorkLog.css
 new file mode 100644
-index 00000000..a366626c
+index 00000000..f60b6a5d
 --- /dev/null
 +++ b/apps/web/src/components/chat/WorkLog.css
-@@ -0,0 +1,187 @@
+@@ -0,0 +1,197 @@
 +[data-trace-group],
 +[data-trace-body] {
 +  display: grid;
@@ -4714,8 +5095,18 @@ index 00000000..a366626c
 +  content: "";
 +}
 +
-+[data-trace-list] [data-work-entry-id] {
++[data-trace-list] [data-work-entry-id]:not([data-trace-edits]) {
 +  padding-block: 4px;
++}
++
++[data-trace-edits] [role="group"] > span {
++  font-family: inherit;
++  font-variant-numeric: normal;
++}
++
++:root.dark:not([data-diff-color-scheme="blue-orange"]) [data-trace-edits] {
++  --diff-addition-foreground: #34a53c;
++  --diff-deletion-foreground: #ff4942;
 +}
 +
 +[data-trace-line] > div:first-child {
@@ -5336,8 +5727,36 @@ index 258566b1..ab94dcdb 100644
        return {
          left,
          width,
+diff --git a/apps/web/src/components/chat/composerControlsOwnership.test.ts b/apps/web/src/components/chat/composerControlsOwnership.test.ts
+index d10604ef..211ca055 100644
+--- a/apps/web/src/components/chat/composerControlsOwnership.test.ts
++++ b/apps/web/src/components/chat/composerControlsOwnership.test.ts
+@@ -9,12 +9,15 @@ const base = {
+ };
+ 
+ describe("resolveComposerControlsOwnership", () => {
+-  it("shows a labelled chip that owns composer.mode when the mode differs", () => {
+-    const result = resolveComposerControlsOwnership({ ...base, matchesDefault: false });
+-    expect(result).toMatchObject({
+-      accessDisplay: "label",
+-      showModeBlock: true,
+-      pickerOwnsModeShortcut: false,
+-    });
+-  });
++  it.each([true, false])(
++    "keeps permissions in the expanded composer (matches default: %s)",
++    (matchesDefault) => {
++      const result = resolveComposerControlsOwnership({ ...base, matchesDefault });
++      expect(result).toMatchObject({
++        accessDisplay: "label",
++        showModeBlock: true,
++        overflowShowsPermissions: false,
++      });
++    },
++  );
+ });
 diff --git a/apps/web/src/components/chat/composerControlsOwnership.ts b/apps/web/src/components/chat/composerControlsOwnership.ts
-index fd453a48..45bb8c85 100644
+index fd453a48..9d4d44ed 100644
 --- a/apps/web/src/components/chat/composerControlsOwnership.ts
 +++ b/apps/web/src/components/chat/composerControlsOwnership.ts
 @@ -1,22 +1,18 @@
@@ -5371,13 +5790,46 @@ index fd453a48..45bb8c85 100644
    const hiddenBlockIds = modeHidden ? (["mode"] as const) : ([] as const);
    const overflowShowsPermissions = modeHidden;
    return {
-@@ -26,6 +22,6 @@ export function resolveComposerControlsOwnership(input: {
+@@ -25,7 +21,5 @@ export function resolveComposerControlsOwnership(input: {
+     hiddenBlockCount: hiddenBlockIds.length,
      hiddenBlockIds,
      overflowShowsPermissions,
-     /** Without a visible chip or an overflow menu holding it, the model picker answers composer.mode. */
+-    /** Without a visible chip or an overflow menu holding it, the model picker answers composer.mode. */
 -    pickerOwnsModeShortcut: !overflowShowsPermissions && (accessDisplay === "hidden" || modeHidden),
-+    pickerOwnsModeShortcut: !showModeBlock,
    };
+ }
+diff --git a/apps/web/src/components/chat/composerEventScope.ts b/apps/web/src/components/chat/composerEventScope.ts
+index 1e04dc85..2d5d646d 100644
+--- a/apps/web/src/components/chat/composerEventScope.ts
++++ b/apps/web/src/components/chat/composerEventScope.ts
+@@ -67,7 +67,7 @@ export function focusRequestedPermission(open: boolean, trigger: HTMLElement | n
+ }
+ 
+ /** Focuses the checked permission in the menu this trigger opened. */
+-export function focusCheckedPermission(trigger: HTMLElement | null): void {
++function focusCheckedPermission(trigger: HTMLElement | null): void {
+   const popupId = trigger?.getAttribute("aria-controls");
+   const popup = popupId ? document.getElementById(popupId) : null;
+   popup
+@@ -83,15 +83,8 @@ export function markOpenToEffort(trigger: HTMLElement): void {
+   trigger.dataset.openToEffort = "true";
+ }
+ 
+-/** Reads and clears an open-to mark: effort from composer.effort, permissions from composer.mode. */
+-export function takeOpenTarget(trigger: HTMLElement | null): "effort" | "permissions" | null {
+-  if (trigger?.dataset.openToEffort) {
+-    delete trigger.dataset.openToEffort;
+-    return "effort";
+-  }
+-  if (trigger?.dataset.openToPermissions) {
+-    delete trigger.dataset.openToPermissions;
+-    return "permissions";
+-  }
+-  return null;
++export function takeOpenToEffort(trigger: HTMLElement | null): boolean {
++  if (!trigger?.dataset.openToEffort) return false;
++  delete trigger.dataset.openToEffort;
++  return true;
  }
 diff --git a/apps/web/src/components/chat/providerIconUtils.ts b/apps/web/src/components/chat/providerIconUtils.ts
 index 565dc25c..27442d72 100644
@@ -5399,6 +5851,97 @@ index 565dc25c..27442d72 100644
  export function getTriggerDisplayModelName(
    model: ModelEsque,
    driverKind: ProviderDriverKind | null | undefined,
+diff --git a/apps/web/src/components/chat/recordedEdit.ts b/apps/web/src/components/chat/recordedEdit.ts
+new file mode 100644
+index 00000000..cd232f1c
+--- /dev/null
++++ b/apps/web/src/components/chat/recordedEdit.ts
+@@ -0,0 +1,85 @@
++import { turnItemDetailRevision } from "@t3tools/client-runtime/work-log/item-detail";
++import type { EnvironmentId, OrchestrationV2ProjectedTurnItem } from "@t3tools/contracts";
++import { isWindowsAbsolutePath, workspaceRelativeFilePath } from "@t3tools/shared/path";
++import { AsyncResult, Atom } from "effect/reactivity";
++import {
++  getDiffLineStat,
++  getRenderablePatch,
++  resolveFileDiffPath,
++  type DiffLineStat,
++} from "../../lib/diffRendering";
++import { toolCallDiff } from "../../lib/toolCallDiff";
++import { orchestrationEnvironment } from "../../state/orchestration";
++
++function editPath(path: string, root: string | undefined) {
++  const relative = workspaceRelativeFilePath(path, root) ?? path;
++  const normalized =
++    root && isWindowsAbsolutePath(root) ? relative.replaceAll("\\", "/") : relative;
++  return normalized.replace(/^\.\//, "");
++}
++
++function patchCounts(
++  item: OrchestrationV2ProjectedTurnItem["item"] | null,
++  paths: string[],
++  root: string | undefined,
++) {
++  const counts = new Map<string, DiffLineStat>();
++  if (item?.type !== "file_change") return counts;
++  if (
++    paths.length === 1 &&
++    item.additions !== undefined &&
++    item.deletions !== undefined &&
++    (item.changes?.length || !item.diffStr)
++  ) {
++    counts.set(paths[0]!, { additions: item.additions, deletions: item.deletions });
++    return counts;
++  }
++  const diff = toolCallDiff(item, root);
++  const patch = !diff.truncated && getRenderablePatch(diff.patch, "turn-edits");
++  if (!patch || patch.kind !== "files") return counts;
++  for (const file of patch.files) {
++    const path = resolveFileDiffPath(file);
++    const key = paths.length === 1 && patch.files.length === 1 ? paths[0]! : editPath(path, root);
++    counts.set(key, getDiffLineStat([file]));
++  }
++  return counts;
++}
++
++export type FileChange = Extract<OrchestrationV2ProjectedTurnItem["item"], { type: "file_change" }>;
++
++// Keep paths available while the wire's omitted patch loads. One detail query covers
++// every file in the call, even when both the trace and turn summary are visible.
++export function recordedEdit(
++  item: FileChange,
++  { sourceThreadId, sourceItemId }: OrchestrationV2ProjectedTurnItem,
++  environmentId: EnvironmentId,
++  root: string | undefined,
++) {
++  const operations = new Map<string, string>();
++  for (const change of item.changes ?? []) {
++    operations.set(editPath(change.path, root), change.operation);
++  }
++  const paths = operations.size ? Array.from(operations.keys()) : [editPath(item.fileName, root)];
++  const target = {
++    threadId: sourceThreadId,
++    itemId: sourceItemId,
++    revision: turnItemDetailRevision(item),
++  };
++  const tool = { target, paths };
++  const needsDetail =
++    item.diffStr === undefined &&
++    (item.oldStr === undefined || item.newStr === undefined || paths.length > 1) &&
++    (paths.length > 1 || item.additions === undefined || item.deletions === undefined);
++  const counts = Atom.make((get) => {
++    if (!needsDetail) return patchCounts(item, paths, root);
++    const detail = get(orchestrationEnvironment.turnItem({ environmentId, input: target }));
++    if (detail._tag === "Initial") return null;
++    return patchCounts(AsyncResult.getOrElse(detail, () => null)?.item ?? null, paths, root);
++  });
++  return { tool, paths, counts, needsDetail, operations };
++}
++
++// Some providers omit the change list and only supply a multi-file unified diff.
++export function recordedPaths(paths: string[], counts: Map<string, DiffLineStat> | null) {
++  return paths.length === 1 && counts && counts.size > 1 ? Array.from(counts.keys()) : paths;
++}
 diff --git a/apps/web/src/components/chat/threadDetailsCardLayout.ts b/apps/web/src/components/chat/threadDetailsCardLayout.ts
 index 2fc2453a..7a25b06a 100644
 --- a/apps/web/src/components/chat/threadDetailsCardLayout.ts
@@ -6090,7 +6633,7 @@ index 945972c0..3fda2295 100644
          });
        },
 diff --git a/apps/web/src/i18n/translations/de.json b/apps/web/src/i18n/translations/de.json
-index 2528de06..95d96854 100644
+index 2528de06..a91fa81d 100644
 --- a/apps/web/src/i18n/translations/de.json
 +++ b/apps/web/src/i18n/translations/de.json
 @@ -9708,8 +9708,6 @@
@@ -6120,7 +6663,7 @@ index 2528de06..95d96854 100644
    "ec045fc4902f8611": "Intervall für Anbieterzustand",
    "bae66b38e31db722": "Verfügbarkeit, Versionen und Anmeldestatus der Anbieter aktualisieren. Aktualisierungen des Modellkatalogs folgen den Update-Prüfungen der Anbieter.",
    "4105164e21ea3baf": "Energiemonitor des Hosts",
-@@ -23519,5 +23526,29 @@
+@@ -23519,5 +23526,31 @@
    "f706aecb14cff5d5": ["Eingabe: ", ["tokens"], ", ", ["cached"], " im Cache"],
    "4dfea773d58f15a8": ["Eingabe: ", ["tokens"]],
    "a9de1f058a7e1f55": ["Ausgabe: ", ["tokens"]],
@@ -6149,10 +6692,12 @@ index 2528de06..95d96854 100644
 +  "cf13b0295c43f9bb": "Undo requires the latest turn and a restorable worktree checkpoint.",
 +  "8fd1b7faa12aae61": ["View changes to ", ["path"]],
 +  "f510356291976f4f": "Undo",
-+  "7321239f9f7b70e3": "View changes"
++  "7321239f9f7b70e3": "View changes",
++  "a994d4e4accede16": "Gelöscht",
++  "4f2eea92d1368cf3": "Bearbeitet"
  }
 diff --git a/apps/web/src/i18n/translations/en.json b/apps/web/src/i18n/translations/en.json
-index 2800bf39..3269271b 100644
+index 2800bf39..a4190f92 100644
 --- a/apps/web/src/i18n/translations/en.json
 +++ b/apps/web/src/i18n/translations/en.json
 @@ -9475,8 +9475,6 @@
@@ -6182,7 +6727,7 @@ index 2800bf39..3269271b 100644
    "ec045fc4902f8611": "Provider health interval",
    "bae66b38e31db722": "Refresh provider availability, versions, and auth state. Model catalog updates follow Provider update checks.",
    "4105164e21ea3baf": "Host power monitor",
-@@ -23149,5 +23156,29 @@
+@@ -23149,5 +23156,31 @@
    "f706aecb14cff5d5": ["Input: ", ["tokens"], ", ", ["cached"], " cached"],
    "4dfea773d58f15a8": ["Input: ", ["tokens"]],
    "a9de1f058a7e1f55": ["Output: ", ["tokens"]],
@@ -6211,10 +6756,12 @@ index 2800bf39..3269271b 100644
 +  "cf13b0295c43f9bb": "Undo requires the latest turn and a restorable worktree checkpoint.",
 +  "8fd1b7faa12aae61": ["View changes to ", ["path"]],
 +  "f510356291976f4f": "Undo",
-+  "7321239f9f7b70e3": "View changes"
++  "7321239f9f7b70e3": "View changes",
++  "a994d4e4accede16": "Deleted",
++  "4f2eea92d1368cf3": "Edited"
  }
 diff --git a/apps/web/src/i18n/translations/es.json b/apps/web/src/i18n/translations/es.json
-index 5fc75322..0154cb86 100644
+index 5fc75322..7a3831c1 100644
 --- a/apps/web/src/i18n/translations/es.json
 +++ b/apps/web/src/i18n/translations/es.json
 @@ -9618,8 +9618,6 @@
@@ -6244,7 +6791,7 @@ index 5fc75322..0154cb86 100644
    "ec045fc4902f8611": "Intervalo de estado de los proveedores",
    "bae66b38e31db722": "Actualiza la disponibilidad, las versiones y el estado de autenticación de los proveedores. Las actualizaciones del catálogo de modelos siguen a las comprobaciones de actualización de proveedores.",
    "4105164e21ea3baf": "Monitor de energía del host",
-@@ -23449,5 +23456,29 @@
+@@ -23449,5 +23456,31 @@
    "f706aecb14cff5d5": ["Entrada: ", ["tokens"], ", ", ["cached"], " en caché"],
    "4dfea773d58f15a8": ["Entrada: ", ["tokens"]],
    "a9de1f058a7e1f55": ["Salida: ", ["tokens"]],
@@ -6273,10 +6820,12 @@ index 5fc75322..0154cb86 100644
 +  "cf13b0295c43f9bb": "Undo requires the latest turn and a restorable worktree checkpoint.",
 +  "8fd1b7faa12aae61": ["View changes to ", ["path"]],
 +  "f510356291976f4f": "Undo",
-+  "7321239f9f7b70e3": "View changes"
++  "7321239f9f7b70e3": "View changes",
++  "a994d4e4accede16": "Eliminado",
++  "4f2eea92d1368cf3": "Editado"
  }
 diff --git a/apps/web/src/i18n/translations/fr.json b/apps/web/src/i18n/translations/fr.json
-index 2c5329d7..85e18213 100644
+index 2c5329d7..a19f8d46 100644
 --- a/apps/web/src/i18n/translations/fr.json
 +++ b/apps/web/src/i18n/translations/fr.json
 @@ -9680,8 +9680,6 @@
@@ -6306,7 +6855,7 @@ index 2c5329d7..85e18213 100644
    "ec045fc4902f8611": "Intervalle de santé des fournisseurs",
    "bae66b38e31db722": "Actualise la disponibilité, les versions et l’état d’authentification des fournisseurs. Les mises à jour du catalogue de modèles suivent les vérifications de mise à jour des fournisseurs.",
    "4105164e21ea3baf": "Moniteur d’alimentation de l’hôte",
-@@ -23556,5 +23563,29 @@
+@@ -23556,5 +23563,31 @@
    "f706aecb14cff5d5": ["Entrée : ", ["tokens"], ", ", ["cached"], " en cache"],
    "4dfea773d58f15a8": ["Entrée : ", ["tokens"]],
    "a9de1f058a7e1f55": ["Sortie : ", ["tokens"]],
@@ -6335,10 +6884,12 @@ index 2c5329d7..85e18213 100644
 +  "cf13b0295c43f9bb": "Undo requires the latest turn and a restorable worktree checkpoint.",
 +  "8fd1b7faa12aae61": ["View changes to ", ["path"]],
 +  "f510356291976f4f": "Undo",
-+  "7321239f9f7b70e3": "View changes"
++  "7321239f9f7b70e3": "View changes",
++  "a994d4e4accede16": "Supprimé",
++  "4f2eea92d1368cf3": "Modifié"
  }
 diff --git a/apps/web/src/i18n/translations/ja.json b/apps/web/src/i18n/translations/ja.json
-index a5af5470..fcb83864 100644
+index a5af5470..3bb2b993 100644
 --- a/apps/web/src/i18n/translations/ja.json
 +++ b/apps/web/src/i18n/translations/ja.json
 @@ -9131,8 +9131,6 @@
@@ -6382,7 +6933,7 @@ index a5af5470..fcb83864 100644
    ],
    "41c31c6ea26aba37": "整理",
    "cdba86ce40c29852": "引き継ぐ",
-@@ -22409,5 +22421,29 @@
+@@ -22409,5 +22421,31 @@
    "f706aecb14cff5d5": ["入力: ", ["tokens"], ", ", ["cached"], " キャッシュ済み"],
    "4dfea773d58f15a8": ["入力: ", ["tokens"]],
    "a9de1f058a7e1f55": ["出力: ", ["tokens"]],
@@ -6411,10 +6962,12 @@ index a5af5470..fcb83864 100644
 +  "cf13b0295c43f9bb": "Undo requires the latest turn and a restorable worktree checkpoint.",
 +  "8fd1b7faa12aae61": ["View changes to ", ["path"]],
 +  "f510356291976f4f": "Undo",
-+  "7321239f9f7b70e3": "View changes"
++  "7321239f9f7b70e3": "View changes",
++  "a994d4e4accede16": "削除",
++  "4f2eea92d1368cf3": "編集"
  }
 diff --git a/apps/web/src/i18n/translations/ko.json b/apps/web/src/i18n/translations/ko.json
-index 4b6287fd..8231c2fa 100644
+index 4b6287fd..550e6664 100644
 --- a/apps/web/src/i18n/translations/ko.json
 +++ b/apps/web/src/i18n/translations/ko.json
 @@ -9025,8 +9025,6 @@
@@ -6458,7 +7011,7 @@ index 4b6287fd..8231c2fa 100644
    ],
    "41c31c6ea26aba37": "분류",
    "cdba86ce40c29852": "전달",
-@@ -22242,5 +22254,29 @@
+@@ -22242,5 +22254,31 @@
    "f706aecb14cff5d5": ["입력: ", ["tokens"], ", ", ["cached"], " 캐시됨"],
    "4dfea773d58f15a8": ["입력: ", ["tokens"]],
    "a9de1f058a7e1f55": ["출력: ", ["tokens"]],
@@ -6487,10 +7040,12 @@ index 4b6287fd..8231c2fa 100644
 +  "cf13b0295c43f9bb": "Undo requires the latest turn and a restorable worktree checkpoint.",
 +  "8fd1b7faa12aae61": ["View changes to ", ["path"]],
 +  "f510356291976f4f": "Undo",
-+  "7321239f9f7b70e3": "View changes"
++  "7321239f9f7b70e3": "View changes",
++  "a994d4e4accede16": "삭제됨",
++  "4f2eea92d1368cf3": "수정됨"
  }
 diff --git a/apps/web/src/i18n/translations/pl.json b/apps/web/src/i18n/translations/pl.json
-index b1c6969e..c52a5ea9 100644
+index b1c6969e..35f22083 100644
 --- a/apps/web/src/i18n/translations/pl.json
 +++ b/apps/web/src/i18n/translations/pl.json
 @@ -10583,8 +10583,6 @@
@@ -6516,7 +7071,7 @@ index b1c6969e..c52a5ea9 100644
      ]
    ],
    "ec045fc4902f8611": "Interwał sprawdzania stanu dostawcy",
-@@ -25099,5 +25102,29 @@
+@@ -25099,5 +25102,31 @@
    "f706aecb14cff5d5": ["Wejście: ", ["tokens"], ", ", ["cached"], " z pamięci podręcznej"],
    "4dfea773d58f15a8": ["Wejście: ", ["tokens"]],
    "a9de1f058a7e1f55": ["Wyjście: ", ["tokens"]],
@@ -6545,10 +7100,12 @@ index b1c6969e..c52a5ea9 100644
 +  "cf13b0295c43f9bb": "Undo requires the latest turn and a restorable worktree checkpoint.",
 +  "8fd1b7faa12aae61": ["View changes to ", ["path"]],
 +  "f510356291976f4f": "Undo",
-+  "7321239f9f7b70e3": "View changes"
++  "7321239f9f7b70e3": "View changes",
++  "a994d4e4accede16": "Usunięto",
++  "4f2eea92d1368cf3": "Edytowano"
  }
 diff --git a/apps/web/src/i18n/translations/pt-BR.json b/apps/web/src/i18n/translations/pt-BR.json
-index df6172a2..ffc1ba87 100644
+index df6172a2..3cf433aa 100644
 --- a/apps/web/src/i18n/translations/pt-BR.json
 +++ b/apps/web/src/i18n/translations/pt-BR.json
 @@ -9658,8 +9658,6 @@
@@ -6578,7 +7135,7 @@ index df6172a2..ffc1ba87 100644
    "ec045fc4902f8611": "Intervalo de saúde dos provedores",
    "bae66b38e31db722": "Atualiza a disponibilidade, as versões e o estado de autenticação dos provedores. As atualizações do catálogo de modelos seguem as verificações de atualização dos provedores.",
    "4105164e21ea3baf": "Monitor de energia do host",
-@@ -23457,5 +23464,29 @@
+@@ -23457,5 +23464,31 @@
    "f706aecb14cff5d5": ["Entrada: ", ["tokens"], ", ", ["cached"], " em cache"],
    "4dfea773d58f15a8": ["Entrada: ", ["tokens"]],
    "a9de1f058a7e1f55": ["Saída: ", ["tokens"]],
@@ -6607,10 +7164,12 @@ index df6172a2..ffc1ba87 100644
 +  "cf13b0295c43f9bb": "Undo requires the latest turn and a restorable worktree checkpoint.",
 +  "8fd1b7faa12aae61": ["View changes to ", ["path"]],
 +  "f510356291976f4f": "Undo",
-+  "7321239f9f7b70e3": "View changes"
++  "7321239f9f7b70e3": "View changes",
++  "a994d4e4accede16": "Excluído",
++  "4f2eea92d1368cf3": "Editado"
  }
 diff --git a/apps/web/src/i18n/translations/ru.json b/apps/web/src/i18n/translations/ru.json
-index 5c352354..ecb899e3 100644
+index 5c352354..4994d287 100644
 --- a/apps/web/src/i18n/translations/ru.json
 +++ b/apps/web/src/i18n/translations/ru.json
 @@ -10504,8 +10504,6 @@
@@ -6636,7 +7195,7 @@ index 5c352354..ecb899e3 100644
      ]
    ],
    "ec045fc4902f8611": "Интервал проверки провайдеров",
-@@ -24945,5 +24948,29 @@
+@@ -24945,5 +24948,31 @@
    "f706aecb14cff5d5": ["Ввод: ", ["tokens"], ", ", ["cached"], " из кэша"],
    "4dfea773d58f15a8": ["Ввод: ", ["tokens"]],
    "a9de1f058a7e1f55": ["Вывод: ", ["tokens"]],
@@ -6665,10 +7224,12 @@ index 5c352354..ecb899e3 100644
 +  "cf13b0295c43f9bb": "Undo requires the latest turn and a restorable worktree checkpoint.",
 +  "8fd1b7faa12aae61": ["View changes to ", ["path"]],
 +  "f510356291976f4f": "Undo",
-+  "7321239f9f7b70e3": "View changes"
++  "7321239f9f7b70e3": "View changes",
++  "a994d4e4accede16": "Удалено",
++  "4f2eea92d1368cf3": "Изменено"
  }
 diff --git a/apps/web/src/i18n/translations/sv.json b/apps/web/src/i18n/translations/sv.json
-index 8e35cff2..c73bce4a 100644
+index 8e35cff2..42f00681 100644
 --- a/apps/web/src/i18n/translations/sv.json
 +++ b/apps/web/src/i18n/translations/sv.json
 @@ -9574,8 +9574,6 @@
@@ -6698,7 +7259,7 @@ index 8e35cff2..c73bce4a 100644
    "ec045fc4902f8611": "Intervall för leverantörshälsa",
    "bae66b38e31db722": "Uppdatera leverantörernas tillgänglighet, versioner och autentiseringsstatus. Uppdateringar av modellkatalogen följer leverantörens uppdateringskontroller.",
    "4105164e21ea3baf": "Strömövervakning av värd",
-@@ -23290,5 +23297,29 @@
+@@ -23290,5 +23297,31 @@
    "f706aecb14cff5d5": ["Indata: ", ["tokens"], ", ", ["cached"], " cachade"],
    "4dfea773d58f15a8": ["Indata: ", ["tokens"]],
    "a9de1f058a7e1f55": ["Utdata: ", ["tokens"]],
@@ -6727,10 +7288,12 @@ index 8e35cff2..c73bce4a 100644
 +  "cf13b0295c43f9bb": "Undo requires the latest turn and a restorable worktree checkpoint.",
 +  "8fd1b7faa12aae61": ["View changes to ", ["path"]],
 +  "f510356291976f4f": "Undo",
-+  "7321239f9f7b70e3": "View changes"
++  "7321239f9f7b70e3": "View changes",
++  "a994d4e4accede16": "Raderad",
++  "4f2eea92d1368cf3": "Redigerad"
  }
 diff --git a/apps/web/src/i18n/translations/zh.json b/apps/web/src/i18n/translations/zh.json
-index b01b381f..c89463e6 100644
+index b01b381f..739f22cf 100644
 --- a/apps/web/src/i18n/translations/zh.json
 +++ b/apps/web/src/i18n/translations/zh.json
 @@ -8822,8 +8822,6 @@
@@ -6776,7 +7339,7 @@ index b01b381f..c89463e6 100644
    "41c31c6ea26aba37": "整理",
    "cdba86ce40c29852": "交接",
    "1957ad8996a70911": [
-@@ -21865,5 +21879,29 @@
+@@ -21865,5 +21879,31 @@
    "f706aecb14cff5d5": ["输入：", ["tokens"], ", ", ["cached"], " 已缓存"],
    "4dfea773d58f15a8": ["输入：", ["tokens"]],
    "a9de1f058a7e1f55": ["输出：", ["tokens"]],
@@ -6805,7 +7368,9 @@ index b01b381f..c89463e6 100644
 +  "cf13b0295c43f9bb": "Undo requires the latest turn and a restorable worktree checkpoint.",
 +  "8fd1b7faa12aae61": ["View changes to ", ["path"]],
 +  "f510356291976f4f": "Undo",
-+  "7321239f9f7b70e3": "View changes"
++  "7321239f9f7b70e3": "View changes",
++  "a994d4e4accede16": "已删除",
++  "4f2eea92d1368cf3": "已编辑"
  }
 diff --git a/apps/web/src/index.css b/apps/web/src/index.css
 index 718164bc..bb986583 100644
