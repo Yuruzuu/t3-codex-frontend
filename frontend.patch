@@ -109,6 +109,85 @@ index 145c5d81..76cf29af 100644
              markdown={markdown}
              // Every block before the last is finished, so its parse can be reused.
              cache={!props.isStreaming || index < blocks.length - 1}
+diff --git a/apps/web/src/components/ChatView.browser.test.tsx b/apps/web/src/components/ChatView.browser.test.tsx
+index c7a76338..c3442efc 100644
+--- a/apps/web/src/components/ChatView.browser.test.tsx
++++ b/apps/web/src/components/ChatView.browser.test.tsx
+@@ -1,6 +1,12 @@
+ import { createMemoryHistory } from "@tanstack/react-router";
+ import { scopeProjectRef, scopeThreadRef } from "@t3tools/client-runtime/environment";
+-import { ORCHESTRATION_V2_WS_METHODS, ThreadId, WS_METHODS } from "@t3tools/contracts";
++import {
++  ORCHESTRATION_V2_WS_METHODS,
++  PlanId,
++  ThreadId,
++  TurnItemId,
++  WS_METHODS,
++} from "@t3tools/contracts";
+ import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
+ import type * as Context from "effect/Context";
+ import * as Schema from "effect/Schema";
+@@ -474,6 +480,60 @@ it("a rejected send leaves the timeline when a new draft was typed meanwhile", a
+   expect(editor.element().textContent).toContain("Next draft");
+ });
+ 
++it("keeps task updates in one expandable composer drawer and clears them on a thread switch", async () => {
++  const thread = threadWithHistory("task-drawer", 1);
++  const other = threadWithHistory("no-tasks", 1);
++  const [user, answer] = thread.items;
++  if (user?.type !== "user_message" || answer?.type !== "assistant_message") {
++    throw new Error("Expected a user and assistant message");
++  }
++  const task = {
++    ...user,
++    type: "todo_list" as const,
++    planId: PlanId.make("plan"),
++    id: TurnItemId.make("todo-1"),
++    ordinal: 1,
++    steps: [{ id: "a", text: "Check inputs", status: "running" as const }],
++  };
++  const updated = {
++    ...task,
++    id: TurnItemId.make("todo-2"),
++    ordinal: 2,
++    steps: [
++      { id: "a", text: "Check inputs", status: "completed" as const },
++      { id: "b", text: "Verify changes", status: "running" as const },
++      { id: "c", text: "Report results", status: "pending" as const },
++    ],
++  };
++  using _environment = installFakeEnvironment([
++    { ...thread, items: [user, task, updated, { ...answer, ordinal: 3 }] },
++    other,
++  ]);
++  __setClientSettingsForTests({
++    ...DEFAULT_CLIENT_SETTINGS,
++    onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
++  });
++  const router = getRouter(
++    createMemoryHistory({ initialEntries: [`/${ENVIRONMENT_ID}/${thread.id}`] }),
++  );
++  await router.load();
++  await using _app = await render(<AppRoot router={router} />, { router: false });
++  const toggle = page.getByRole("button", { name: "Expand tasks, 1 of 3 completed" });
++  await expect.element(toggle).toBeVisible();
++  expect(toggle.element().closest("[data-chat-composer-form]")).not.toBeNull();
++  expect(toggle.element().textContent).toContain("Verify changes");
++  expect(document.querySelector('[data-v2-item-type="todo_list"]')).toBeNull();
++  await toggle.click();
++  const drawer = document.querySelector("[data-composer-tasks]")!;
++  await vi.waitFor(() => expect(drawer.querySelectorAll("li")).toHaveLength(3));
++  expect(drawer.textContent).toContain("Report results");
++  await page.getByRole("button", { name: "Collapse tasks, 1 of 3 completed" }).click();
++  await expect.element(toggle).toBeVisible();
++  await router.navigate({ to: `/${ENVIRONMENT_ID}/${other.id}` });
++  await expect.element(page.getByText(`Answer 0 for ${other.id}.`)).toBeVisible();
++  expect(document.querySelector("[data-composer-tasks]")).toBeNull();
++});
++
+ it("Enter on an empty prompt resumes an interrupted thread", async () => {
+   const history = threadWithHistory("interrupted", 1);
+   const interruptedRun = { ...history.runs[0]!, status: "interrupted" as const };
 diff --git a/apps/web/src/components/ChatView.handoffCompaction.browser.test.tsx b/apps/web/src/components/ChatView.handoffCompaction.browser.test.tsx
 index 9b1d19e5..e9cad9a2 100644
 --- a/apps/web/src/components/ChatView.handoffCompaction.browser.test.tsx
@@ -145,7 +224,7 @@ index ca1336a8..1bed766c 100644
    await vi.waitFor(() =>
      expect(modelSets().at(-1)).toEqual(
 diff --git a/apps/web/src/components/ChatView.tsx b/apps/web/src/components/ChatView.tsx
-index 470f4cd7..46dd9a87 100644
+index 470f4cd7..f0ecefad 100644
 --- a/apps/web/src/components/ChatView.tsx
 +++ b/apps/web/src/components/ChatView.tsx
 @@ -55,6 +55,7 @@ import { useQueuedRunEdit } from "./chat/useQueuedRunEdit";
@@ -156,7 +235,15 @@ index 470f4cd7..46dd9a87 100644
  import { useProjectScriptEditing } from "./chat/useProjectScriptEditing";
  import { RightPanelSurfaceContent } from "./chat/RightPanelSurfaceContent";
  import {
-@@ -313,6 +314,7 @@ import { hostEnvironmentIdAtom } from "../state/primaryEnvironment";
+@@ -197,6 +198,7 @@ import {
+   derivePhase,
+   deriveActiveWorkStartedAt,
+   deriveCanInterruptRunningThread,
++  composerTaskList,
+   findLatestTaskList,
+   isLatestRunSettled,
+   type TimelineEntry,
+@@ -313,6 +315,7 @@ import { hostEnvironmentIdAtom } from "../state/primaryEnvironment";
  import { environmentThreadDetails, threadEnvironment } from "../state/threads";
  import {
    resolveProviderSkillsForCwd,
@@ -164,7 +251,7 @@ index 470f4cd7..46dd9a87 100644
    resolveProvidersForCwd,
  } from "@t3tools/client-runtime/providerSkills";
  import { chatGitStatusAtom, NO_CHAT_GIT_STATUS_ATOM, vcsEnvironment } from "../state/vcs";
-@@ -486,6 +488,7 @@ import type { CodexArtifactTemplate } from "@t3tools/shared/codexArtifactTemplat
+@@ -486,6 +489,7 @@ import type { CodexArtifactTemplate } from "@t3tools/shared/codexArtifactTemplat
  
  const EMPTY_FEEDBACK_SUBMISSIONS: ReadonlyArray<CodexFeedbackSubmission> = [];
  const EMPTY_PROVIDER_SKILLS: ServerProvider["skills"] = [];
@@ -172,7 +259,15 @@ index 470f4cd7..46dd9a87 100644
  const EMPTY_TURN_ITEMS: ThreadStructure["turnItems"] = [];
  const EMPTY_RUNS: ThreadStructure["runs"] = [];
  const EMPTY_AUTO_UPDATE_ENVIRONMENTS: ReadonlyArray<EnvironmentPresentation> = [];
-@@ -2106,6 +2109,13 @@ export default function ChatView(props: ChatViewProps) {
+@@ -1892,6 +1896,7 @@ export default function ChatView(props: ChatViewProps) {
+         ],
+   );
+   const timelineEntriesInput = {
++    tasksInComposer: !isProviderSubagent,
+     optimisticMessages: optimisticUserMessages,
+     anchoredMessages: anchoredTimelineMessages,
+     attachmentUrlById: timelineAttachmentUrlById,
+@@ -2106,6 +2111,13 @@ export default function ChatView(props: ChatViewProps) {
    const hasTimelineTopBanner = Boolean(timelineThreadError) || visibleProviderStatus !== null;
    const activeProjectCwd = activeProject?.workspaceRoot ?? null;
    const activeThreadWorktreePath = activeThread?.worktreePath ?? null;
@@ -186,7 +281,7 @@ index 470f4cd7..46dd9a87 100644
    const activeWorkspaceRoot = activeThreadWorktreePath ?? activeProjectCwd ?? undefined;
    const activeTerminalLaunchContext =
      terminalUiLaunchContext?.threadId === activeThreadId ? terminalUiLaunchContext : null;
-@@ -2344,7 +2354,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -2344,7 +2356,7 @@ export default function ChatView(props: ChatViewProps) {
      chatCanvasStore,
      (state) =>
        resolveChatCanvasModel({
@@ -195,7 +290,7 @@ index 470f4cd7..46dd9a87 100644
          detailsCardMeasurement: state.detailsCardMeasurement,
          threadRef: detailsCardThread,
          preview: canvasPreview,
-@@ -2839,6 +2849,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -2839,6 +2851,7 @@ export default function ChatView(props: ChatViewProps) {
      keepFileSurfaceStable,
      moveRightPanelSurfacesStable,
      onOpenToolDiffStable,
@@ -203,7 +298,7 @@ index 470f4cd7..46dd9a87 100644
      openChangesFromThreadPanelStable,
      openFileSurfaceStable,
      toggleRightPanelMaximizedStable,
-@@ -3230,6 +3241,9 @@ export default function ChatView(props: ChatViewProps) {
+@@ -3230,6 +3243,9 @@ export default function ChatView(props: ChatViewProps) {
    const timelineSkills = activeProviderStatus
      ? resolveProviderSkillsForCwd(activeProviderStatus, gitCwd)
      : EMPTY_PROVIDER_SKILLS;
@@ -213,7 +308,7 @@ index 470f4cd7..46dd9a87 100644
    const threadFindEnabled = isServerThread && serverConfig?.threadFind === true;
    const isThreadFindActive = useThreadFindOpen(activeThreadRef, threadFindEnabled);
    const openThreadFindStable = useStableCallback((threadRef: ScopedThreadRef) => {
-@@ -4184,6 +4198,13 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4184,6 +4200,13 @@ export default function ChatView(props: ChatViewProps) {
                    displayThreadKey={displayedTimelineKey}
                    announceTurnStatus={!isProviderSubagent}
                    onOpenToolDiff={parentPanel?.openToolDiff ?? onOpenToolDiffStable}
@@ -227,7 +322,7 @@ index 470f4cd7..46dd9a87 100644
                    // A fork would promote the side chat.
                    {...(embedded ? {} : { onForkFromRun: onForkFromRunStable })}
                    onOpenThread={onOpenRelatedThreadStable}
-@@ -4205,6 +4226,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4205,6 +4228,7 @@ export default function ChatView(props: ChatViewProps) {
                    timestampFormat={timestampFormat}
                    workspaceRoot={activeWorkspaceRoot}
                    skills={timelineSkills}
@@ -235,6 +330,17 @@ index 470f4cd7..46dd9a87 100644
                    anchorMessageId={timelineAnchorMessageId}
                    onAnchorReady={onTimelineAnchorReadyStable}
                    onAnchorSizeChanged={onTimelineAnchorSizeChangedStable}
+@@ -4377,6 +4401,10 @@ export default function ChatView(props: ChatViewProps) {
+                                 }
+                                 isPreparingWorktree={isPreparingWorktree && !sendQueuesBehindSetup}
+                                 scrollToEndShown={showScrollToBottom && !isThreadFindActive}
++                                taskList={composerTaskList(
++                                  serverProjection,
++                                  activeActivityRun?.runId ?? null,
++                                )}
+                                 bannerItems={
+                                   isDraftHeroState || composerBannerItems.length === 0
+                                     ? EMPTY_COMPOSER_BANNER_ITEMS
 diff --git a/apps/web/src/components/ComposerContextPermissions.tsx b/apps/web/src/components/ComposerContextPermissions.tsx
 index b15da421..1c34a5bc 100644
 --- a/apps/web/src/components/ComposerContextPermissions.tsx
@@ -803,7 +909,7 @@ index 67c45d8b..e58c208a 100644
            } as CSSProperties
          }
 diff --git a/apps/web/src/components/chat/ChatComposer.tsx b/apps/web/src/components/chat/ChatComposer.tsx
-index a5bd88ad..75a7e88d 100644
+index a5bd88ad..c908acad 100644
 --- a/apps/web/src/components/chat/ChatComposer.tsx
 +++ b/apps/web/src/components/chat/ChatComposer.tsx
 @@ -99,6 +99,7 @@ import {
@@ -814,7 +920,32 @@ index a5bd88ad..75a7e88d 100644
    composerRequiresModifier,
    composerSubmissionIntentForKey,
    composerStateAtPromptEnd,
-@@ -535,7 +536,7 @@ export interface ChatComposerProps {
+@@ -151,6 +152,7 @@ import { ReadAloudBar } from "./ReadAloudBar";
+ import { composerMainSurfaceClassName } from "./ComposerSurface";
+ import { CollapsedComposerPromptPreview } from "./CollapsedComposerPromptPreview";
+ import { ComposerBannerStack, type ComposerBannerStackItem } from "./ComposerBannerStack";
++import { ComposerTasks } from "./ComposerTasks";
+ import {
+   attachmentsToReleaseOnUploadCapabilityLoss,
+   classifyComposerAttachmentFile,
+@@ -306,7 +308,7 @@ import {
+   type ComposerPromptHistoryPosition,
+ } from "./composerPromptHistory";
+ import { usePendingUserInputDraft } from "./usePendingThreadRequests";
+-import type { PendingApproval, PendingUserInput } from "../../session-logic";
++import type { PendingApproval, PendingUserInput, TaskListPlan } from "../../session-logic";
+ import {
+   composerRunsDraftLocally,
+   resolveComposerDispatchMode,
+@@ -488,6 +490,7 @@ export interface ChatComposerProps {
+   isPreparingWorktree: boolean;
+   canSteer: boolean;
+   bannerItems: readonly ComposerBannerStackItem[];
++  taskList?: Pick<TaskListPlan, "steps" | "threadId" | "runId"> | null;
+   /** The Scroll to end button is showing just above the composer, where the level pill floats. */
+   scrollToEndShown?: boolean;
+   resumeCompactionTokens: number | null;
+@@ -535,7 +538,7 @@ export interface ChatComposerProps {
    pullRequestRepository: string | null;
    threadPullRequests: ReadonlyArray<ThreadPullRequestLink> | undefined;
    onComposerOverlayHeightChange: (height: number) => void;
@@ -823,7 +954,7 @@ index a5bd88ad..75a7e88d 100644
    permissionsShownInStrip: boolean;
  
    promptRef: React.RefObject<string>;
-@@ -1248,6 +1249,13 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -1248,6 +1251,13 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
    const selectedProviderSlashCommands = selectedProviderStatus
      ? resolveProviderSlashCommandsForCwd(selectedProviderStatus, gitCwd)
      : NO_PROVIDER_SLASH_COMMANDS;
@@ -837,7 +968,20 @@ index a5bd88ad..75a7e88d 100644
    const { refresh: refreshWorkspaceSnapshotOnTyping, scanning: workspaceSkillsScanning } =
      useProviderWorkspaceSnapshotRefresh({
        environmentId,
-@@ -4573,7 +4581,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -4522,6 +4532,12 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+       <ComposerBanner.Dock>
+         <ComposerBanner.Column>
+           <ComposerBannerStack items={shelfItems} />
++          {!hasBlockingComposerTopDrawer && props.taskList && (
++            <ComposerTasks
++              key={`${props.taskList.threadId}:${props.taskList.runId}`}
++              steps={props.taskList.steps}
++            />
++          )}
+           <ReadAloudBar />
+           {showComposerTopDrawer ? (
+             <ComposerBanner.Attachment>
+@@ -4573,7 +4589,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
              data-chat-composer-surface="true"
              data-chat-composer-mobile-collapsed={isComposerCollapsedMobile ? "true" : "false"}
              className={cn(
@@ -846,7 +990,7 @@ index a5bd88ad..75a7e88d 100644
                "in-data-[thread-context-over]:bg-accent/45 in-data-[thread-context-over]:ring-1 in-data-[thread-context-over]:ring-inset in-data-[thread-context-over]:ring-primary/70",
                isDragOverComposer ? "bg-accent/45 ring-1 ring-inset ring-primary/70" : null,
                projectSelectionRequired ? "opacity-75" : null,
-@@ -4673,11 +4681,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -4673,11 +4689,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                  };
                }}
                data-chat-composer-body="true"
@@ -859,7 +1003,7 @@ index a5bd88ad..75a7e88d 100644
              >
                {isStashMenuOpen && !composerMenuOpen && (
                  <ComposerCommandMenuLayer anchor={composerMenuAnchor} canOverflowTop>
-@@ -4796,7 +4800,11 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -4796,7 +4808,11 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                        buildContextClipboardFragment={buildContextClipboardFragmentStable}
                        importContextFragment={importContextFragmentStable}
                        skills={selectedProviderSkills}
@@ -872,7 +1016,7 @@ index a5bd88ad..75a7e88d 100644
                        onChange={onPromptChangeStable}
                        onCommandKeyDown={onComposerCommandKeyStable}
                        onPageScrollKeyDown={onPageScrollKeyDown}
-@@ -4921,7 +4929,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -4921,7 +4937,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                      ref={attachExpandedComposerControls}
                      data-chat-composer-controls="footer"
                      data-chat-composer-footer-controls="true"
@@ -2424,6 +2568,81 @@ index 6a07e240..5d311f56 100644
      outlineClasses,
      "after:z-20 after:hidden group-has-data-[composer-banner-surface=attached]/composer-surface:after:block",
      "group-has-data-[composer-banner-surface=attached]/composer-surface:bg-(--chat-composer-glass-surface)/(--glass-opacity) group-has-data-[composer-banner-surface=attached]/composer-surface:backdrop-blur-(--glass-blur) group-has-data-[composer-banner-surface=attached]/composer-surface:backdrop-saturate-(--glass-saturation)",
+diff --git a/apps/web/src/components/chat/ComposerTasks.tsx b/apps/web/src/components/chat/ComposerTasks.tsx
+new file mode 100644
+index 00000000..e9500b41
+--- /dev/null
++++ b/apps/web/src/components/chat/ComposerTasks.tsx
+@@ -0,0 +1,69 @@
++import { useGT } from "gt-react";
++import { ListTodoIcon } from "lucide-react";
++import { useState } from "react";
++import type { TaskListPlan } from "../../session-logic";
++import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "../ui/collapsible";
++import { ComposerBanner } from "./ComposerBanner";
++import { TaskStep } from "./TaskStep";
++
++export function ComposerTasks({ steps }: Pick<TaskListPlan, "steps">) {
++  const gt = useGT();
++  const [expanded, setExpanded] = useState(false);
++  const done = steps.filter((step) => step.status === "completed").length;
++  const current =
++    steps.find((step) => step.status === "running") ??
++    steps.find((step) => step.status === "pending");
++  const total = steps.length;
++  return (
++    <ComposerBanner.Attachment
++      data-composer-tasks
++      className="transition-opacity duration-150 starting:opacity-0 motion-reduce:transition-none"
++    >
++      <ComposerBanner.Root density="comfortable">
++        <Collapsible open={expanded} onOpenChange={setExpanded}>
++          <CollapsibleTrigger
++            render={<ComposerBanner.Row render={<button type="button" />} />}
++            aria-label={
++              expanded
++                ? gt`Collapse tasks, ${{ done }} of ${{ total }} completed`
++                : gt`Expand tasks, ${{ done }} of ${{ total }} completed`
++            }
++            className="px-1 py-0.5"
++          >
++            <ComposerBanner.Icon className="[&>svg]:size-3.5">
++              <ListTodoIcon />
++            </ComposerBanner.Icon>
++            <ComposerBanner.Content className="gap-1.5">
++              <span className="shrink-0 font-medium">{gt`Tasks`}</span>
++              <ComposerBanner.Count
++                className={done === total ? "text-success-foreground" : undefined}
++              >
++                {done}/{total}
++              </ComposerBanner.Count>
++              {!expanded && (
++                <>
++                  <ComposerBanner.Separator />
++                  <span dir="auto" className="truncate text-muted-foreground">
++                    {current?.text ?? gt`All done`}
++                  </span>
++                </>
++              )}
++            </ComposerBanner.Content>
++            <ComposerBanner.Actions>
++              <ComposerBanner.ToggleIcon expanded={expanded} />
++            </ComposerBanner.Actions>
++          </CollapsibleTrigger>
++          <CollapsiblePanel>
++            <ComposerBanner.Scroll className="max-h-[min(15rem,30dvh)]">
++              <ul className="py-1 ps-0.5">
++                {steps.map((step) => (
++                  <TaskStep key={step.id} step={step} />
++                ))}
++              </ul>
++            </ComposerBanner.Scroll>
++          </CollapsiblePanel>
++        </Collapsible>
++      </ComposerBanner.Root>
++    </ComposerBanner.Attachment>
++  );
++}
 diff --git a/apps/web/src/components/chat/MarkdownExternalLink.tsx b/apps/web/src/components/chat/MarkdownExternalLink.tsx
 index 8370d99b..5ffc7d46 100644
 --- a/apps/web/src/components/chat/MarkdownExternalLink.tsx
@@ -4134,6 +4353,68 @@ index e2019911..c26e380b 100644
          ) : (
            picker
          )}
+diff --git a/apps/web/src/components/chat/TaskStep.tsx b/apps/web/src/components/chat/TaskStep.tsx
+new file mode 100644
+index 00000000..e0ef9fad
+--- /dev/null
++++ b/apps/web/src/components/chat/TaskStep.tsx
+@@ -0,0 +1,56 @@
++import type { OrchestrationV2PlanStep } from "@t3tools/contracts";
++import { CheckIcon, CircleDotIcon, CircleIcon } from "lucide-react";
++import { msg, useMessages, type Msg } from "gt-react";
++import { cn } from "../../lib/utils";
++import { formatDuration } from "@t3tools/shared/orchestrationTimingCopy";
++
++const STATUS_LABEL = {
++  pending: msg({ context: "task step that has not started" })`Pending`,
++  running: msg("Running"),
++  completed: msg("Completed"),
++} satisfies Record<OrchestrationV2PlanStep["status"], string | Msg>;
++
++export function TaskStep({ step }: { step: OrchestrationV2PlanStep }) {
++  const m = useMessages();
++  return (
++    <li className="flex min-w-0 items-start gap-2 px-2.5 py-1">
++      <span
++        aria-hidden
++        className={cn(
++          "flex h-4 shrink-0 items-center [&>svg]:size-3.5",
++          step.status === "completed"
++            ? "text-success"
++            : step.status === "running"
++              ? "text-primary"
++              : "text-muted-foreground/40",
++        )}
++      >
++        {step.status === "completed" ? (
++          <CheckIcon />
++        ) : step.status === "running" ? (
++          <CircleDotIcon />
++        ) : (
++          <CircleIcon />
++        )}
++      </span>
++      <span
++        className={cn(
++          "min-w-0 flex-1 wrap-anywhere",
++          step.status === "completed"
++            ? "text-muted-foreground/60"
++            : step.status === "running"
++              ? "text-foreground/90"
++              : "text-muted-foreground",
++        )}
++      >
++        <span className="sr-only">{m(STATUS_LABEL[step.status])}: </span>
++        {step.text}
++      </span>
++      {step.durationMs !== undefined ? (
++        <span className="shrink-0 text-3xs/4 text-muted-foreground/50 tabular-nums">
++          {formatDuration(step.durationMs, m)}
++        </span>
++      ) : null}
++    </li>
++  );
++}
 diff --git a/apps/web/src/components/chat/ThreadDetailsCard.tsx b/apps/web/src/components/chat/ThreadDetailsCard.tsx
 index 7d0beb78..fbdfbb57 100644
 --- a/apps/web/src/components/chat/ThreadDetailsCard.tsx
@@ -4155,6 +4436,89 @@ index 7d0beb78..fbdfbb57 100644
            data-thread-details-panel="inline"
          >
            {card}
+diff --git a/apps/web/src/components/chat/ThreadDetailsTasks.tsx b/apps/web/src/components/chat/ThreadDetailsTasks.tsx
+index f615deae..b92d130f 100644
+--- a/apps/web/src/components/chat/ThreadDetailsTasks.tsx
++++ b/apps/web/src/components/chat/ThreadDetailsTasks.tsx
+@@ -1,20 +1,13 @@
+-import type { OrchestrationV2PlanStep } from "@t3tools/contracts";
+-import { CheckIcon, ChevronDownIcon, CircleDotIcon, CircleIcon } from "lucide-react";
+-import { msg, useGT, useMessages, type Msg } from "gt-react";
++import { TaskStep } from "./TaskStep";
++import { ChevronDownIcon } from "lucide-react";
++import { useGT } from "gt-react";
+ import { useState } from "react";
+ 
+ import { cn } from "../../lib/utils";
+-import { formatDuration } from "@t3tools/shared/orchestrationTimingCopy";
+ import { type TaskListPlan } from "../../session-logic";
+ import { Button } from "../ui/button";
+ import { ThreadDetailsSection } from "./ThreadDetailsSection";
+ 
+-const STATUS_LABEL = {
+-  pending: msg({ context: "task step that has not started" })`Pending`,
+-  running: msg("Running"),
+-  completed: msg("Completed"),
+-} satisfies Record<OrchestrationV2PlanStep["status"], string | Msg>;
+-
+ /** The agent's latest task list; collapsed, or in a short card, it keeps only the current step. */
+ export function ThreadDetailsTasks({
+   plan,
+@@ -24,7 +17,6 @@ export function ThreadDetailsTasks({
+   readonly compact: boolean;
+ }) {
+   const gt = useGT();
+-  const m = useMessages();
+   const [expanded, setExpanded] = useState(false);
+   const done = plan.steps.filter((step) => step.status === "completed").length;
+   const current =
+@@ -89,45 +81,7 @@ export function ThreadDetailsTasks({
+           <li className="px-2.5 py-1 text-muted-foreground/60">{gt`All done`}</li>
+         ) : null}
+         {(expanded ? plan.steps : current ? [current] : []).map((step) => (
+-          <li key={step.id} className="flex min-w-0 items-start gap-2 px-2.5 py-1">
+-            <span
+-              aria-hidden
+-              className={cn(
+-                "flex h-4 shrink-0 items-center [&>svg]:size-3.5",
+-                step.status === "completed"
+-                  ? "text-success"
+-                  : step.status === "running"
+-                    ? "text-primary"
+-                    : "text-muted-foreground/40",
+-              )}
+-            >
+-              {step.status === "completed" ? (
+-                <CheckIcon />
+-              ) : step.status === "running" ? (
+-                <CircleDotIcon />
+-              ) : (
+-                <CircleIcon />
+-              )}
+-            </span>
+-            <span
+-              className={cn(
+-                "min-w-0 flex-1 wrap-anywhere",
+-                step.status === "completed"
+-                  ? "text-muted-foreground/60"
+-                  : step.status === "running"
+-                    ? "text-foreground/90"
+-                    : "text-muted-foreground",
+-              )}
+-            >
+-              <span className="sr-only">{m(STATUS_LABEL[step.status])}: </span>
+-              {step.text}
+-            </span>
+-            {step.durationMs !== undefined ? (
+-              <span className="shrink-0 text-3xs/4 text-muted-foreground/50 tabular-nums">
+-                {formatDuration(step.durationMs, m)}
+-              </span>
+-            ) : null}
+-          </li>
++          <TaskStep key={step.id} step={step} />
+         ))}
+       </ul>
+     </ThreadDetailsSection>
 diff --git a/apps/web/src/components/chat/TimelineAssistantRows.tsx b/apps/web/src/components/chat/TimelineAssistantRows.tsx
 index 210c56e4..f4ad1199 100644
 --- a/apps/web/src/components/chat/TimelineAssistantRows.tsx
@@ -6613,6 +6977,18 @@ index 945972c0..3fda2295 100644
            },
          });
        },
+diff --git a/apps/web/src/hooks/useIncrementalTimelineEntries.ts b/apps/web/src/hooks/useIncrementalTimelineEntries.ts
+index eff2395f..ebc191d2 100644
+--- a/apps/web/src/hooks/useIncrementalTimelineEntries.ts
++++ b/apps/web/src/hooks/useIncrementalTimelineEntries.ts
+@@ -24,6 +24,7 @@ function sameOptionalMap<K, V>(
+ function sameInput(left: TimelineEntriesInput, right: TimelineEntriesInput): boolean {
+   return (
+     left.visibleTurnItems === right.visibleTurnItems &&
++    left.tasksInComposer === right.tasksInComposer &&
+     sameOptionalArray(left.optimisticMessages, right.optimisticMessages) &&
+     sameOptionalArray(left.anchoredMessages, right.anchoredMessages) &&
+     sameOptionalMap(left.attachmentUrlById, right.attachmentUrlById) &&
 diff --git a/apps/web/src/i18n/translations/de.json b/apps/web/src/i18n/translations/de.json
 index 2528de06..a91fa81d 100644
 --- a/apps/web/src/i18n/translations/de.json
@@ -7369,3 +7745,63 @@ index 718164bc..bb986583 100644
  /* Markdown delimiters shown, as editable text, around styled text with the caret in it. */
  .composer-rich-marker {
    color: var(--muted-foreground);
+diff --git a/apps/web/src/session-logic.ts b/apps/web/src/session-logic.ts
+index fc744833..42398d7d 100644
+--- a/apps/web/src/session-logic.ts
++++ b/apps/web/src/session-logic.ts
+@@ -241,6 +241,29 @@ export function derivePendingUserInputs(
+ 
+ export type TaskListPlan = Extract<OrchestrationV2PlanArtifact, { readonly kind: "todo_list" }>;
+ 
++// Keep the last checklist available after completion, but never carry it into another turn.
++export function composerTaskList(projection: ThreadStructure | null, runId: RunId | null) {
++  if (!projection) return null;
++  const plan = projection.plans.findLast(
++    (candidate) =>
++      candidate.kind === "todo_list" &&
++      candidate.runId === runId &&
++      candidate.status !== "superseded",
++  );
++  if (plan?.kind === "todo_list") return plan.steps.length ? plan : null;
++  // The task update may arrive before its plan. Only use this thread's own items.
++  const item = projection.turnItems.findLast(
++    (candidate) => candidate.runId === runId && candidate.type === "todo_list",
++  );
++  if (
++    item?.type !== "todo_list" ||
++    !item.steps.length ||
++    projection.plans.some((candidate) => candidate.id === item.planId)
++  )
++    return null;
++  return item;
++}
++
+ // Snapshots do not load plans in run order, so the run ordinal decides which list is newest.
+ export function findLatestTaskList(projection: ThreadStructure | null): TaskListPlan | null {
+   if (projection === null) return null;
+@@ -573,6 +596,7 @@ function projectedWorkEntry(
+ 
+ /** Preserve visibleTurnItems' committed order; interleave client messages by timestamp. */
+ export interface TimelineEntriesInput {
++  readonly tasksInComposer?: boolean;
+   readonly visibleTurnItems: ReadonlyArray<OrchestrationV2ProjectedTurnItem>;
+   readonly optimisticMessages: ReadonlyArray<ChatMessage>;
+   readonly anchoredMessages?: ReadonlyArray<ChatMessage>;
+@@ -627,7 +651,8 @@ export function deriveTimelineEntriesFromVisibleTurnItems(
+   for (const row of input.visibleTurnItems) {
+     const { item } = row;
+     if (turnItemIsWorkspacePreparation(item) && !item.deferredWork) continue;
+-    if (item.type === "checkpoint") continue;
++    if (item.type === "checkpoint" || (input.tasksInComposer && item.type === "todo_list"))
++      continue;
+     if (turnItemIsWithdrawnReply(item)) continue;
+     if (
+       item.type === "user_message" &&
+@@ -1007,6 +1032,7 @@ function reuseTimelineEntries(
+   const before = previous.input;
+   if (
+     input.visibleTurnItems.length < before.visibleTurnItems.length ||
++    input.tasksInComposer !== before.tasksInComposer ||
+     !shallow(input.optimisticMessages, before.optimisticMessages) ||
+     !shallow(input.anchoredMessages, before.anchoredMessages) ||
+     !shallow(input.attachmentUrlById, before.attachmentUrlById) ||

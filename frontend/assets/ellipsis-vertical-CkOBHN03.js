@@ -1,2 +1,0 @@
-import{sm as e}from"./diffRendering-BygY2lBR.js";var t=e(`ellipsis-vertical`,[[`circle`,{cx:`12`,cy:`12`,r:`1`,key:`41hilf`}],[`circle`,{cx:`12`,cy:`5`,r:`1`,key:`gxeob9`}],[`circle`,{cx:`12`,cy:`19`,r:`1`,key:`lyex9k`}]]);export{t};
-//# sourceMappingURL=ellipsis-vertical-CkOBHN03.js.map
