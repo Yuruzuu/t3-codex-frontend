@@ -1,5 +1,151 @@
+diff --git a/apps/web/src/components/ChatMarkdown.browser.test.tsx b/apps/web/src/components/ChatMarkdown.browser.test.tsx
+index 0967d1b9..5f23c73f 100644
+--- a/apps/web/src/components/ChatMarkdown.browser.test.tsx
++++ b/apps/web/src/components/ChatMarkdown.browser.test.tsx
+@@ -482,6 +482,21 @@ function buttonsLabelled(container: HTMLElement, label: string) {
+   );
+ }
+ 
++it("colors a leading command only where it opens the text", async () => {
++  setup();
++  await using screen = await renderText("/compact now\n\n/compact later", {
++    leadingCommand: "/compact",
++    extensions: { userMessage: true, leadingWhitespace: true },
++    lineBreaks: true,
++    parseRawHtml: false,
++  });
++  await vi.waitFor(() => {
++    const colored = screen.container.querySelectorAll(".text-info-foreground");
++    expect([...colored].map((node) => node.textContent)).toEqual(["/compact"]);
++    expect(screen.container.querySelector("p")?.textContent).toBe("/compact now");
++  });
++});
++
+ const USER_MESSAGE = { userMessage: true };
+ 
+ it("loads a host image through the page's own route when there is no environment", async () => {
+diff --git a/apps/web/src/components/ChatMarkdown.tsx b/apps/web/src/components/ChatMarkdown.tsx
+index 145c5d81..76cf29af 100644
+--- a/apps/web/src/components/ChatMarkdown.tsx
++++ b/apps/web/src/components/ChatMarkdown.tsx
+@@ -224,7 +224,7 @@ import {
+   renderHastWithIslands,
+   withProperties,
+ } from "./chat/markdownIslands";
+-import type { Element as HastElement } from "hast";
++import type { Element as HastElement, Root as HastRoot } from "hast";
+ import { matchInlineSkills } from "@t3tools/shared/inlineSkills";
+ import { collectComposerModelMentions } from "@t3tools/client-runtime/composer-model-mentions";
+ import { splitMarkdownBlocks } from "./chat/markdownStreamBlocks";
+@@ -275,6 +275,7 @@ interface ChatMarkdownProps {
+   /** Identifies a streaming reply across remounts, so text already shown does not fade in again. */
+   streamingId?: string | undefined;
+   skills?: ReadonlyArray<ServerProviderSkill>;
++  leadingCommand?: string | null;
+   className?: string;
+   lineBreaks?: boolean;
+   parseRawHtml?: boolean;
+@@ -2318,12 +2319,35 @@ function markdownIslandOptions(state: ChatMarkdownComponentState): MarkdownIslan
+   return options;
+ }
+ 
++// The parsed tree is shared by messages with the same source, even across providers.
++// Decorate only the opening paragraph and keep the cached text intact.
++function withLeadingCommand(tree: HastRoot, command: string): HastRoot {
++  const paragraph = tree.children[0];
++  if (paragraph?.type !== "element" || paragraph.tagName !== "p") return tree;
++  const first = paragraph.children[0];
++  if (first?.type !== "text" || !first.value.startsWith(command)) return tree;
++  const marked: HastElement = {
++    type: "element",
++    tagName: "span",
++    properties: { className: ["text-info-foreground"] },
++    children: [{ type: "text", value: command }],
++  };
++  const children = [
++    marked,
++    { ...first, value: first.value.slice(command.length) },
++    ...paragraph.children.slice(1),
++  ];
++  return { ...tree, children: [{ ...paragraph, children }, ...tree.children.slice(1)] };
++}
++
+ const MarkdownSource = memo(function MarkdownSource({
+   text,
+   markdown,
+   cache,
++  leadingCommand,
+ }: {
+   text: string;
++  leadingCommand: string | null;
+   markdown: WordsHastOptions;
+   /** The text will not change again; streamed text would only fill the cache with prefixes. */
+   cache: boolean;
+@@ -2338,7 +2362,10 @@ const MarkdownSource = memo(function MarkdownSource({
+   return (
+     <ChatMarkdownTextContext value={text}>
+       {islandState
+-        ? renderHastWithIslands(entry.tree, markdownIslandOptions(islandState))
++        ? renderHastWithIslands(
++            leadingCommand ? withLeadingCommand(entry.tree, leadingCommand) : entry.tree,
++            markdownIslandOptions(islandState),
++          )
+         : render.element(entry)}
+     </ChatMarkdownTextContext>
+   );
+@@ -2346,6 +2373,7 @@ const MarkdownSource = memo(function MarkdownSource({
+ 
+ function ChatMarkdown({
+   text,
++  leadingCommand = null,
+   className,
+   inline = false,
+   lineBreaks = false,
+@@ -2403,6 +2431,7 @@ function ChatMarkdown({
+             // oxlint-disable-next-line react/no-array-index-key -- streamed blocks only change at the end
+             key={index}
+             text={source}
++            leadingCommand={index === 0 ? leadingCommand : null}
+             markdown={markdown}
+             // Every block before the last is finished, so its parse can be reused.
+             cache={!props.isStreaming || index < blocks.length - 1}
+diff --git a/apps/web/src/components/ChatView.handoffCompaction.browser.test.tsx b/apps/web/src/components/ChatView.handoffCompaction.browser.test.tsx
+index 9b1d19e5..e9cad9a2 100644
+--- a/apps/web/src/components/ChatView.handoffCompaction.browser.test.tsx
++++ b/apps/web/src/components/ChatView.handoffCompaction.browser.test.tsx
+@@ -100,8 +100,9 @@ it("sends a Codex follow-up on a cold Claude thread without compacting first", a
+   await expect.element(compactAndSend).toBeVisible();
+ 
+   await page.getByRole("button", { name: "Claude Opus 4.6", exact: true }).click();
++  await page.getByRole("button", { name: /^Select model:/ }).click();
+   // The picker lists only the active provider's models until you search.
+-  await userEvent.type(page.getByPlaceholder("Search models..."), "GPT-5.4");
++  await userEvent.type(page.getByPlaceholder("Select model"), "GPT-5.4");
+   await page.getByRole("option", { name: "GPT-5.4", exact: false }).click();
+   await expect.element(page.getByRole("button", { name: "GPT-5.4", exact: true })).toBeVisible();
+   await expect.element(compactAndSend).not.toBeInTheDocument();
+diff --git a/apps/web/src/components/ChatView.modelPick.browser.test.tsx b/apps/web/src/components/ChatView.modelPick.browser.test.tsx
+index ca1336a8..1bed766c 100644
+--- a/apps/web/src/components/ChatView.modelPick.browser.test.tsx
++++ b/apps/web/src/components/ChatView.modelPick.browser.test.tsx
+@@ -66,6 +66,7 @@ it("a model picked for an existing thread reaches the server before any message
+     dispatchedCommands().filter((command) => command.type === "thread.model-selection.set");
+ 
+   await page.getByRole("button", { name: "GPT-5.4", exact: true }).click();
++  await page.getByRole("button", { name: /^Select model:/ }).click();
+   await page.getByRole("option", { name: /GPT-5\.5/ }).click();
+   await vi.waitFor(() =>
+     expect(modelSets()).toEqual([
+@@ -81,6 +82,7 @@ it("a model picked for an existing thread reaches the server before any message
+   await router.navigate({ href: `/${ENVIRONMENT_ID}/${aliasThread.id}` });
+   await expect.element(page.getByText("Answer 0 for thread-model-alias.")).toBeVisible();
+   await page.getByRole("button", { name: "GPT-5.4", exact: true }).click();
++  await page.getByRole("button", { name: /^Select model:/ }).click();
+   await page.getByRole("option", { name: /GPT-5\.4/ }).click();
+   await vi.waitFor(() =>
+     expect(modelSets().at(-1)).toEqual(
 diff --git a/apps/web/src/components/ChatView.tsx b/apps/web/src/components/ChatView.tsx
-index 470f4cd7..16cd6473 100644
+index 470f4cd7..46dd9a87 100644
 --- a/apps/web/src/components/ChatView.tsx
 +++ b/apps/web/src/components/ChatView.tsx
 @@ -55,6 +55,7 @@ import { useQueuedRunEdit } from "./chat/useQueuedRunEdit";
@@ -10,7 +156,23 @@ index 470f4cd7..16cd6473 100644
  import { useProjectScriptEditing } from "./chat/useProjectScriptEditing";
  import { RightPanelSurfaceContent } from "./chat/RightPanelSurfaceContent";
  import {
-@@ -2106,6 +2107,13 @@ export default function ChatView(props: ChatViewProps) {
+@@ -313,6 +314,7 @@ import { hostEnvironmentIdAtom } from "../state/primaryEnvironment";
+ import { environmentThreadDetails, threadEnvironment } from "../state/threads";
+ import {
+   resolveProviderSkillsForCwd,
++  resolveProviderSlashCommandsForCwd,
+   resolveProvidersForCwd,
+ } from "@t3tools/client-runtime/providerSkills";
+ import { chatGitStatusAtom, NO_CHAT_GIT_STATUS_ATOM, vcsEnvironment } from "../state/vcs";
+@@ -486,6 +488,7 @@ import type { CodexArtifactTemplate } from "@t3tools/shared/codexArtifactTemplat
+ 
+ const EMPTY_FEEDBACK_SUBMISSIONS: ReadonlyArray<CodexFeedbackSubmission> = [];
+ const EMPTY_PROVIDER_SKILLS: ServerProvider["skills"] = [];
++const EMPTY_PROVIDER_SLASH_COMMANDS: ServerProvider["slashCommands"] = [];
+ const EMPTY_TURN_ITEMS: ThreadStructure["turnItems"] = [];
+ const EMPTY_RUNS: ThreadStructure["runs"] = [];
+ const EMPTY_AUTO_UPDATE_ENVIRONMENTS: ReadonlyArray<EnvironmentPresentation> = [];
+@@ -2106,6 +2109,13 @@ export default function ChatView(props: ChatViewProps) {
    const hasTimelineTopBanner = Boolean(timelineThreadError) || visibleProviderStatus !== null;
    const activeProjectCwd = activeProject?.workspaceRoot ?? null;
    const activeThreadWorktreePath = activeThread?.worktreePath ?? null;
@@ -24,7 +186,7 @@ index 470f4cd7..16cd6473 100644
    const activeWorkspaceRoot = activeThreadWorktreePath ?? activeProjectCwd ?? undefined;
    const activeTerminalLaunchContext =
      terminalUiLaunchContext?.threadId === activeThreadId ? terminalUiLaunchContext : null;
-@@ -2344,7 +2352,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -2344,7 +2354,7 @@ export default function ChatView(props: ChatViewProps) {
      chatCanvasStore,
      (state) =>
        resolveChatCanvasModel({
@@ -33,7 +195,7 @@ index 470f4cd7..16cd6473 100644
          detailsCardMeasurement: state.detailsCardMeasurement,
          threadRef: detailsCardThread,
          preview: canvasPreview,
-@@ -2839,6 +2847,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -2839,6 +2849,7 @@ export default function ChatView(props: ChatViewProps) {
      keepFileSurfaceStable,
      moveRightPanelSurfacesStable,
      onOpenToolDiffStable,
@@ -41,7 +203,17 @@ index 470f4cd7..16cd6473 100644
      openChangesFromThreadPanelStable,
      openFileSurfaceStable,
      toggleRightPanelMaximizedStable,
-@@ -4184,6 +4193,13 @@ export default function ChatView(props: ChatViewProps) {
+@@ -3230,6 +3241,9 @@ export default function ChatView(props: ChatViewProps) {
+   const timelineSkills = activeProviderStatus
+     ? resolveProviderSkillsForCwd(activeProviderStatus, gitCwd)
+     : EMPTY_PROVIDER_SKILLS;
++  const timelineSlashCommands = activeProviderStatus
++    ? resolveProviderSlashCommandsForCwd(activeProviderStatus, gitCwd)
++    : EMPTY_PROVIDER_SLASH_COMMANDS;
+   const threadFindEnabled = isServerThread && serverConfig?.threadFind === true;
+   const isThreadFindActive = useThreadFindOpen(activeThreadRef, threadFindEnabled);
+   const openThreadFindStable = useStableCallback((threadRef: ScopedThreadRef) => {
+@@ -4184,6 +4198,13 @@ export default function ChatView(props: ChatViewProps) {
                    displayThreadKey={displayedTimelineKey}
                    announceTurnStatus={!isProviderSubagent}
                    onOpenToolDiff={parentPanel?.openToolDiff ?? onOpenToolDiffStable}
@@ -55,6 +227,14 @@ index 470f4cd7..16cd6473 100644
                    // A fork would promote the side chat.
                    {...(embedded ? {} : { onForkFromRun: onForkFromRunStable })}
                    onOpenThread={onOpenRelatedThreadStable}
+@@ -4205,6 +4226,7 @@ export default function ChatView(props: ChatViewProps) {
+                   timestampFormat={timestampFormat}
+                   workspaceRoot={activeWorkspaceRoot}
+                   skills={timelineSkills}
++                  slashCommands={timelineSlashCommands}
+                   anchorMessageId={timelineAnchorMessageId}
+                   onAnchorReady={onTimelineAnchorReadyStable}
+                   onAnchorSizeChanged={onTimelineAnchorSizeChangedStable}
 diff --git a/apps/web/src/components/ComposerContextPermissions.tsx b/apps/web/src/components/ComposerContextPermissions.tsx
 index b15da421..1c34a5bc 100644
 --- a/apps/web/src/components/ComposerContextPermissions.tsx
@@ -68,6 +248,219 @@ index b15da421..1c34a5bc 100644
                  aria-label={gt`Permissions: ${{ label }}`}
                  data-composer-context-control
                />
+diff --git a/apps/web/src/components/ComposerPromptEditorTiptap.input.browser.test.tsx b/apps/web/src/components/ComposerPromptEditorTiptap.input.browser.test.tsx
+index 988a9075..2089aa3d 100644
+--- a/apps/web/src/components/ComposerPromptEditorTiptap.input.browser.test.tsx
++++ b/apps/web/src/components/ComposerPromptEditorTiptap.input.browser.test.tsx
+@@ -58,6 +58,7 @@ function Composer({
+   value,
+   richTextEnabled,
+   skills,
++  slashCommands,
+   onChange,
+   onCommandKeyDown = () => false,
+   importContextFragment,
+@@ -70,6 +71,7 @@ function Composer({
+   value: string;
+   richTextEnabled: boolean;
+   skills: ReadonlyArray<ServerProviderSkill>;
++  slashCommands?: ComposerPromptEditorProps["slashCommands"];
+   onChange?: ComposerPromptEditorProps["onChange"] | undefined;
+   onCommandKeyDown?: ComposerPromptEditorProps["onCommandKeyDown"] | undefined;
+   importContextFragment?: ComposerPromptEditorProps["importContextFragment"];
+@@ -88,6 +90,7 @@ function Composer({
+       richTextEnabled={richTextEnabled}
+       contextRecords={new Map()}
+       skills={skills}
++      slashCommands={slashCommands}
+       disabled={disabled}
+       placeholder={placeholder}
+       placeholderSuffix={placeholderSuffix}
+@@ -109,12 +112,14 @@ function composer(
+   skills: ReadonlyArray<ServerProviderSkill> = [],
+   onChange?: ComposerPromptEditorProps["onChange"],
+   onCommandKeyDown?: ComposerPromptEditorProps["onCommandKeyDown"],
++  slashCommands?: ComposerPromptEditorProps["slashCommands"],
+ ) {
+   return (
+     <Composer
+       value={value}
+       richTextEnabled={richTextEnabled}
+       skills={skills}
++      slashCommands={slashCommands}
+       onChange={onChange}
+       onCommandKeyDown={onCommandKeyDown}
+     />
+@@ -143,6 +148,93 @@ async function mountEditor(...props: Parameters<typeof composer>) {
+   });
+ }
+ 
++it.each([true, false])("styles bare URLs as links (rich text: %s)", async (richTextEnabled) => {
++  await using screen = await mountEditor(
++    "see https://github.com/pingdotgg/t3code/pull/1. and `https://example.com`",
++    richTextEnabled,
++  );
++  const links = Array.from(
++    screen.container.querySelectorAll(".composer-link"),
++    (link) => link.textContent,
++  );
++  expect(links).toEqual(richTextEnabled ? ["https://github.com/pingdotgg/t3code/pull/1"] : []);
++  // github.com gets the brand icon rather than a fetched favicon.
++  expect(screen.container.querySelectorAll(".ProseMirror-widget svg")).toHaveLength(
++    richTextEnabled ? 1 : 0,
++  );
++});
++
++it("keeps link icons stable without changing the draft or its undo history", async () => {
++  const value = "/review https://github.com/example/repo";
++  await using screen = await mountEditor(value, true, [], undefined, undefined, [
++    { name: "review" },
++  ]);
++  const icon = () => screen.container.querySelector(".composer-link-icon");
++  const first = icon();
++  expect(first).not.toBeNull();
++  expect(serializeEditorDoc(screen.editor.state.doc).value).toBe(value);
++  await act(async () => {
++    screen.editor.commands.insertContentAt(9, "this ");
++  });
++  expect(icon()).toBe(first);
++  expect(screen.container.querySelector(".text-info-foreground")?.textContent).toBe("/review");
++  await act(async () => {
++    screen.editor.commands.undo();
++  });
++  expect(serializeEditorDoc(screen.editor.state.doc).value).toBe(value);
++});
++
++describe("a slash command opening the prompt", () => {
++  const commands = [{ name: "btw" }];
++  const expectColored = (editor: Editor, colored: string | null, message?: string) =>
++    vi.waitFor(() => {
++      const text = editor.view.dom.querySelector(".text-info-foreground")?.textContent ?? null;
++      expect(text, message).toBe(colored);
++    });
++
++  it("is colored only while it would run as a command", async () => {
++    const cases: ReadonlyArray<[prompt: string, richText: boolean, colored: string | null]> = [
++      ["/btw why?", true, "/btw"],
++      ["/btw why?", false, "/btw"],
++      ["/btw", true, "/btw"],
++      ["/btwx", true, null],
++      ["/btw/notes.md", true, null],
++      ["ask /btw later", true, null],
++      ["`/btw`", true, null],
++      ["**/btw**", true, null],
++      ["/btw**x**", true, null],
++      ["/bt**w** why?", true, null],
++      ["/btw **why?**", true, "/btw"],
++      ["```\n/btw\n```", true, null],
++    ];
++    for (const [prompt, richText, colored] of cases) {
++      await using screen = await mountEditor(prompt, richText, [], undefined, undefined, commands);
++      await expectColored(screen.editor, colored, prompt);
++      await vi.waitFor(() => {
++        expect(screen.editor.view.dom.textContent, prompt).toContain("btw");
++      });
++    }
++  });
++
++  it("follows edits and the command list without changing the prompt", async () => {
++    const onChange = vi.fn();
++    await using screen = await mountEditor("/btw", true, [], onChange, undefined, commands);
++    await act(async () => {
++      screen.editor.commands.insertContentAt(5, "x");
++    });
++    await expectColored(screen.editor, null);
++    await act(async () => {
++      screen.editor.commands.deleteRange({ from: 5, to: 6 });
++    });
++    await expectColored(screen.editor, "/btw");
++
++    onChange.mockClear();
++    const editor = await screen.update("/btw", true, [], onChange, undefined, []);
++    await expectColored(editor, null);
++    expect(onChange).not.toHaveBeenCalled();
++  });
++});
++
+ async function replaceDomText(editor: Editor, text: string, isComposing = false) {
+   await act(async () => {
+     const node = editor.view.dom.querySelector("p")?.firstChild;
+diff --git a/apps/web/src/components/ComposerPromptEditorTiptap.tsx b/apps/web/src/components/ComposerPromptEditorTiptap.tsx
+index 8e661675..d35140a8 100644
+--- a/apps/web/src/components/ComposerPromptEditorTiptap.tsx
++++ b/apps/web/src/components/ComposerPromptEditorTiptap.tsx
+@@ -69,6 +69,7 @@ import {
+   clampCollapsedComposerCursor,
+   collapseExpandedComposerCursor,
+   expandCollapsedComposerCursor,
++  type NamedSlashCommand,
+   pastedPathQueryLength,
+ } from "~/composer-logic";
+ import { useStableCallback } from "~/hooks/useStableCallback";
+@@ -165,6 +166,11 @@ import {
+   type AssistantCitationOccurrence,
+ } from "./chat/assistantCitationCommentDismissal";
+ import { composerCodeBlockHighlight } from "./composerCodeBlockHighlight";
++import { ComposerLinkExtension } from "./composerLinkDecorations";
++import {
++  ComposerSlashCommandExtension,
++  setComposerSlashCommands,
++} from "./composerSlashCommandDecoration";
+ import {
+   importPastedComposerText,
+   type PastedComposerClipboard,
+@@ -212,6 +218,7 @@ export interface ComposerPromptEditorProps {
+     | ((fragment: ComposerContextClipboardFragment) => ReadonlyMap<string, string>)
+     | undefined;
+   skills: ReadonlyArray<ServerProviderSkill>;
++  slashCommands?: ReadonlyArray<NamedSlashCommand> | undefined;
+   disabled: boolean;
+   workspaceUnavailable?: boolean;
+   placeholder: string;
+@@ -1153,6 +1160,7 @@ function createComposerExtensions(richText: boolean) {
+     ComposerCitationExtension,
+     ComposerContextReferenceExtension,
+     ComposerChipSelectionExtension,
++    ComposerSlashCommandExtension,
+     ...(richText
+       ? [
+           ComposerMarkdownSourceExtension,
+@@ -1160,6 +1168,7 @@ function createComposerExtensions(richText: boolean) {
+           ComposerBoldExtension,
+           ComposerStrikeExtension,
+           ComposerCodeExtension,
++          ComposerLinkExtension,
+           ComposerCodeBlockExtension.extend({
+             addNodeView() {
+               return ReactNodeViewRenderer(ComposerCodeBlockNodeView, {
+@@ -1234,6 +1243,7 @@ function createComposerExtensions(richText: boolean) {
+   ];
+ }
+ 
++const NO_SLASH_COMMANDS: ReadonlyArray<NamedSlashCommand> = [];
+ const RICH_TEXT_EXTENSIONS = createComposerExtensions(true);
+ const PLAIN_TEXT_EXTENSIONS = createComposerExtensions(false);
+ 
+@@ -1252,6 +1262,7 @@ function ComposerPromptEditorTiptapInner(
+     buildContextClipboardFragment,
+     importContextFragment,
+     skills,
++    slashCommands = NO_SLASH_COMMANDS,
+     disabled,
+     workspaceUnavailable = false,
+     placeholder,
+@@ -2277,6 +2288,11 @@ function ComposerPromptEditorTiptapInner(
+     if (replacements.length > 0) replaceSkillChips(editor, replacements);
+   }, [editor, literalText, modelKeys, skills]);
+ 
++  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- synchronize the decoration plugin with the selected provider before paint
++  useLayoutEffect(() => {
++    if (editor) setComposerSlashCommands(editor, literalText ? NO_SLASH_COMMANDS : slashCommands);
++  }, [editor, literalText, slashCommands]);
++
+   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- keeps the mounted editor's visible text anchored while its DOM width changes
+   useLayoutEffect(() => {
+     if (editor) return preserveReadingPosition(editor.view.dom);
 diff --git a/apps/web/src/components/DiffPanel.browser.test.tsx b/apps/web/src/components/DiffPanel.browser.test.tsx
 index d8b2b3b5..ff92189a 100644
 --- a/apps/web/src/components/DiffPanel.browser.test.tsx
@@ -410,10 +803,18 @@ index 67c45d8b..e58c208a 100644
            } as CSSProperties
          }
 diff --git a/apps/web/src/components/chat/ChatComposer.tsx b/apps/web/src/components/chat/ChatComposer.tsx
-index a5bd88ad..1e0e2705 100644
+index a5bd88ad..4e5ae8e4 100644
 --- a/apps/web/src/components/chat/ChatComposer.tsx
 +++ b/apps/web/src/components/chat/ChatComposer.tsx
-@@ -535,7 +535,7 @@ export interface ChatComposerProps {
+@@ -99,6 +99,7 @@ import {
+   type ComposerTrigger,
+   type ComposerSubmissionIntent,
+   collapseExpandedComposerCursor,
++  composerBuiltInSlashCommands,
+   composerRequiresModifier,
+   composerSubmissionIntentForKey,
+   composerStateAtPromptEnd,
+@@ -535,7 +536,7 @@ export interface ChatComposerProps {
    pullRequestRepository: string | null;
    threadPullRequests: ReadonlyArray<ThreadPullRequestLink> | undefined;
    onComposerOverlayHeightChange: (height: number) => void;
@@ -422,7 +823,29 @@ index a5bd88ad..1e0e2705 100644
    permissionsShownInStrip: boolean;
  
    promptRef: React.RefObject<string>;
-@@ -4921,7 +4921,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -1248,6 +1249,13 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+   const selectedProviderSlashCommands = selectedProviderStatus
+     ? resolveProviderSlashCommandsForCwd(selectedProviderStatus, gitCwd)
+     : NO_PROVIDER_SLASH_COMMANDS;
++  const composerSlashCommands = [
++    ...composerBuiltInSlashCommands({
++      sideChatAvailable: props.sideChatAvailable === true,
++      freshSessionAvailable: props.onFreshSession !== undefined,
++    }),
++    ...selectedProviderSlashCommands,
++  ];
+   const { refresh: refreshWorkspaceSnapshotOnTyping, scanning: workspaceSkillsScanning } =
+     useProviderWorkspaceSnapshotRefresh({
+       environmentId,
+@@ -4796,6 +4804,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+                       buildContextClipboardFragment={buildContextClipboardFragmentStable}
+                       importContextFragment={importContextFragmentStable}
+                       skills={selectedProviderSkills}
++                      slashCommands={composerSlashCommands}
+                       className={cn(showMobilePendingAnswerActions && "max-sm:pb-12")}
+                       onChange={onPromptChangeStable}
+                       onCommandKeyDown={onComposerCommandKeyStable}
+@@ -4921,7 +4930,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                      ref={attachExpandedComposerControls}
                      data-chat-composer-controls="footer"
                      data-chat-composer-footer-controls="true"
@@ -971,10 +1394,30 @@ index a155da88..5c1617f4 100644
    );
  }
 diff --git a/apps/web/src/components/chat/ComposerFooterControls.tsx b/apps/web/src/components/chat/ComposerFooterControls.tsx
-index 5aa9abea..bebbbd60 100644
+index 5aa9abea..99397269 100644
 --- a/apps/web/src/components/chat/ComposerFooterControls.tsx
 +++ b/apps/web/src/components/chat/ComposerFooterControls.tsx
-@@ -24,7 +24,7 @@ export const ComposerFooterModeControls = memo(function ComposerFooterModeContro
+@@ -1,7 +1,9 @@
+ import type { ModelSelection, ProviderInstanceId, RuntimeMode } from "@t3tools/contracts";
+ import { createModelSelection } from "@t3tools/shared/model";
+ import { T, useGT, useMessages } from "gt-react";
+-import { type ComponentProps, memo, use, useId, useRef, useState } from "react";
++import { type ComponentProps, memo, use, useId, useRef } from "react";
++import { CheckIcon, HandIcon, ShieldAlertIcon, ShieldIcon, TerminalIcon } from "lucide-react";
++import "./ComposerPermissions.css";
+ 
+ import { Menu as MenuPrimitive } from "@base-ui/react/menu";
+ import { Menu, MenuPopup, MenuTrigger } from "../ui/menu";
+@@ -11,7 +13,7 @@ import { focusRequestedPermission, useComposerMenuProps } from "./composerEventS
+ import { ComposerPrimaryActions } from "./ComposerPrimaryActions";
+ import { resolveModelPickerSelectedModel } from "./ModelPickerContent";
+ import { ProviderModelPicker } from "./ProviderModelPicker";
+-import { resolveRuntimeModeOption } from "./runtimeModeConfig";
++import { resolveRuntimeModeOption, runtimeModeConfig } from "./runtimeModeConfig";
+ import { useComposerMenuState } from "./useComposerMenuState";
+ import {
+   RuntimeModeLimitsTargetContext,
+@@ -24,7 +26,7 @@ export const ComposerFooterModeControls = memo(function ComposerFooterModeContro
    runtimeModeOptions: ReadonlyArray<RuntimeModeOption>;
    size?: "sm" | "xs";
    hidden?: boolean;
@@ -983,7 +1426,16 @@ index 5aa9abea..bebbbd60 100644
    accessDisplay?: "label" | "icon" | "hidden";
    /** Draw the icon in the label color, not muted (the mode differs from the user's default). */
    emphasized?: boolean;
-@@ -60,7 +60,6 @@ export const ComposerFooterModeControls = memo(function ComposerFooterModeContro
+@@ -41,7 +43,7 @@ export const ComposerFooterModeControls = memo(function ComposerFooterModeContro
+     props.runtimeModeOptions.find((option) => option.mode === props.runtimeMode) ??
+     resolveRuntimeModeOption("approval-required", messages);
+   const RuntimeModeIcon = runtimeModeOption.icon;
+-  // The chip opens the same Permissions toggle used in the model picker and the overflow menu.
++  // The chip and overflow menu share the same provider-aware permissions list.
+   const permissionsTooltip = gt`Permissions: ${{ mode: runtimeModeOption.label }}. ${{ description: runtimeModeOption.description }}`;
+   const permissionsChip = (
+     <Menu
+@@ -60,7 +62,6 @@ export const ComposerFooterModeControls = memo(function ComposerFooterModeContro
                    ref={permissionsChipRef}
                    data-composer-shortcut="composer.mode"
                    size={size}
@@ -991,7 +1443,7 @@ index 5aa9abea..bebbbd60 100644
                    className="ps-1.5"
                    aria-label={gt`Permissions: ${{ mode: runtimeModeOption.label }}`}
                  />
-@@ -71,7 +70,6 @@ export const ComposerFooterModeControls = memo(function ComposerFooterModeContro
+@@ -71,7 +72,6 @@ export const ComposerFooterModeControls = memo(function ComposerFooterModeContro
            <ComposerControlIcon
              icon={RuntimeModeIcon}
              size={size}
@@ -999,6 +1451,162 @@ index 5aa9abea..bebbbd60 100644
              {...(props.emphasized ? { className: "text-current" } : {})}
            />
            <span
+@@ -83,7 +83,7 @@ export const ComposerFooterModeControls = memo(function ComposerFooterModeContro
+         </TooltipTrigger>
+         <TooltipPopup side="top">{permissionsTooltip}</TooltipPopup>
+       </Tooltip>
+-      <MenuPopup align="start" {...composerFloatingLayerProps}>
++      <MenuPopup side="top" sideOffset={5} align="start" {...composerFloatingLayerProps}>
+         <ComposerPermissionsSection
+           runtimeMode={props.runtimeMode}
+           runtimeModeOptions={props.runtimeModeOptions}
+@@ -96,47 +96,39 @@ export const ComposerFooterModeControls = memo(function ComposerFooterModeContro
+   return accessDisplay === "hidden" ? null : permissionsChip;
+ });
+ 
+-/**
+- * Permission modes as one horizontal toggle, with the shown mode named below.
+- * Each segment is a real menu radio item, so arrow keys reach it from the rest of the menu
+- * and a pick closes the menu. Lives inside a Menu: the permissions chip, the model picker,
+- * or the overflow menu.
+- */
++const permissionIcons = {
++  "approval-required": HandIcon,
++  "auto-accept-edits": runtimeModeConfig["auto-accept-edits"].icon,
++  auto: ShieldIcon,
++  "full-access": ShieldAlertIcon,
++} satisfies Record<RuntimeMode, typeof HandIcon>;
++
+ export function ComposerPermissionsSection(props: {
+   runtimeMode: RuntimeMode;
+   runtimeModeOptions: ReadonlyArray<RuntimeModeOption>;
+   onRuntimeModeChange: (mode: RuntimeMode) => void;
+ }) {
+   const gt = useGT();
+-  const messages = useMessages();
+-  // Hover or keyboard focus previews a mode's name and description before a pick.
+-  const [previewMode, setPreviewMode] = useState<RuntimeMode | null>(null);
+-  const shownMode = previewMode ?? props.runtimeMode;
+-  const shown =
+-    props.runtimeModeOptions.find((option) => option.mode === shownMode) ??
+-    resolveRuntimeModeOption("approval-required", messages);
+   const descriptionId = useId();
+-  // Mounted only while a picker is open, so this asks the server again each time one opens.
+   useProviderRuntimeModeLimits(use(RuntimeModeLimitsTargetContext), "picker");
+   return (
+-    <div data-composer-permissions className="grid w-72 gap-1.5 px-2 py-1.5">
+-      <div className="font-medium text-muted-foreground text-xs">
+-        <T>Permissions</T>
+-      </div>
++    <div data-composer-permissions>
+       <MenuPrimitive.RadioGroup
+         aria-label={gt`Permissions`}
+         value={props.runtimeMode}
+         onValueChange={(value: RuntimeMode) => {
+           if (value !== props.runtimeMode) props.onRuntimeModeChange(value);
+         }}
+-        className="flex rounded-lg bg-input/40 p-0.5"
+-        // Menus navigate with Up/Down only; the row reads horizontally, so Left/Right move too.
+         onKeyDown={(event) => {
+           if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+           const items = Array.from(
+-            event.currentTarget.querySelectorAll<HTMLElement>('[role="menuitemradio"]'),
++            event.currentTarget.querySelectorAll<HTMLElement>(
++              '[role="menuitemradio"]:not([data-disabled])',
++            ),
++          );
++          const index = items.findIndex(
++            (item) => item === event.currentTarget.ownerDocument.activeElement,
+           );
+-          const index = items.findIndex((item) => item === document.activeElement);
+           const next = items[index + (event.key === "ArrowRight" ? 1 : -1)];
+           if (index < 0 || !next) return;
+           event.preventDefault();
+@@ -145,47 +137,58 @@ export function ComposerPermissionsSection(props: {
+         }}
+       >
+         {props.runtimeModeOptions.map((option) => {
+-          const OptionIcon = option.icon;
++          const label =
++            option.mode === "approval-required"
++              ? gt`Ask for approval`
++              : option.mode === "auto"
++                ? gt`Approve for me`
++                : option.label;
++          const Icon = permissionIcons[option.mode];
+           return (
+             <MenuPrimitive.RadioItem
+               key={option.mode}
+               value={option.mode}
+               disabled={option.disabledReason !== undefined}
+-              label={option.label}
+-              aria-label={option.label}
++              label={label}
++              aria-label={label}
+               aria-describedby={`${descriptionId}-${option.mode}`}
+               closeOnClick
+-              onPointerEnter={() => setPreviewMode(option.mode)}
+-              onPointerLeave={() => setPreviewMode(null)}
+-              onFocus={() => setPreviewMode(option.mode)}
+-              onBlur={() => setPreviewMode(null)}
+-              className="flex h-6 flex-1 cursor-pointer items-center justify-center text-muted-foreground outline-none first:rounded-l-md last:rounded-r-md data-disabled:cursor-not-allowed data-disabled:opacity-40 data-checked:bg-input/72 data-checked:text-foreground data-highlighted:text-foreground not-data-checked:data-highlighted:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset forced-colors:data-checked:outline-2 forced-colors:data-checked:outline-solid forced-colors:data-checked:-outline-offset-2"
+             >
+-              <OptionIcon aria-hidden="true" className="size-3.5" />
++              <span className="relative grid place-items-center" aria-hidden>
++                <Icon className="size-4" strokeWidth={1.7} />
++                {option.mode === "auto" && (
++                  <TerminalIcon className="absolute size-2" strokeWidth={2.5} />
++                )}
++              </span>
++              <span className="grid min-w-0">
++                <span>{label}</span>
++                <span data-mode-description id={`${descriptionId}-${option.mode}`}>
++                  {option.disabledReason ?? option.description}
++                </span>
++              </span>
++              <MenuPrimitive.RadioItemIndicator>
++                <CheckIcon aria-hidden className="size-4" strokeWidth={1.6} />
++              </MenuPrimitive.RadioItemIndicator>
+             </MenuPrimitive.RadioItem>
+           );
+         })}
+       </MenuPrimitive.RadioGroup>
+-      {/* Static per-mode descriptions for screen readers; the preview below is visual only. */}
+-      {props.runtimeModeOptions.map((option) => (
+-        <span key={option.mode} id={`${descriptionId}-${option.mode}`} className="sr-only">
+-          {option.disabledReason ?? option.description}
++      {/* Keep the first mode first in keyboard navigation. */}
++      <div data-permissions-heading>
++        <span>
++          <T>How should agent actions be approved?</T>
+         </span>
+-      ))}
+-      <div className="grid gap-0.5" aria-hidden="true">
+-        <span
+-          className={
+-            shownMode === props.runtimeMode
+-              ? "text-foreground text-sm"
+-              : "text-muted-foreground text-sm"
++        <MenuPrimitive.Item
++          render={
++            <a
++              href="https://github.com/pingdotgg/t3code/blob/main/docs/user/permission-modes.md"
++              target="_blank"
++              rel="noreferrer"
++            />
+           }
+         >
+-          {shown.label}
+-        </span>
+-        {/* Two lines reserved so the menu does not shift while you preview modes. */}
+-        <span className="min-h-8 text-muted-foreground text-xs leading-4">
+-          {shown.disabledReason ?? shown.description}
+-        </span>
++          <T>Learn more</T>
++        </MenuPrimitive.Item>
+       </div>
+     </div>
+   );
 diff --git a/apps/web/src/components/chat/ComposerModelEffort.tsx b/apps/web/src/components/chat/ComposerModelEffort.tsx
 index fc83fbd9..804753a2 100644
 --- a/apps/web/src/components/chat/ComposerModelEffort.tsx
@@ -1373,6 +1981,203 @@ index fc83fbd9..804753a2 100644
        {props.traits ? <UltracodeControl traits={props.traits} /> : null}
        <PermissionsMenu
          runtimeMode={props.runtimeMode}
+diff --git a/apps/web/src/components/chat/ComposerPermissions.css b/apps/web/src/components/chat/ComposerPermissions.css
+new file mode 100644
+index 00000000..4fce463f
+--- /dev/null
++++ b/apps/web/src/components/chat/ComposerPermissions.css
+@@ -0,0 +1,94 @@
++[data-slot="menu-popup"]:has([data-composer-permissions]) {
++  width: min(27.75rem, calc(100vw - 2rem));
++  border: 0;
++  border-radius: 1rem;
++  color: var(--foreground);
++  background: var(--popover);
++  box-shadow:
++    inset 0 0 0 0.5px color-mix(in srgb, currentColor 14%, transparent),
++    0 8px 22px rgb(0 0 0 / 12%);
++}
++
++.dark [data-slot="menu-popup"]:has([data-composer-permissions]) {
++  background: #2c2c2c;
++  color: #d5d5d5;
++}
++
++[data-composer-permissions] {
++  --permissions-muted: color-mix(in srgb, currentColor 64%, transparent);
++  --permissions-selected: light-dark(#954626, #ebcabc);
++  display: flex;
++  flex-direction: column;
++  padding: 0.125rem;
++  font-family: "Inter Variable", -apple-system, BlinkMacSystemFont, sans-serif;
++  font-size: 0.8125rem;
++  line-height: 1.0625rem;
++  font-weight: 400;
++  -webkit-font-smoothing: antialiased;
++}
++
++[data-permissions-heading] {
++  order: -1;
++  display: flex;
++  justify-content: space-between;
++  align-items: baseline;
++  gap: 0.75rem;
++  color: var(--permissions-muted);
++  padding: 0.375rem 0.5625rem;
++}
++
++[data-permissions-heading] a {
++  flex-shrink: 0;
++  text-decoration: underline;
++  text-underline-offset: 2px;
++  outline: none;
++}
++
++[data-permissions-heading] a:is([data-highlighted], :hover) {
++  color: var(--foreground);
++}
++
++[data-composer-permissions] [role="menuitemradio"] {
++  display: grid;
++  grid-template-columns: 1rem minmax(0, 1fr) 1rem;
++  align-items: center;
++  gap: 0.375rem;
++  padding: 0.3125rem 0.5625rem;
++  border-radius: 0.625rem;
++  cursor: pointer;
++  outline: none;
++}
++
++[data-composer-permissions] [role="menuitemradio"] > :is(:first-child, :nth-child(3)) {
++  opacity: 0.78;
++}
++
++[data-mode-description] {
++  font-size: 0.75rem;
++  line-height: 1rem;
++  color: var(--permissions-muted);
++  text-wrap: pretty;
++}
++
++[data-composer-permissions] [role="menuitemradio"][data-checked] {
++  color: var(--permissions-selected);
++}
++
++[data-composer-permissions] [data-checked] [data-mode-description] {
++  color: inherit;
++}
++
++[data-composer-permissions] [role="menuitemradio"][data-highlighted] {
++  background: color-mix(in srgb, currentColor 7%, transparent);
++}
++
++[data-composer-permissions] [data-disabled] {
++  opacity: 0.6;
++  cursor: not-allowed;
++}
++
++@media (forced-colors: active) {
++  [data-composer-permissions] [data-highlighted] {
++    outline: 1px solid Highlight;
++  }
++}
+diff --git a/apps/web/src/components/chat/ComposerPermissionsSection.browser.test.tsx b/apps/web/src/components/chat/ComposerPermissionsSection.browser.test.tsx
+index 3fd647a0..21f6fc0f 100644
+--- a/apps/web/src/components/chat/ComposerPermissionsSection.browser.test.tsx
++++ b/apps/web/src/components/chat/ComposerPermissionsSection.browser.test.tsx
+@@ -34,13 +34,21 @@ function OverflowMenu() {
+   );
+ }
+ 
+-it("reaches Permissions with arrow keys, previews, and picks with Enter", async () => {
++it("navigates permission rows with arrow keys and picks with Enter", async () => {
+   await using screen = await render(<OverflowMenu />, { router: false }); // no routes involved
+   const trigger = screen.getByRole("button", { name: "More" });
+   await userEvent.tab();
+   await expect.element(trigger).toHaveFocus();
+   await userEvent.keyboard("{ArrowDown}");
+-  const supervised = page.getByRole("menuitemradio", { name: "Supervised" });
++  const supervised = page.getByRole("menuitemradio", { name: "Ask for approval" });
++  await expect.element(page.getByText("How should agent actions be approved?")).toBeVisible();
++  await expect
++    .element(page.getByText("Learn more"))
++    .toHaveAttribute(
++      "href",
++      "https://github.com/pingdotgg/t3code/blob/main/docs/user/permission-modes.md",
++    );
++  await expect.element(page.getByText("Allow commands and edits without prompts.")).toBeVisible();
+   await expect.element(supervised).toHaveFocus();
+   await expect
+     .element(supervised)
+@@ -51,16 +59,44 @@ it("reaches Permissions with arrow keys, previews, and picks with Enter", async
+     .element(page.getByRole("menuitemradio", { name: "Auto-accept edits" }))
+     .toHaveFocus();
+   await userEvent.keyboard("{ArrowLeft}{ArrowLeft}");
+-  await expect.element(page.getByRole("menuitemradio", { name: "Supervised" })).toHaveFocus();
++  await expect.element(page.getByRole("menuitemradio", { name: "Ask for approval" })).toHaveFocus();
+ 
+   await userEvent.keyboard("{ArrowDown}{Enter}");
+   await expect.element(screen.getByRole("status")).toHaveTextContent("auto-accept-edits");
+   await expect
+-    .element(page.getByRole("menuitemradio", { name: "Supervised" }))
++    .element(page.getByRole("menuitemradio", { name: "Ask for approval" }))
+     .not.toBeInTheDocument();
+   await expect.element(trigger).toHaveFocus();
+ });
+ 
++it("keeps restricted modes disabled with their policy reason visible", async () => {
++  const onChange = () => {
++    throw new Error("A disabled mode must not be picked");
++  };
++  await using screen = await render(
++    <Menu>
++      <MenuTrigger>Permissions</MenuTrigger>
++      <MenuPopup>
++        <ComposerPermissionsSection
++          runtimeMode="approval-required"
++          onRuntimeModeChange={onChange}
++          runtimeModeOptions={options.map((option) =>
++            option.mode === "full-access"
++              ? { ...option, disabledReason: "Blocked by policy" }
++              : option,
++          )}
++        />
++      </MenuPopup>
++    </Menu>,
++    { router: false },
++  );
++  await userEvent.click(screen.getByRole("button", { name: "Permissions" }));
++  await expect.element(page.getByText("Blocked by policy")).toBeVisible();
++  await expect
++    .element(page.getByRole("menuitemradio", { name: "Full access" }))
++    .toHaveAttribute("aria-disabled", "true");
++});
++
+ function ContextPermissions() {
+   const [mode, setMode] = useState<RuntimeMode>("full-access");
+   return (
+@@ -82,17 +118,17 @@ it("opens permissions directly from the context strip and applies a supported mo
+     .element(page.getByRole("menuitemradio", { name: "Full access" }))
+     .toHaveAttribute("aria-checked", "true");
+   await expect
+-    .element(page.getByRole("menuitemradio", { name: "Auto", exact: true }))
++    .element(page.getByRole("menuitemradio", { name: "Approve for me", exact: true }))
+     .not.toBeInTheDocument();
+-  await userEvent.click(page.getByRole("menuitemradio", { name: "Supervised" }));
++  await userEvent.click(page.getByRole("menuitemradio", { name: "Ask for approval" }));
+   const trigger = screen.getByRole("button", { name: "Permissions: Supervised" });
+   await expect.element(trigger).toBeVisible();
+   await expect
+-    .element(page.getByRole("menuitemradio", { name: "Supervised" }))
++    .element(page.getByRole("menuitemradio", { name: "Ask for approval" }))
+     .not.toBeInTheDocument();
+   await userEvent.click(trigger);
+   await expect
+-    .element(page.getByRole("menuitemradio", { name: "Supervised" }))
++    .element(page.getByRole("menuitemradio", { name: "Ask for approval" }))
+     .toHaveAttribute("aria-checked", "true");
+   await userEvent.keyboard("{Escape}");
+   await expect.element(trigger).toHaveFocus();
 diff --git a/apps/web/src/components/chat/ComposerSpeechButton.tsx b/apps/web/src/components/chat/ComposerSpeechButton.tsx
 index 1fd1bb35..ed93f43c 100644
 --- a/apps/web/src/components/chat/ComposerSpeechButton.tsx
@@ -1385,6 +2190,19 @@ index 1fd1bb35..ed93f43c 100644
            aria-label={label}
            aria-busy={!idle && !recording ? true : undefined}
            aria-disabled={!idle && !recording ? true : undefined}
+diff --git a/apps/web/src/components/chat/MarkdownExternalLink.tsx b/apps/web/src/components/chat/MarkdownExternalLink.tsx
+index 8370d99b..5ffc7d46 100644
+--- a/apps/web/src/components/chat/MarkdownExternalLink.tsx
++++ b/apps/web/src/components/chat/MarkdownExternalLink.tsx
+@@ -19,7 +19,7 @@ function sourceControlHostIcon(host: string): ReactNode {
+   return <Icon className={MARKDOWN_LINK_FAVICON_CLASS_NAME} />;
+ }
+ 
+-const MarkdownLinkFavicon = memo(function MarkdownLinkFavicon({ host }: { host: string }) {
++export const MarkdownLinkFavicon = memo(function MarkdownLinkFavicon({ host }: { host: string }) {
+   const [failedHost, setFailedHost] = useState<string | null>(null);
+   const brandIcon = sourceControlHostIcon(host);
+   const faviconUrl = brandIcon ? null : faviconUrlForOrigin(`https://${host}`);
 diff --git a/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx b/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
 index 64161356..e1ac2e48 100644
 --- a/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
@@ -1839,7 +2657,7 @@ index d36632b3..72d037e7 100644
          a.suppressEmptyResponse === bm.suppressEmptyResponse &&
          a.showAssistantCopyButton === bm.showAssistantCopyButton &&
 diff --git a/apps/web/src/components/chat/MessagesTimeline.tsx b/apps/web/src/components/chat/MessagesTimeline.tsx
-index 216676f0..fdf0c3cc 100644
+index 216676f0..0b074c43 100644
 --- a/apps/web/src/components/chat/MessagesTimeline.tsx
 +++ b/apps/web/src/components/chat/MessagesTimeline.tsx
 @@ -23,7 +23,7 @@ import { AudioPreviewUnmountContext } from "../files/AudioPreview";
@@ -1851,7 +2669,23 @@ index 216676f0..fdf0c3cc 100644
  import { TimelinePendingApprovalRow } from "./TimelinePendingApprovalRow";
  import type { WorktreeSetupSnapshot } from "@t3tools/contracts";
  import { deriveTimelineMinimapItems } from "./timelineMinimapItems";
-@@ -305,6 +305,8 @@ interface MessagesTimelineProps {
+@@ -41,6 +41,7 @@ import { parseScopedThreadKey } from "@t3tools/client-runtime/environment";
+ import { resolveWorkGroupScrollAnchor } from "@t3tools/client-runtime/work-log/scroll-anchor";
+ import type { WorkflowOpening } from "@t3tools/client-runtime/state/subagentRuntime";
+ import { observeResize } from "~/lib/observeResize";
++import type { NamedSlashCommand } from "~/composer-logic";
+ import { preserveReadingPosition } from "~/lib/preserveReadingPosition";
+ import { useStableCallback } from "~/hooks/useStableCallback";
+ 
+@@ -226,6 +227,7 @@ function TimelineListFooter({
+ }
+ 
+ const EMPTY_TIMELINE_SKILLS: ReadonlyArray<ServerProviderSkill> = [];
++const EMPTY_TIMELINE_SLASH_COMMANDS: ReadonlyArray<NamedSlashCommand> = [];
+ const TIMELINE_MAINTAIN_SCROLL_AT_END = {
+   animated: false,
+   on: {
+@@ -305,6 +307,8 @@ interface MessagesTimelineProps {
    /** Off where another region already speaks the thread's status, like a subagent's bar. */
    announceTurnStatus?: boolean;
    onOpenToolDiff?: (target: ToolCallDiffTarget) => void;
@@ -1860,7 +2694,15 @@ index 216676f0..fdf0c3cc 100644
    subagentRequests?: TimelineRowSharedState["subagentRequests"];
    onOpenThread: (
      threadId: OrchestrationV2TurnItem["threadId"],
-@@ -442,6 +444,8 @@ const ConversationTimeline = memo(function ConversationTimeline({
+@@ -350,6 +354,7 @@ interface MessagesTimelineProps {
+   timestampFormat: TimestampFormat;
+   workspaceRoot: string | undefined;
+   skills?: ReadonlyArray<ServerProviderSkill>;
++  slashCommands?: ReadonlyArray<NamedSlashCommand>;
+   runs: ReadonlyArray<HandoffTimelineRun>;
+   anchorMessageId: MessageId | null;
+   onAnchorReady: (messageId: MessageId, anchorIndex: number) => void;
+@@ -442,6 +447,8 @@ const ConversationTimeline = memo(function ConversationTimeline({
    displayThreadKey,
    announceTurnStatus = true,
    onOpenToolDiff,
@@ -1869,7 +2711,15 @@ index 216676f0..fdf0c3cc 100644
    onOpenThread,
    subagentRequests,
    renderHtmlRender,
-@@ -502,9 +506,26 @@ const ConversationTimeline = memo(function ConversationTimeline({
+@@ -466,6 +473,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
+   timestampFormat,
+   workspaceRoot,
+   skills = EMPTY_TIMELINE_SKILLS,
++  slashCommands = EMPTY_TIMELINE_SLASH_COMMANDS,
+   runs: runsProp,
+   anchorMessageId,
+   onAnchorReady,
+@@ -502,9 +510,26 @@ const ConversationTimeline = memo(function ConversationTimeline({
    const [expandedRunIds, setExpandedRunIds] = useState<ReadonlySet<RunId>>(
      () => listState.rememberedPosition?.disclosures?.runs ?? new Set(),
    );
@@ -1896,7 +2746,7 @@ index 216676f0..fdf0c3cc 100644
    const [expandedAttemptIds, setExpandedAttemptIds] = useState<ReadonlySet<RunAttemptId>>(
      () => listState.rememberedPosition?.disclosures?.attempts ?? new Set(),
    );
-@@ -543,7 +564,9 @@ const ConversationTimeline = memo(function ConversationTimeline({
+@@ -543,7 +568,9 @@ const ConversationTimeline = memo(function ConversationTimeline({
      paintedExpandedRunIds = rememberedPosition?.disclosures?.runs ?? new Set();
      paintedExpandedWorkGroupIds = rememberedPosition?.disclosures?.workGroups ?? new Set();
      paintedExpandedAttemptIds = rememberedPosition?.disclosures?.attempts ?? new Set();
@@ -1906,7 +2756,7 @@ index 216676f0..fdf0c3cc 100644
      setExpandedWorkGroupIds(paintedExpandedWorkGroupIds);
      setExpandedAttemptIds(paintedExpandedAttemptIds);
    }
-@@ -553,16 +576,34 @@ const ConversationTimeline = memo(function ConversationTimeline({
+@@ -553,16 +580,34 @@ const ConversationTimeline = memo(function ConversationTimeline({
    const normalizedFindQuery = findQuery.trim();
    const findActive = findExpanded;
  
@@ -1945,7 +2795,7 @@ index 216676f0..fdf0c3cc 100644
      setExpandedRunIds((existing) => {
        const next = new Set(existing);
        if (next.has(runId)) {
-@@ -574,7 +615,14 @@ const ConversationTimeline = memo(function ConversationTimeline({
+@@ -574,7 +619,14 @@ const ConversationTimeline = memo(function ConversationTimeline({
      });
    };
    const onToggleWorkGroup = (groupId: string, anchorKey: string) => {
@@ -1961,7 +2811,7 @@ index 216676f0..fdf0c3cc 100644
      setExpandedWorkGroupIds((existing) => {
        const next = new Set(existing);
        if (next.has(groupId)) {
-@@ -586,7 +634,10 @@ const ConversationTimeline = memo(function ConversationTimeline({
+@@ -586,7 +638,10 @@ const ConversationTimeline = memo(function ConversationTimeline({
      });
    };
    const onToggleAttemptFold = (attemptId: RunAttemptId) => {
@@ -1973,7 +2823,7 @@ index 216676f0..fdf0c3cc 100644
      setExpandedAttemptIds((existing) => {
        const next = new Set(existing);
        if (next.has(attemptId)) {
-@@ -739,6 +790,11 @@ const ConversationTimeline = memo(function ConversationTimeline({
+@@ -739,6 +794,11 @@ const ConversationTimeline = memo(function ConversationTimeline({
    const pendingApprovalRequestIds = new Set(
      pendingApprovals.filter(isVisiblePendingApproval).map((approval) => approval.requestId),
    );
@@ -1985,7 +2835,7 @@ index 216676f0..fdf0c3cc 100644
    const rawRows = useIncrementalTimelineRows(`${listIdentityKey}\0${workspaceRoot ?? ""}`, {
      timelineEntries,
      pendingApprovalRequestIds,
-@@ -747,7 +803,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
+@@ -747,7 +807,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
      expandedRunIds: visibleExpandedRunIds,
      subagentRequests,
      expandedAttemptIds: visibleExpandedAttemptIds,
@@ -1994,7 +2844,7 @@ index 216676f0..fdf0c3cc 100644
      isWorking,
      runlessWorkActive,
      activeTurnStartedAt,
-@@ -760,7 +816,11 @@ const ConversationTimeline = memo(function ConversationTimeline({
+@@ -760,7 +820,11 @@ const ConversationTimeline = memo(function ConversationTimeline({
      toolCallVisibility,
      revealedMessageId,
    });
@@ -2007,7 +2857,15 @@ index 216676f0..fdf0c3cc 100644
    const readAloudSettings = useClientSettings((settings) => settings.readAloud);
    // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Lends the read-aloud player a way back to a reply that virtualization unmounted.
    useEffect(
-@@ -1360,6 +1420,8 @@ const ConversationTimeline = memo(function ConversationTimeline({
+@@ -1347,6 +1411,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
+     workspaceRoot,
+     windowsHost,
+     skills,
++    slashCommands,
+     runs,
+     activeThreadEnvironmentId,
+     onRevertToTurnCount,
+@@ -1360,6 +1425,8 @@ const ConversationTimeline = memo(function ConversationTimeline({
      onFileDownload,
      openPullRequest,
      onOpenToolDiff,
@@ -2016,7 +2874,7 @@ index 216676f0..fdf0c3cc 100644
      onOpenThread,
      subagentRequests,
      renderHtmlRender,
-@@ -1369,7 +1431,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
+@@ -1369,7 +1436,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
      onToggleTurnFold,
      onToggleAttemptFold,
      onToggleWorkGroup,
@@ -2025,7 +2883,7 @@ index 216676f0..fdf0c3cc 100644
      onCancelWorktreeSetup: onCancelWorktreeSetup ?? null,
      retryableWorkspacePreparationRunIds,
      onRetryWorkspacePreparation: onRetryWorkspacePreparation ?? null,
-@@ -1634,6 +1696,14 @@ const ConversationTimeline = memo(function ConversationTimeline({
+@@ -1634,6 +1701,14 @@ const ConversationTimeline = memo(function ConversationTimeline({
        {gapControls(item.id)}
        <div
          className="messages-timeline-row-frame"
@@ -2040,7 +2898,7 @@ index 216676f0..fdf0c3cc 100644
          onPlayCapture={(event) => onAudioPlaybackChange(item.id, event)}
          onPauseCapture={(event) => onAudioPlaybackChange(item.id, event)}
          onEndedCapture={(event) => onAudioPlaybackChange(item.id, event)}
-@@ -1645,7 +1715,20 @@ const ConversationTimeline = memo(function ConversationTimeline({
+@@ -1645,7 +1720,20 @@ const ConversationTimeline = memo(function ConversationTimeline({
            data-timeline-root="true"
          >
            <AudioPreviewUnmountContext value={onAudioUnmount}>
@@ -2062,7 +2920,7 @@ index 216676f0..fdf0c3cc 100644
            </AudioPreviewUnmountContext>
          </div>
        </div>
-@@ -1653,6 +1736,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
+@@ -1653,6 +1741,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
    );
    const listExtraData = {
      identity: listIdentityKey,
@@ -2070,7 +2928,7 @@ index 216676f0..fdf0c3cc 100644
      rowCount: rows.length,
      sharedState,
      gapRowsKey,
-@@ -1955,6 +2039,53 @@ function timelineRowSpanIndices(
+@@ -1955,6 +2044,53 @@ function timelineRowSpanIndices(
    return Array.from({ length: last - first + 1 }, (_, i) => first + i);
  }
  
@@ -2124,7 +2982,7 @@ index 216676f0..fdf0c3cc 100644
  function createTimelineKeyExtractor() {
    return (item: MessagesTimelineRow) => item.id;
  }
-@@ -1969,7 +2100,13 @@ function getItemType(item: MessagesTimelineRow) {
+@@ -1969,7 +2105,13 @@ function getItemType(item: MessagesTimelineRow) {
      : `message:${item.message.id}`;
  }
  
@@ -2139,7 +2997,7 @@ index 216676f0..fdf0c3cc 100644
    const isExpandedToolGroup = row.kind === "work" && row.isExpandedToolGroup;
    const isWorkLogEvent =
      row.kind === "event" &&
-@@ -2020,6 +2157,7 @@ const TimelineRowContent = memo(function TimelineRowContent({ row }: { row: Time
+@@ -2020,6 +2162,7 @@ const TimelineRowContent = memo(function TimelineRowContent({ row }: { row: Time
        {isWorkLogRow ? (
          <WorkLogBlock
            continues={row.continuesWorkLog}
@@ -2928,6 +3786,26 @@ index 210c56e4..f4ad1199 100644
        <AssistantMessageMeta
          className="mt-0.5"
          projectedItem={row.projectedItem}
+diff --git a/apps/web/src/components/chat/TimelineUserMessageRow.tsx b/apps/web/src/components/chat/TimelineUserMessageRow.tsx
+index 08f0e619..bb37f52d 100644
+--- a/apps/web/src/components/chat/TimelineUserMessageRow.tsx
++++ b/apps/web/src/components/chat/TimelineUserMessageRow.tsx
+@@ -37,6 +37,7 @@ import {
+   isVideoAttachment,
+ } from "../../types";
+ import ChatMarkdown from "../ChatMarkdown";
++import { leadingSlashCommand } from "../../composer-logic";
+ import {
+   ArrowRightIcon,
+   CalendarClockIcon,
+@@ -1445,6 +1446,7 @@ const UserMessageBody = memo(function UserMessageBody(props: {
+       cwd={props.markdownCwd}
+       threadRef={ctx.threadRef ?? undefined}
+       skills={props.skills}
++      leadingCommand={leadingSlashCommand(props.text, ctx.slashCommands)}
+       className="text-message-foreground user-message-markdown"
+       lineBreaks
+       parseRawHtml={false}
 diff --git a/apps/web/src/components/chat/TimelineWorkEntryRow.tsx b/apps/web/src/components/chat/TimelineWorkEntryRow.tsx
 index 1fed6242..26704bc2 100644
 --- a/apps/web/src/components/chat/TimelineWorkEntryRow.tsx
@@ -4469,10 +5347,26 @@ index 2fc2453a..7a25b06a 100644
      y,
      height,
 diff --git a/apps/web/src/components/chat/timelineRowContext.ts b/apps/web/src/components/chat/timelineRowContext.ts
-index bc3d103a..339e6e3a 100644
+index bc3d103a..4d77a24f 100644
 --- a/apps/web/src/components/chat/timelineRowContext.ts
 +++ b/apps/web/src/components/chat/timelineRowContext.ts
-@@ -77,6 +77,8 @@ export interface TimelineRowSharedState {
+@@ -25,6 +25,7 @@ import { createContext, type MouseEvent, type ReactNode } from "react";
+ import { type LegendListRef } from "@legendapp/list/react";
+ import type { CodexArtifactTemplate } from "@t3tools/shared/codexArtifactTemplates";
+ import type { PendingApproval } from "../../session-logic";
++import type { NamedSlashCommand } from "../../composer-logic";
+ import { type ChatFileAttachment } from "../../types";
+ import { type ExpandedImageItem, ExpandedImagePreview } from "./ExpandedImagePreview";
+ import { type AssistantCitationTarget } from "./AssistantCitationSource";
+@@ -66,6 +67,7 @@ export interface TimelineRowSharedState {
+   /** Bare commands on this host run in cmd or PowerShell. */
+   windowsHost?: boolean;
+   skills: ReadonlyArray<ServerProviderSkill>;
++  slashCommands: ReadonlyArray<NamedSlashCommand>;
+   runs: ReadonlyArray<HandoffTimelineRun>;
+   activeThreadEnvironmentId: EnvironmentId;
+   onRevertToTurnCount: (targetTurnCount: number, messageId: MessageId) => void;
+@@ -77,6 +79,8 @@ export interface TimelineRowSharedState {
    onImageExpand: (preview: ExpandedImagePreview) => void;
    displayThreadKey?: string;
    onOpenToolDiff: ((target: ToolCallDiffTarget) => void) | undefined;
@@ -4481,7 +5375,7 @@ index bc3d103a..339e6e3a 100644
    /**
     * Draws a published HTML visual. Unset, the row loads it from the environment; the guest page
     * loads it through its own route.
-@@ -102,7 +104,7 @@ export interface TimelineRowSharedState {
+@@ -102,7 +106,7 @@ export interface TimelineRowSharedState {
    onFileDownload: (attachment: ChatFileAttachment) => void;
    openPullRequest: (event: MouseEvent<HTMLElement>, url: string) => void;
    onToggleWorkGroup: (groupId: string, anchorKey: string) => void;
@@ -4490,7 +5384,7 @@ index bc3d103a..339e6e3a 100644
    onCancelWorktreeSetup: (() => void) | null;
    retryableWorkspacePreparationRunIds: ReadonlySet<RunId>;
    onRetryWorkspacePreparation: ((runId: RunId) => void) | null;
-@@ -142,7 +144,7 @@ export interface WorkGroupViewedImage {
+@@ -142,7 +146,7 @@ export interface WorkGroupViewedImage {
  export const WorkGroupViewCtx = createContext<{
    state: WorkGroupViewState;
    viewedImages: ReadonlyArray<WorkGroupViewedImage>;
@@ -4600,6 +5494,157 @@ index c5b2400a..6b83ce80 100644
      onToggleDiffStable,
      openChangesFromThreadPanelStable,
      openFileSurfaceStable,
+diff --git a/apps/web/src/components/composerLinkDecorations.ts b/apps/web/src/components/composerLinkDecorations.ts
+new file mode 100644
+index 00000000..57829ff4
+--- /dev/null
++++ b/apps/web/src/components/composerLinkDecorations.ts
+@@ -0,0 +1,73 @@
++import { Decoration, Extension } from "@tiptap/core";
++import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
++import { ReactWidgetRenderer } from "@tiptap/react";
++
++import { type ComposerLink, findComposerLinks } from "~/composer-links";
++import { MARKDOWN_SOURCE_MARK } from "~/composer-rich-text";
++import { MarkdownLinkFavicon } from "./chat/MarkdownExternalLink";
++
++// Revealed Markdown source shows inline code as backtick text without the code mark.
++const CODE_SPAN = /(?<!`)(`+)(?!`)[^]*?(?<!`)\1(?!`)/gu;
++
++function collectComposerLinks(doc: ProseMirrorNode): ComposerLink[] {
++  const links: ComposerLink[] = [];
++  doc.descendants((node, pos) => {
++    if (!node.isTextblock) return true;
++    if (node.type.spec.code) return false;
++    // A URL can span several text nodes (part of it bold, say), but not a
++    // chip, a hard break, or inline code.
++    let run = "";
++    let runStart = 0;
++    const flush = () => {
++      for (const link of findComposerLinks(run)) {
++        links.push({ from: runStart + link.from, to: runStart + link.to, host: link.host });
++      }
++      run = "";
++    };
++    node.forEach((child, offset) => {
++      if (child.isText && !child.marks.some((mark) => mark.type.spec.code)) {
++        if (run === "") runStart = pos + 1 + offset;
++        run += child.marks.some((mark) => mark.type.name === MARKDOWN_SOURCE_MARK)
++          ? child.text!.replace(CODE_SPAN, (span) => " ".repeat(span.length))
++          : child.text;
++      } else {
++        flush();
++      }
++    });
++    flush();
++    return false;
++  });
++  return links;
++}
++
++/** Colors bare URLs like the sent message's links and leads each with its site icon. */
++export const ComposerLinkExtension = Extension.create({
++  name: "composerLinks",
++  addDecorations() {
++    const editor = this.editor;
++    return {
++      create: ({ state }) => {
++        const decorations: Decoration[] = [];
++        const occurrencesByHost = new Map<string, number>();
++        for (const link of collectComposerLinks(state.doc)) {
++          // Widget keys must be unique and should not follow positions, or
++          // typing before a link would remount its icon on every keystroke.
++          const occurrence = occurrencesByHost.get(link.host) ?? 0;
++          occurrencesByHost.set(link.host, occurrence + 1);
++          decorations.push(
++            ReactWidgetRenderer(MarkdownLinkFavicon, {
++              editor,
++              pos: link.from,
++              key: `composer-link-favicon:${link.host}:${occurrence}`,
++              props: { host: link.host },
++              className: "composer-link-icon",
++              side: -1,
++            }),
++            Decoration.Inline(link.from, link.to, { class: "composer-link" }),
++          );
++        }
++        return decorations;
++      },
++    };
++  },
++});
+diff --git a/apps/web/src/components/composerSlashCommandDecoration.ts b/apps/web/src/components/composerSlashCommandDecoration.ts
+new file mode 100644
+index 00000000..15bf02e5
+--- /dev/null
++++ b/apps/web/src/components/composerSlashCommandDecoration.ts
+@@ -0,0 +1,66 @@
++import { Extension, type Editor } from "@tiptap/core";
++import { type Node as ProseMirrorNode } from "@tiptap/pm/model";
++import { Plugin, PluginKey } from "@tiptap/pm/state";
++import { Decoration, DecorationSet } from "@tiptap/pm/view";
++
++import { leadingSlashCommand, type NamedSlashCommand } from "../composer-logic";
++
++const SlashCommandPluginKey = new PluginKey<ReadonlyArray<NamedSlashCommand>>(
++  "composer-slash-command",
++);
++
++function slashCommandDecorations(
++  doc: ProseMirrorNode,
++  commands: ReadonlyArray<NamedSlashCommand>,
++): DecorationSet {
++  const block = doc.firstChild;
++  const first = block?.firstChild;
++  // A marked or fenced token serializes with its markers, so it no longer opens the prompt.
++  // That includes a token only partly marked, which runs past the first unmarked text node.
++  if (block?.type.name !== "paragraph" || !first?.text?.startsWith("/") || first.marks.length > 0) {
++    return DecorationSet.empty;
++  }
++  const text = block.textBetween(0, block.content.size, undefined, (leaf) =>
++    leaf.type.name === "hardBreak" ? "\n" : "\ufffc",
++  );
++  const command = leadingSlashCommand(text, commands);
++  if (!command || command.length > first.nodeSize) return DecorationSet.empty;
++  return DecorationSet.create(doc, [
++    Decoration.inline(1, 1 + command.length, { class: "text-info-foreground" }),
++  ]);
++}
++
++const SlashCommandPlugin = new Plugin<ReadonlyArray<NamedSlashCommand>>({
++  key: SlashCommandPluginKey,
++  state: {
++    init: () => [],
++    apply: (transaction, commands) => transaction.getMeta(SlashCommandPluginKey) ?? commands,
++  },
++  props: {
++    decorations(state) {
++      return slashCommandDecorations(state.doc, SlashCommandPluginKey.getState(state) ?? []);
++    },
++  },
++});
++
++export const ComposerSlashCommandExtension = Extension.create({
++  name: "composer-slash-command",
++  addProseMirrorPlugins() {
++    return [SlashCommandPlugin];
++  },
++});
++
++export function setComposerSlashCommands(
++  editor: Editor,
++  commands: ReadonlyArray<NamedSlashCommand>,
++): void {
++  const current = SlashCommandPluginKey.getState(editor.state);
++  if (
++    current?.length === commands.length &&
++    current.every((command, index) => command.name === commands[index]?.name)
++  )
++    return;
++  editor.view.dispatch(
++    editor.state.tr.setMeta(SlashCommandPluginKey, commands).setMeta("addToHistory", false),
++  );
++}
 diff --git a/apps/web/src/components/diffs/additionalFileEdits.ts b/apps/web/src/components/diffs/additionalFileEdits.ts
 new file mode 100644
 index 00000000..431b854c
@@ -4654,6 +5699,195 @@ index 00000000..431b854c
 +    return { files, pending, incomplete };
 +  });
 +}
+diff --git a/apps/web/src/composer-links.test.ts b/apps/web/src/composer-links.test.ts
+new file mode 100644
+index 00000000..623f4d3b
+--- /dev/null
++++ b/apps/web/src/composer-links.test.ts
+@@ -0,0 +1,53 @@
++import { describe, expect, it } from "vite-plus/test";
++
++import { findComposerLinks } from "./composer-links";
++
++function linkTexts(text: string): string[] {
++  return findComposerLinks(text).map(({ from, to }) => text.slice(from, to));
++}
++
++describe("findComposerLinks", () => {
++  it("finds http(s) URLs with their host", () => {
++    const url = "https://github.com/pingdotgg/t3code/pull/22426#pullrequestreview-1";
++    expect(findComposerLinks(`see ${url} now`)).toEqual([
++      { from: 4, to: 4 + url.length, host: "github.com" },
++    ]);
++  });
++
++  it("drops trailing punctuation and unbalanced closing parens", () => {
++    expect(
++      linkTexts("(https://example.com/a), https://example.com/b. [x](https://example.com/c)"),
++    ).toEqual(["https://example.com/a", "https://example.com/b", "https://example.com/c"]);
++    expect(linkTexts("https://en.wikipedia.org/wiki/Foo_(bar)!")).toEqual([
++      "https://en.wikipedia.org/wiki/Foo_(bar)",
++    ]);
++  });
++
++  it("drops entity-like suffixes whole, as GFM does", () => {
++    expect(
++      linkTexts(
++        "https://example.com?q=x&hl; https://example.com/a.&hl;&gt; https://example.com/b&1; https://example.com/c&;",
++      ),
++    ).toEqual([
++      "https://example.com?q=x",
++      "https://example.com/a",
++      "https://example.com/b&1",
++      "https://example.com/c&",
++    ]);
++  });
++
++  it("matches GFM's boundaries and keeps quotes inside the path", () => {
++    expect(
++      linkTexts('[https://github.com] 1https://example.com/a\'b "https://example.com/c"'),
++    ).toEqual(["https://github.com", "https://example.com/a'b", "https://example.com/c"]);
++  });
++
++  it("ignores URLs glued to a letter or without a host", () => {
++    expect(linkTexts("xhttps://example.com https:// ftp://example.com")).toEqual([]);
++  });
++
++  it("trims a long run of closing parens in linear time", () => {
++    const parens = ")".repeat(200_000);
++    expect(linkTexts(`https://example.com${parens}`)).toEqual(["https://example.com"]);
++  });
++});
+diff --git a/apps/web/src/composer-links.ts b/apps/web/src/composer-links.ts
+new file mode 100644
+index 00000000..f6c1cd92
+--- /dev/null
++++ b/apps/web/src/composer-links.ts
+@@ -0,0 +1,47 @@
++import { resolveExternalWebLinkHost } from "./components/chat/externalLinkContextMenu";
++
++export interface ComposerLink {
++  readonly from: number;
++  readonly to: number;
++  readonly host: string;
++}
++
++// Mirrors GFM's autolink literals in the sent message: an http(s) URL not
++// glued to a preceding letter, minus trailing punctuation and unbalanced `)`.
++const URL_PATTERN = /(?<![A-Za-z])https?:\/\/[^\s<]+/giu;
++const TRAILING_PUNCTUATION = new Set(["!", '"', "'", "*", ",", ".", ":", ";", "?", "]", "_", "~"]);
++
++function trimLinkEnd(url: string): string {
++  let unbalancedCloses = 0;
++  for (const character of url) {
++    if (character === "(") unbalancedCloses -= 1;
++    else if (character === ")") unbalancedCloses += 1;
++  }
++  let end = url.length;
++  while (end > 0) {
++    const character = url[end - 1]!;
++    if (character === ";") {
++      // GFM drops an entity-like `&name;` suffix whole, not just its `;`.
++      let nameStart = end - 1;
++      while (nameStart > 0 && /[A-Za-z]/.test(url[nameStart - 1]!)) nameStart -= 1;
++      if (nameStart < end - 1 && url[nameStart - 1] === "&") {
++        end = nameStart - 1;
++        continue;
++      }
++    }
++    if (character === ")" && unbalancedCloses > 0) unbalancedCloses -= 1;
++    else if (!TRAILING_PUNCTUATION.has(character)) break;
++    end -= 1;
++  }
++  return url.slice(0, end);
++}
++
++export function findComposerLinks(text: string): ComposerLink[] {
++  const links: ComposerLink[] = [];
++  for (const match of text.matchAll(URL_PATTERN)) {
++    const url = trimLinkEnd(match[0]);
++    const host = resolveExternalWebLinkHost(url);
++    if (host) links.push({ from: match.index, to: match.index + url.length, host });
++  }
++  return links;
++}
+diff --git a/apps/web/src/composer-logic.test.ts b/apps/web/src/composer-logic.test.ts
+index 4a764b5a..5e541ea3 100644
+--- a/apps/web/src/composer-logic.test.ts
++++ b/apps/web/src/composer-logic.test.ts
+@@ -12,6 +12,7 @@ import {
+   collapseExpandedComposerCursor,
+   composerSubmissionIntentForKey,
+   composerStateAtPromptEnd,
++  leadingSlashCommand,
+   detectComposerTrigger,
+   expandCollapsedComposerCursor,
+ } from "./composer-logic";
+@@ -337,6 +338,24 @@ describe("expandCollapsedComposerCursor", () => {
+   });
+ });
+ 
++describe("leadingSlashCommand", () => {
++  const commands = [{ name: "btw" }, { name: "plugin:review" }];
++
++  it("returns a known command opening the text, as it was typed", () => {
++    expect(leadingSlashCommand("/btw why does this fail?", commands)).toBe("/btw");
++    expect(leadingSlashCommand("/BTW\nline two", commands)).toBe("/BTW");
++    expect(leadingSlashCommand("/plugin:review", commands)).toBe("/plugin:review");
++  });
++
++  it("ignores paths, unknown commands, and commands later in the text", () => {
++    expect(leadingSlashCommand("/btw/notes.md", commands)).toBeNull();
++    expect(leadingSlashCommand("/btwx", commands)).toBeNull();
++    expect(leadingSlashCommand("/", commands)).toBeNull();
++    expect(leadingSlashCommand("ask /btw later", commands)).toBeNull();
++    expect(leadingSlashCommand("/btw", [])).toBeNull();
++  });
++});
++
+ describe("composerStateAtPromptEnd", () => {
+   it("collapses mention chips so the next keystroke lands after the draft", () => {
+     const prompt = carryDisplacedCustomAnswerIntoPrompt("", "see @AGENTS.md please");
+diff --git a/apps/web/src/composer-logic.ts b/apps/web/src/composer-logic.ts
+index 946a14ec..f4b1e476 100644
+--- a/apps/web/src/composer-logic.ts
++++ b/apps/web/src/composer-logic.ts
+@@ -328,6 +328,35 @@ export function composerStateAtPromptEnd(
+   };
+ }
+ 
++export interface NamedSlashCommand {
++  readonly name: string;
++}
++
++/** The `/command` opening a prompt, when it is one of `commands`. */
++export function leadingSlashCommand(
++  text: string,
++  commands: ReadonlyArray<NamedSlashCommand>,
++): string | null {
++  const name = /^\/(\S+)/.exec(text)?.[1];
++  if (!name) return null;
++  const lowerName = name.toLowerCase();
++  return commands.some((command) => command.name.toLowerCase() === lowerName)
++    ? text.slice(0, name.length + 1)
++    : null;
++}
++
++/** The commands the composer runs itself, as its slash menu offers them. */
++export function composerBuiltInSlashCommands(input: {
++  readonly sideChatAvailable: boolean;
++  readonly freshSessionAvailable: boolean;
++}): ReadonlyArray<NamedSlashCommand> {
++  return [
++    { name: "model" },
++    ...(input.sideChatAvailable ? [{ name: "side" }, { name: "btw" }] : []),
++    ...(input.freshSessionAvailable ? [{ name: "clear" }] : []),
++  ];
++}
++
+ /**
+  * A replacement ending in a space swallows one space already after the range, so inserting
+  * `@file ` before existing text does not leave a double space.
 diff --git a/apps/web/src/diffPanelStore.ts b/apps/web/src/diffPanelStore.ts
 index 945972c0..3fda2295 100644
 --- a/apps/web/src/diffPanelStore.ts
@@ -4751,3 +5985,737 @@ index 945972c0..3fda2295 100644
            },
          });
        },
+diff --git a/apps/web/src/i18n/translations/de.json b/apps/web/src/i18n/translations/de.json
+index 2528de06..95d96854 100644
+--- a/apps/web/src/i18n/translations/de.json
++++ b/apps/web/src/i18n/translations/de.json
+@@ -9708,8 +9708,6 @@
+   "5247616dc4bf5c38": "Aus",
+   "d8f19562174b57a4": "Optionen",
+   "3fbd7249c987df12": "Aufwand",
+-  "0ed645b93e33d0b7": "Schnell",
+-  "12cf096dc7f93d43": "Standard",
+   "1ed68d1bf9db2d7a": "Keine Aufwandsstufen",
+   "c4a614427d045f96": "Abbrechen",
+   "b4707ca271ed6492": "Ablehnen",
+@@ -16021,7 +16019,16 @@
+   "e05df18a60c4310e": "Gemeinsame Richtlinie",
+   "1a242d5421628927": "Steuert, ob Hintergrundarbeit laufen darf, nachdem ein abonniertes Intervall ausgelöst wurde.",
+   "77fdf9a4e5c0285d": "Status der Remote-Branches im Hintergrund aktualisieren.",
+-  "f611fca39aa67e8f": [["count", "plural", { "one": "Sekunde", "other": "Sekunden" }]],
++  "f611fca39aa67e8f": [
++    [
++      "count",
++      "plural",
++      {
++        "one": "Sekunde",
++        "other": "Sekunden"
++      }
++    ]
++  ],
+   "ec045fc4902f8611": "Intervall für Anbieterzustand",
+   "bae66b38e31db722": "Verfügbarkeit, Versionen und Anmeldestatus der Anbieter aktualisieren. Aktualisierungen des Modellkatalogs folgen den Update-Prüfungen der Anbieter.",
+   "4105164e21ea3baf": "Energiemonitor des Hosts",
+@@ -23519,5 +23526,29 @@
+   "f706aecb14cff5d5": ["Eingabe: ", ["tokens"], ", ", ["cached"], " im Cache"],
+   "4dfea773d58f15a8": ["Eingabe: ", ["tokens"]],
+   "a9de1f058a7e1f55": ["Ausgabe: ", ["tokens"]],
+-  "eaf3beb8101eccd9": "Nichts ausgewählt"
++  "eaf3beb8101eccd9": "Nichts ausgewählt",
++  "7c71ab431f9a1840": "Some edits to this file are unavailable.",
++  "77897f5f1bf382cc": "No recorded diff available for this file.",
++  "e52fea361d0c5a3b": "Um Genehmigung bitten",
++  "c1cbab25e2b0bb8b": "Für mich genehmigen",
++  "333619a0466bfaf8": "Wie sollen Agentenaktionen genehmigt werden?",
++  "22b99825e8a1eb24": "Mehr erfahren",
++  "b4143a13f7128a67": "Select model",
++  "425b2c7b908e8200": "Model options",
++  "c90f542c68be5972": "Select effort",
++  "bff9b2c1c384f4da": [
++    [
++      "count",
++      "plural",
++      {
++        "one": ["Edited ", ["count"], " file"],
++        "other": ["Edited ", ["count"], " files"]
++      }
++    ]
++  ],
++  "604a78c4f7508741": "Review options to rewind this conversation and restore files, including your own edits.",
++  "cf13b0295c43f9bb": "Undo requires the latest turn and a restorable worktree checkpoint.",
++  "8fd1b7faa12aae61": ["View changes to ", ["path"]],
++  "f510356291976f4f": "Undo",
++  "7321239f9f7b70e3": "View changes"
+ }
+diff --git a/apps/web/src/i18n/translations/en.json b/apps/web/src/i18n/translations/en.json
+index 2800bf39..3269271b 100644
+--- a/apps/web/src/i18n/translations/en.json
++++ b/apps/web/src/i18n/translations/en.json
+@@ -9475,8 +9475,6 @@
+   "5247616dc4bf5c38": "Off",
+   "d8f19562174b57a4": "Options",
+   "3fbd7249c987df12": "Effort",
+-  "0ed645b93e33d0b7": "Fast",
+-  "12cf096dc7f93d43": "Standard",
+   "1ed68d1bf9db2d7a": "No effort levels",
+   "c4a614427d045f96": "Cancel",
+   "b4707ca271ed6492": "Decline",
+@@ -15761,7 +15759,16 @@
+   "e05df18a60c4310e": "Shared policy",
+   "1a242d5421628927": "Controls whether background work may run after a subscribed interval fires.",
+   "77fdf9a4e5c0285d": "Refresh remote branch status in the background.",
+-  "f611fca39aa67e8f": [["count", "plural", { "one": "second", "other": "seconds" }]],
++  "f611fca39aa67e8f": [
++    [
++      "count",
++      "plural",
++      {
++        "one": "second",
++        "other": "seconds"
++      }
++    ]
++  ],
+   "ec045fc4902f8611": "Provider health interval",
+   "bae66b38e31db722": "Refresh provider availability, versions, and auth state. Model catalog updates follow Provider update checks.",
+   "4105164e21ea3baf": "Host power monitor",
+@@ -23149,5 +23156,29 @@
+   "f706aecb14cff5d5": ["Input: ", ["tokens"], ", ", ["cached"], " cached"],
+   "4dfea773d58f15a8": ["Input: ", ["tokens"]],
+   "a9de1f058a7e1f55": ["Output: ", ["tokens"]],
+-  "eaf3beb8101eccd9": "None selected"
++  "eaf3beb8101eccd9": "None selected",
++  "7c71ab431f9a1840": "Some edits to this file are unavailable.",
++  "77897f5f1bf382cc": "No recorded diff available for this file.",
++  "e52fea361d0c5a3b": "Ask for approval",
++  "c1cbab25e2b0bb8b": "Approve for me",
++  "333619a0466bfaf8": "How should agent actions be approved?",
++  "22b99825e8a1eb24": "Learn more",
++  "b4143a13f7128a67": "Select model",
++  "425b2c7b908e8200": "Model options",
++  "c90f542c68be5972": "Select effort",
++  "bff9b2c1c384f4da": [
++    [
++      "count",
++      "plural",
++      {
++        "one": ["Edited ", ["count"], " file"],
++        "other": ["Edited ", ["count"], " files"]
++      }
++    ]
++  ],
++  "604a78c4f7508741": "Review options to rewind this conversation and restore files, including your own edits.",
++  "cf13b0295c43f9bb": "Undo requires the latest turn and a restorable worktree checkpoint.",
++  "8fd1b7faa12aae61": ["View changes to ", ["path"]],
++  "f510356291976f4f": "Undo",
++  "7321239f9f7b70e3": "View changes"
+ }
+diff --git a/apps/web/src/i18n/translations/es.json b/apps/web/src/i18n/translations/es.json
+index 5fc75322..0154cb86 100644
+--- a/apps/web/src/i18n/translations/es.json
++++ b/apps/web/src/i18n/translations/es.json
+@@ -9618,8 +9618,6 @@
+   "5247616dc4bf5c38": "Desactivado",
+   "d8f19562174b57a4": "Opciones",
+   "3fbd7249c987df12": "Esfuerzo",
+-  "0ed645b93e33d0b7": "Rápido",
+-  "12cf096dc7f93d43": "Estándar",
+   "1ed68d1bf9db2d7a": "Sin niveles de esfuerzo",
+   "c4a614427d045f96": "Cancelar",
+   "b4707ca271ed6492": "Rechazar",
+@@ -15952,7 +15950,16 @@
+   "e05df18a60c4310e": "Política compartida",
+   "1a242d5421628927": "Controla si el trabajo en segundo plano puede ejecutarse cuando vence un intervalo suscrito.",
+   "77fdf9a4e5c0285d": "Actualiza en segundo plano el estado de las ramas remotas.",
+-  "f611fca39aa67e8f": [["count", "plural", { "one": "segundo", "other": "segundos" }]],
++  "f611fca39aa67e8f": [
++    [
++      "count",
++      "plural",
++      {
++        "one": "segundo",
++        "other": "segundos"
++      }
++    ]
++  ],
+   "ec045fc4902f8611": "Intervalo de estado de los proveedores",
+   "bae66b38e31db722": "Actualiza la disponibilidad, las versiones y el estado de autenticación de los proveedores. Las actualizaciones del catálogo de modelos siguen a las comprobaciones de actualización de proveedores.",
+   "4105164e21ea3baf": "Monitor de energía del host",
+@@ -23449,5 +23456,29 @@
+   "f706aecb14cff5d5": ["Entrada: ", ["tokens"], ", ", ["cached"], " en caché"],
+   "4dfea773d58f15a8": ["Entrada: ", ["tokens"]],
+   "a9de1f058a7e1f55": ["Salida: ", ["tokens"]],
+-  "eaf3beb8101eccd9": "Ninguna opción seleccionada"
++  "eaf3beb8101eccd9": "Ninguna opción seleccionada",
++  "7c71ab431f9a1840": "Some edits to this file are unavailable.",
++  "77897f5f1bf382cc": "No recorded diff available for this file.",
++  "e52fea361d0c5a3b": "Pedir aprobación",
++  "c1cbab25e2b0bb8b": "Aprobar por mí",
++  "333619a0466bfaf8": "¿Cómo se aprueban las acciones del agente?",
++  "22b99825e8a1eb24": "Más información",
++  "b4143a13f7128a67": "Select model",
++  "425b2c7b908e8200": "Model options",
++  "c90f542c68be5972": "Select effort",
++  "bff9b2c1c384f4da": [
++    [
++      "count",
++      "plural",
++      {
++        "one": ["Edited ", ["count"], " file"],
++        "other": ["Edited ", ["count"], " files"]
++      }
++    ]
++  ],
++  "604a78c4f7508741": "Review options to rewind this conversation and restore files, including your own edits.",
++  "cf13b0295c43f9bb": "Undo requires the latest turn and a restorable worktree checkpoint.",
++  "8fd1b7faa12aae61": ["View changes to ", ["path"]],
++  "f510356291976f4f": "Undo",
++  "7321239f9f7b70e3": "View changes"
+ }
+diff --git a/apps/web/src/i18n/translations/fr.json b/apps/web/src/i18n/translations/fr.json
+index 2c5329d7..85e18213 100644
+--- a/apps/web/src/i18n/translations/fr.json
++++ b/apps/web/src/i18n/translations/fr.json
+@@ -9680,8 +9680,6 @@
+   "5247616dc4bf5c38": "Désactivé",
+   "d8f19562174b57a4": "Options",
+   "3fbd7249c987df12": "Effort",
+-  "0ed645b93e33d0b7": "Rapide",
+-  "12cf096dc7f93d43": "Standard",
+   "1ed68d1bf9db2d7a": "Aucun niveau d’effort",
+   "c4a614427d045f96": "Annuler",
+   "b4707ca271ed6492": "Refuser",
+@@ -16032,7 +16030,16 @@
+   "e05df18a60c4310e": "Politique partagée",
+   "1a242d5421628927": "Détermine si le travail en arrière-plan peut s’exécuter après le déclenchement d’un intervalle abonné.",
+   "77fdf9a4e5c0285d": "Actualiser l’état des branches distantes en arrière-plan.",
+-  "f611fca39aa67e8f": [["count", "plural", { "one": "seconde", "other": "secondes" }]],
++  "f611fca39aa67e8f": [
++    [
++      "count",
++      "plural",
++      {
++        "one": "seconde",
++        "other": "secondes"
++      }
++    ]
++  ],
+   "ec045fc4902f8611": "Intervalle de santé des fournisseurs",
+   "bae66b38e31db722": "Actualise la disponibilité, les versions et l’état d’authentification des fournisseurs. Les mises à jour du catalogue de modèles suivent les vérifications de mise à jour des fournisseurs.",
+   "4105164e21ea3baf": "Moniteur d’alimentation de l’hôte",
+@@ -23556,5 +23563,29 @@
+   "f706aecb14cff5d5": ["Entrée : ", ["tokens"], ", ", ["cached"], " en cache"],
+   "4dfea773d58f15a8": ["Entrée : ", ["tokens"]],
+   "a9de1f058a7e1f55": ["Sortie : ", ["tokens"]],
+-  "eaf3beb8101eccd9": "Aucune sélection"
++  "eaf3beb8101eccd9": "Aucune sélection",
++  "7c71ab431f9a1840": "Some edits to this file are unavailable.",
++  "77897f5f1bf382cc": "No recorded diff available for this file.",
++  "e52fea361d0c5a3b": "Demander mon accord",
++  "c1cbab25e2b0bb8b": "Approuver pour moi",
++  "333619a0466bfaf8": "Comment approuver les actions de l’agent ?",
++  "22b99825e8a1eb24": "En savoir plus",
++  "b4143a13f7128a67": "Select model",
++  "425b2c7b908e8200": "Model options",
++  "c90f542c68be5972": "Select effort",
++  "bff9b2c1c384f4da": [
++    [
++      "count",
++      "plural",
++      {
++        "one": ["Edited ", ["count"], " file"],
++        "other": ["Edited ", ["count"], " files"]
++      }
++    ]
++  ],
++  "604a78c4f7508741": "Review options to rewind this conversation and restore files, including your own edits.",
++  "cf13b0295c43f9bb": "Undo requires the latest turn and a restorable worktree checkpoint.",
++  "8fd1b7faa12aae61": ["View changes to ", ["path"]],
++  "f510356291976f4f": "Undo",
++  "7321239f9f7b70e3": "View changes"
+ }
+diff --git a/apps/web/src/i18n/translations/ja.json b/apps/web/src/i18n/translations/ja.json
+index a5af5470..fcb83864 100644
+--- a/apps/web/src/i18n/translations/ja.json
++++ b/apps/web/src/i18n/translations/ja.json
+@@ -9131,8 +9131,6 @@
+   "5247616dc4bf5c38": "オフ",
+   "d8f19562174b57a4": "オプション",
+   "3fbd7249c987df12": "推論レベル",
+-  "0ed645b93e33d0b7": "高速",
+-  "12cf096dc7f93d43": "標準",
+   "1ed68d1bf9db2d7a": "推論レベルはありません",
+   "c4a614427d045f96": "キャンセル",
+   "b4707ca271ed6492": "拒否",
+@@ -15150,7 +15148,15 @@
+   "e05df18a60c4310e": "共有ポリシー",
+   "1a242d5421628927": "購読した間隔が経過した後に、バックグラウンド作業を実行してよいかを制御します。",
+   "77fdf9a4e5c0285d": "リモートブランチの状態をバックグラウンドで更新します。",
+-  "f611fca39aa67e8f": [["count", "plural", { "other": "秒" }]],
++  "f611fca39aa67e8f": [
++    [
++      "count",
++      "plural",
++      {
++        "other": "秒"
++      }
++    ]
++  ],
+   "ec045fc4902f8611": "プロバイダーの状態確認の間隔",
+   "bae66b38e31db722": "プロバイダーの利用可否、バージョン、認証状態を更新します。モデルカタログの更新はプロバイダーの更新確認に従います。",
+   "4105164e21ea3baf": "ホストの電源モニター",
+@@ -22382,7 +22388,13 @@
+   "aefb74928bd5de6a": "対応済みにする",
+   "4412f47232ce48f8": "引き継ぐ",
+   "079c938b15263152": [
+-    ["count", "plural", { "other": ["プルリクエストのあるスレッド ", ["shown"], " 件"] }]
++    [
++      "count",
++      "plural",
++      {
++        "other": ["プルリクエストのあるスレッド ", ["shown"], " 件"]
++      }
++    ]
+   ],
+   "41c31c6ea26aba37": "整理",
+   "cdba86ce40c29852": "引き継ぐ",
+@@ -22409,5 +22421,29 @@
+   "f706aecb14cff5d5": ["入力: ", ["tokens"], ", ", ["cached"], " キャッシュ済み"],
+   "4dfea773d58f15a8": ["入力: ", ["tokens"]],
+   "a9de1f058a7e1f55": ["出力: ", ["tokens"]],
+-  "eaf3beb8101eccd9": "選択なし"
++  "eaf3beb8101eccd9": "選択なし",
++  "7c71ab431f9a1840": "Some edits to this file are unavailable.",
++  "77897f5f1bf382cc": "No recorded diff available for this file.",
++  "e52fea361d0c5a3b": "承認を求める",
++  "c1cbab25e2b0bb8b": "代わりに承認する",
++  "333619a0466bfaf8": "エージェントの操作をどう承認しますか？",
++  "22b99825e8a1eb24": "詳細を見る",
++  "b4143a13f7128a67": "Select model",
++  "425b2c7b908e8200": "Model options",
++  "c90f542c68be5972": "Select effort",
++  "bff9b2c1c384f4da": [
++    [
++      "count",
++      "plural",
++      {
++        "one": ["Edited ", ["count"], " file"],
++        "other": ["Edited ", ["count"], " files"]
++      }
++    ]
++  ],
++  "604a78c4f7508741": "Review options to rewind this conversation and restore files, including your own edits.",
++  "cf13b0295c43f9bb": "Undo requires the latest turn and a restorable worktree checkpoint.",
++  "8fd1b7faa12aae61": ["View changes to ", ["path"]],
++  "f510356291976f4f": "Undo",
++  "7321239f9f7b70e3": "View changes"
+ }
+diff --git a/apps/web/src/i18n/translations/ko.json b/apps/web/src/i18n/translations/ko.json
+index 4b6287fd..8231c2fa 100644
+--- a/apps/web/src/i18n/translations/ko.json
++++ b/apps/web/src/i18n/translations/ko.json
+@@ -9025,8 +9025,6 @@
+   "5247616dc4bf5c38": "꺼짐",
+   "d8f19562174b57a4": "옵션",
+   "3fbd7249c987df12": "추론 수준",
+-  "0ed645b93e33d0b7": "빠름",
+-  "12cf096dc7f93d43": "표준",
+   "1ed68d1bf9db2d7a": "추론 수준 없음",
+   "c4a614427d045f96": "취소",
+   "b4707ca271ed6492": "거부",
+@@ -15068,7 +15066,15 @@
+   "e05df18a60c4310e": "공유 정책",
+   "1a242d5421628927": "구독한 간격이 도래한 후 백그라운드 작업 실행 여부를 제어합니다.",
+   "77fdf9a4e5c0285d": "백그라운드에서 원격 브랜치 상태를 새로 고칩니다.",
+-  "f611fca39aa67e8f": [["count", "plural", { "other": "초" }]],
++  "f611fca39aa67e8f": [
++    [
++      "count",
++      "plural",
++      {
++        "other": "초"
++      }
++    ]
++  ],
+   "ec045fc4902f8611": "제공자 상태 확인 간격",
+   "bae66b38e31db722": "제공자 사용 가능 여부, 버전, 인증 상태를 새로 고칩니다. 모델 카탈로그 업데이트는 제공자 업데이트 확인을 따릅니다.",
+   "4105164e21ea3baf": "호스트 전원 모니터",
+@@ -22215,7 +22221,13 @@
+   "aefb74928bd5de6a": "정리",
+   "4412f47232ce48f8": "넘기기",
+   "079c938b15263152": [
+-    ["count", "plural", { "other": ["풀 리퀘스트가 있는 스레드 ", ["shown"], "개"] }]
++    [
++      "count",
++      "plural",
++      {
++        "other": ["풀 리퀘스트가 있는 스레드 ", ["shown"], "개"]
++      }
++    ]
+   ],
+   "41c31c6ea26aba37": "분류",
+   "cdba86ce40c29852": "전달",
+@@ -22242,5 +22254,29 @@
+   "f706aecb14cff5d5": ["입력: ", ["tokens"], ", ", ["cached"], " 캐시됨"],
+   "4dfea773d58f15a8": ["입력: ", ["tokens"]],
+   "a9de1f058a7e1f55": ["출력: ", ["tokens"]],
+-  "eaf3beb8101eccd9": "선택한 항목 없음"
++  "eaf3beb8101eccd9": "선택한 항목 없음",
++  "7c71ab431f9a1840": "Some edits to this file are unavailable.",
++  "77897f5f1bf382cc": "No recorded diff available for this file.",
++  "e52fea361d0c5a3b": "승인 요청",
++  "c1cbab25e2b0bb8b": "대신 승인",
++  "333619a0466bfaf8": "에이전트의 작업을 어떻게 승인할까요?",
++  "22b99825e8a1eb24": "자세히 알아보기",
++  "b4143a13f7128a67": "Select model",
++  "425b2c7b908e8200": "Model options",
++  "c90f542c68be5972": "Select effort",
++  "bff9b2c1c384f4da": [
++    [
++      "count",
++      "plural",
++      {
++        "one": ["Edited ", ["count"], " file"],
++        "other": ["Edited ", ["count"], " files"]
++      }
++    ]
++  ],
++  "604a78c4f7508741": "Review options to rewind this conversation and restore files, including your own edits.",
++  "cf13b0295c43f9bb": "Undo requires the latest turn and a restorable worktree checkpoint.",
++  "8fd1b7faa12aae61": ["View changes to ", ["path"]],
++  "f510356291976f4f": "Undo",
++  "7321239f9f7b70e3": "View changes"
+ }
+diff --git a/apps/web/src/i18n/translations/pl.json b/apps/web/src/i18n/translations/pl.json
+index b1c6969e..c52a5ea9 100644
+--- a/apps/web/src/i18n/translations/pl.json
++++ b/apps/web/src/i18n/translations/pl.json
+@@ -10583,8 +10583,6 @@
+   "5247616dc4bf5c38": "Wyłączone",
+   "d8f19562174b57a4": "Opcje",
+   "3fbd7249c987df12": "Wysiłek",
+-  "0ed645b93e33d0b7": "Szybki",
+-  "12cf096dc7f93d43": "Standardowy",
+   "1ed68d1bf9db2d7a": "Brak poziomów wysiłku",
+   "c4a614427d045f96": "Anuluj",
+   "b4707ca271ed6492": "Odrzuć",
+@@ -17307,7 +17305,12 @@
+     [
+       "count",
+       "plural",
+-      { "few": "sekundy", "many": "sekund", "one": "sekunda", "other": "sekundy" }
++      {
++        "few": "sekundy",
++        "many": "sekund",
++        "one": "sekunda",
++        "other": "sekundy"
++      }
+     ]
+   ],
+   "ec045fc4902f8611": "Interwał sprawdzania stanu dostawcy",
+@@ -25099,5 +25102,29 @@
+   "f706aecb14cff5d5": ["Wejście: ", ["tokens"], ", ", ["cached"], " z pamięci podręcznej"],
+   "4dfea773d58f15a8": ["Wejście: ", ["tokens"]],
+   "a9de1f058a7e1f55": ["Wyjście: ", ["tokens"]],
+-  "eaf3beb8101eccd9": "Nic nie wybrano"
++  "eaf3beb8101eccd9": "Nic nie wybrano",
++  "7c71ab431f9a1840": "Some edits to this file are unavailable.",
++  "77897f5f1bf382cc": "No recorded diff available for this file.",
++  "e52fea361d0c5a3b": "Pytaj o zgodę",
++  "c1cbab25e2b0bb8b": "Zatwierdzaj za mnie",
++  "333619a0466bfaf8": "Jak zatwierdzać działania agenta?",
++  "22b99825e8a1eb24": "Dowiedz się więcej",
++  "b4143a13f7128a67": "Select model",
++  "425b2c7b908e8200": "Model options",
++  "c90f542c68be5972": "Select effort",
++  "bff9b2c1c384f4da": [
++    [
++      "count",
++      "plural",
++      {
++        "one": ["Edited ", ["count"], " file"],
++        "other": ["Edited ", ["count"], " files"]
++      }
++    ]
++  ],
++  "604a78c4f7508741": "Review options to rewind this conversation and restore files, including your own edits.",
++  "cf13b0295c43f9bb": "Undo requires the latest turn and a restorable worktree checkpoint.",
++  "8fd1b7faa12aae61": ["View changes to ", ["path"]],
++  "f510356291976f4f": "Undo",
++  "7321239f9f7b70e3": "View changes"
+ }
+diff --git a/apps/web/src/i18n/translations/pt-BR.json b/apps/web/src/i18n/translations/pt-BR.json
+index df6172a2..ffc1ba87 100644
+--- a/apps/web/src/i18n/translations/pt-BR.json
++++ b/apps/web/src/i18n/translations/pt-BR.json
+@@ -9658,8 +9658,6 @@
+   "5247616dc4bf5c38": "Desativado",
+   "d8f19562174b57a4": "Opções",
+   "3fbd7249c987df12": "Esforço",
+-  "0ed645b93e33d0b7": "Rápido",
+-  "12cf096dc7f93d43": "Padrão",
+   "1ed68d1bf9db2d7a": "Nenhum nível de esforço",
+   "c4a614427d045f96": "Cancelar",
+   "b4707ca271ed6492": "Recusar",
+@@ -15991,7 +15989,16 @@
+   "e05df18a60c4310e": "Política compartilhada",
+   "1a242d5421628927": "Controla se o trabalho em segundo plano pode rodar depois que um intervalo inscrito dispara.",
+   "77fdf9a4e5c0285d": "Atualiza o status dos branches remotos em segundo plano.",
+-  "f611fca39aa67e8f": [["count", "plural", { "one": "segundo", "other": "segundos" }]],
++  "f611fca39aa67e8f": [
++    [
++      "count",
++      "plural",
++      {
++        "one": "segundo",
++        "other": "segundos"
++      }
++    ]
++  ],
+   "ec045fc4902f8611": "Intervalo de saúde dos provedores",
+   "bae66b38e31db722": "Atualiza a disponibilidade, as versões e o estado de autenticação dos provedores. As atualizações do catálogo de modelos seguem as verificações de atualização dos provedores.",
+   "4105164e21ea3baf": "Monitor de energia do host",
+@@ -23457,5 +23464,29 @@
+   "f706aecb14cff5d5": ["Entrada: ", ["tokens"], ", ", ["cached"], " em cache"],
+   "4dfea773d58f15a8": ["Entrada: ", ["tokens"]],
+   "a9de1f058a7e1f55": ["Saída: ", ["tokens"]],
+-  "eaf3beb8101eccd9": "Nenhuma opção selecionada"
++  "eaf3beb8101eccd9": "Nenhuma opção selecionada",
++  "7c71ab431f9a1840": "Some edits to this file are unavailable.",
++  "77897f5f1bf382cc": "No recorded diff available for this file.",
++  "e52fea361d0c5a3b": "Pedir aprovação",
++  "c1cbab25e2b0bb8b": "Aprovar por mim",
++  "333619a0466bfaf8": "Como aprovar as ações do agente?",
++  "22b99825e8a1eb24": "Saiba mais",
++  "b4143a13f7128a67": "Select model",
++  "425b2c7b908e8200": "Model options",
++  "c90f542c68be5972": "Select effort",
++  "bff9b2c1c384f4da": [
++    [
++      "count",
++      "plural",
++      {
++        "one": ["Edited ", ["count"], " file"],
++        "other": ["Edited ", ["count"], " files"]
++      }
++    ]
++  ],
++  "604a78c4f7508741": "Review options to rewind this conversation and restore files, including your own edits.",
++  "cf13b0295c43f9bb": "Undo requires the latest turn and a restorable worktree checkpoint.",
++  "8fd1b7faa12aae61": ["View changes to ", ["path"]],
++  "f510356291976f4f": "Undo",
++  "7321239f9f7b70e3": "View changes"
+ }
+diff --git a/apps/web/src/i18n/translations/ru.json b/apps/web/src/i18n/translations/ru.json
+index 5c352354..ecb899e3 100644
+--- a/apps/web/src/i18n/translations/ru.json
++++ b/apps/web/src/i18n/translations/ru.json
+@@ -10504,8 +10504,6 @@
+   "5247616dc4bf5c38": "Выкл.",
+   "d8f19562174b57a4": "Параметры",
+   "3fbd7249c987df12": "Усилие",
+-  "0ed645b93e33d0b7": "Быстро",
+-  "12cf096dc7f93d43": "Стандартно",
+   "1ed68d1bf9db2d7a": "Нет уровней усилия",
+   "c4a614427d045f96": "Отменить",
+   "b4707ca271ed6492": "Отклонить",
+@@ -17106,7 +17104,12 @@
+     [
+       "count",
+       "plural",
+-      { "few": "секунды", "many": "секунд", "one": "секунда", "other": "секунды" }
++      {
++        "few": "секунды",
++        "many": "секунд",
++        "one": "секунда",
++        "other": "секунды"
++      }
+     ]
+   ],
+   "ec045fc4902f8611": "Интервал проверки провайдеров",
+@@ -24945,5 +24948,29 @@
+   "f706aecb14cff5d5": ["Ввод: ", ["tokens"], ", ", ["cached"], " из кэша"],
+   "4dfea773d58f15a8": ["Ввод: ", ["tokens"]],
+   "a9de1f058a7e1f55": ["Вывод: ", ["tokens"]],
+-  "eaf3beb8101eccd9": "Ничего не выбрано"
++  "eaf3beb8101eccd9": "Ничего не выбрано",
++  "7c71ab431f9a1840": "Some edits to this file are unavailable.",
++  "77897f5f1bf382cc": "No recorded diff available for this file.",
++  "e52fea361d0c5a3b": "Запрашивать одобрение",
++  "c1cbab25e2b0bb8b": "Одобрять за меня",
++  "333619a0466bfaf8": "Как одобрять действия агента?",
++  "22b99825e8a1eb24": "Подробнее",
++  "b4143a13f7128a67": "Select model",
++  "425b2c7b908e8200": "Model options",
++  "c90f542c68be5972": "Select effort",
++  "bff9b2c1c384f4da": [
++    [
++      "count",
++      "plural",
++      {
++        "one": ["Edited ", ["count"], " file"],
++        "other": ["Edited ", ["count"], " files"]
++      }
++    ]
++  ],
++  "604a78c4f7508741": "Review options to rewind this conversation and restore files, including your own edits.",
++  "cf13b0295c43f9bb": "Undo requires the latest turn and a restorable worktree checkpoint.",
++  "8fd1b7faa12aae61": ["View changes to ", ["path"]],
++  "f510356291976f4f": "Undo",
++  "7321239f9f7b70e3": "View changes"
+ }
+diff --git a/apps/web/src/i18n/translations/sv.json b/apps/web/src/i18n/translations/sv.json
+index 8e35cff2..c73bce4a 100644
+--- a/apps/web/src/i18n/translations/sv.json
++++ b/apps/web/src/i18n/translations/sv.json
+@@ -9574,8 +9574,6 @@
+   "5247616dc4bf5c38": "Av",
+   "d8f19562174b57a4": "Alternativ",
+   "3fbd7249c987df12": "Ansträngning",
+-  "0ed645b93e33d0b7": "Snabb",
+-  "12cf096dc7f93d43": "Standard",
+   "1ed68d1bf9db2d7a": "Inga ansträngningsnivåer",
+   "c4a614427d045f96": "Avbryt",
+   "b4707ca271ed6492": "Avböj",
+@@ -15877,7 +15875,16 @@
+   "e05df18a60c4310e": "Delad policy",
+   "1a242d5421628927": "Styr om bakgrundsarbete får köras efter att ett prenumererat intervall har utlösts.",
+   "77fdf9a4e5c0285d": "Uppdatera status för fjärrgrenar i bakgrunden.",
+-  "f611fca39aa67e8f": [["count", "plural", { "one": "sekund", "other": "sekunder" }]],
++  "f611fca39aa67e8f": [
++    [
++      "count",
++      "plural",
++      {
++        "one": "sekund",
++        "other": "sekunder"
++      }
++    ]
++  ],
+   "ec045fc4902f8611": "Intervall för leverantörshälsa",
+   "bae66b38e31db722": "Uppdatera leverantörernas tillgänglighet, versioner och autentiseringsstatus. Uppdateringar av modellkatalogen följer leverantörens uppdateringskontroller.",
+   "4105164e21ea3baf": "Strömövervakning av värd",
+@@ -23290,5 +23297,29 @@
+   "f706aecb14cff5d5": ["Indata: ", ["tokens"], ", ", ["cached"], " cachade"],
+   "4dfea773d58f15a8": ["Indata: ", ["tokens"]],
+   "a9de1f058a7e1f55": ["Utdata: ", ["tokens"]],
+-  "eaf3beb8101eccd9": "Inget valt"
++  "eaf3beb8101eccd9": "Inget valt",
++  "7c71ab431f9a1840": "Some edits to this file are unavailable.",
++  "77897f5f1bf382cc": "No recorded diff available for this file.",
++  "e52fea361d0c5a3b": "Be om godkännande",
++  "c1cbab25e2b0bb8b": "Godkänn åt mig",
++  "333619a0466bfaf8": "Hur ska agentens åtgärder godkännas?",
++  "22b99825e8a1eb24": "Läs mer",
++  "b4143a13f7128a67": "Select model",
++  "425b2c7b908e8200": "Model options",
++  "c90f542c68be5972": "Select effort",
++  "bff9b2c1c384f4da": [
++    [
++      "count",
++      "plural",
++      {
++        "one": ["Edited ", ["count"], " file"],
++        "other": ["Edited ", ["count"], " files"]
++      }
++    ]
++  ],
++  "604a78c4f7508741": "Review options to rewind this conversation and restore files, including your own edits.",
++  "cf13b0295c43f9bb": "Undo requires the latest turn and a restorable worktree checkpoint.",
++  "8fd1b7faa12aae61": ["View changes to ", ["path"]],
++  "f510356291976f4f": "Undo",
++  "7321239f9f7b70e3": "View changes"
+ }
+diff --git a/apps/web/src/i18n/translations/zh.json b/apps/web/src/i18n/translations/zh.json
+index b01b381f..c89463e6 100644
+--- a/apps/web/src/i18n/translations/zh.json
++++ b/apps/web/src/i18n/translations/zh.json
+@@ -8822,8 +8822,6 @@
+   "5247616dc4bf5c38": "关闭",
+   "d8f19562174b57a4": "选项",
+   "3fbd7249c987df12": "推理强度",
+-  "0ed645b93e33d0b7": "快速",
+-  "12cf096dc7f93d43": "标准",
+   "1ed68d1bf9db2d7a": "没有可选的推理强度",
+   "c4a614427d045f96": "取消",
+   "b4707ca271ed6492": "拒绝",
+@@ -14795,7 +14793,15 @@
+   "e05df18a60c4310e": "共享策略",
+   "1a242d5421628927": "控制后台任务达到设定间隔后是否允许运行。",
+   "77fdf9a4e5c0285d": "在后台刷新远程分支状态。",
+-  "f611fca39aa67e8f": [["count", "plural", { "other": "秒" }]],
++  "f611fca39aa67e8f": [
++    [
++      "count",
++      "plural",
++      {
++        "other": "秒"
++      }
++    ]
++  ],
+   "ec045fc4902f8611": "提供方状态检查间隔",
+   "bae66b38e31db722": "刷新提供方的可用状态、版本和认证状态。模型目录是否更新取决于“提供方更新检查”设置。",
+   "4105164e21ea3baf": "主机电源监测",
+@@ -21839,7 +21845,15 @@
+   "1d0c0c1419decff5": "置顶",
+   "aefb74928bd5de6a": "搞定",
+   "4412f47232ce48f8": "移交",
+-  "079c938b15263152": [["count", "plural", { "other": [["shown"], "个包含拉取请求的线程"] }]],
++  "079c938b15263152": [
++    [
++      "count",
++      "plural",
++      {
++        "other": [["shown"], "个包含拉取请求的线程"]
++      }
++    ]
++  ],
+   "41c31c6ea26aba37": "整理",
+   "cdba86ce40c29852": "交接",
+   "1957ad8996a70911": [
+@@ -21865,5 +21879,29 @@
+   "f706aecb14cff5d5": ["输入：", ["tokens"], ", ", ["cached"], " 已缓存"],
+   "4dfea773d58f15a8": ["输入：", ["tokens"]],
+   "a9de1f058a7e1f55": ["输出：", ["tokens"]],
+-  "eaf3beb8101eccd9": "未选择任何选项"
++  "eaf3beb8101eccd9": "未选择任何选项",
++  "7c71ab431f9a1840": "Some edits to this file are unavailable.",
++  "77897f5f1bf382cc": "No recorded diff available for this file.",
++  "e52fea361d0c5a3b": "请求批准",
++  "c1cbab25e2b0bb8b": "代我批准",
++  "333619a0466bfaf8": "如何批准智能体的操作？",
++  "22b99825e8a1eb24": "了解更多",
++  "b4143a13f7128a67": "Select model",
++  "425b2c7b908e8200": "Model options",
++  "c90f542c68be5972": "Select effort",
++  "bff9b2c1c384f4da": [
++    [
++      "count",
++      "plural",
++      {
++        "one": ["Edited ", ["count"], " file"],
++        "other": ["Edited ", ["count"], " files"]
++      }
++    ]
++  ],
++  "604a78c4f7508741": "Review options to rewind this conversation and restore files, including your own edits.",
++  "cf13b0295c43f9bb": "Undo requires the latest turn and a restorable worktree checkpoint.",
++  "8fd1b7faa12aae61": ["View changes to ", ["path"]],
++  "f510356291976f4f": "Undo",
++  "7321239f9f7b70e3": "View changes"
+ }
+diff --git a/apps/web/src/index.css b/apps/web/src/index.css
+index 718164bc..bb986583 100644
+--- a/apps/web/src/index.css
++++ b/apps/web/src/index.css
+@@ -2729,6 +2729,11 @@ code {
+   padding: 0.05em 0.25em;
+ }
+ 
++.composer-tiptap .composer-link,
++.composer-tiptap .composer-link-icon {
++  color: var(--info-foreground);
++}
++
+ /* Markdown delimiters shown, as editable text, around styled text with the caret in it. */
+ .composer-rich-marker {
+   color: var(--muted-foreground);
