@@ -2438,7 +2438,7 @@ index 8370d99b..5ffc7d46 100644
    const brandIcon = sourceControlHostIcon(host);
    const faviconUrl = brandIcon ? null : faviconUrlForOrigin(`https://${host}`);
 diff --git a/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx b/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
-index 64161356..2104d21b 100644
+index 64161356..3a97f89f 100644
 --- a/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
 +++ b/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
 @@ -16,6 +16,7 @@ import {
@@ -2459,7 +2459,7 @@ index 64161356..2104d21b 100644
  import { act, fakeTimers, render, stubGlobal } from "../../../test/render";
  import { RevertConfirmHost, openRevertConfirm } from "./ChatOverlayHosts";
  import { MessagesTimeline } from "./MessagesTimeline";
-@@ -279,6 +282,334 @@ function setup({ scheduledTasks = [] as ReadonlyArray<{ id: string; title: strin
+@@ -279,6 +282,331 @@ function setup({ scheduledTasks = [] as ReadonlyArray<{ id: string; title: strin
  const TASK_ID = ScheduledTaskId.make("task-1");
  const AUTOMATION_PROMPT = "Triage the inbox\n\nLabel every new issue and close duplicates.";
  
@@ -2624,6 +2624,7 @@ index 64161356..2104d21b 100644
 +    await click(screen.button(/^Worked for/));
 +    await vi.waitFor(() => expect(screen.buttons(/^Edited.*luau/)).toHaveLength(3));
 +    const rows = screen.buttons(/^Edited.*luau/);
++    expect(rows[0]!.closest("[data-trace-edits]")!.querySelectorAll("button")).toHaveLength(3);
 +    expect(rows.map((row) => row.textContent)).toEqual([
 +      "EditedGravestoneEffect.luau+1-1",
 +      "EditedUnitHoverManager.luau+2-1",
@@ -2640,10 +2641,6 @@ index 64161356..2104d21b 100644
 +      );
 +    }
 +    expect(onOpenToolDiff).not.toHaveBeenCalled();
-+    await click(screen.button("Open diff · src/UnitHoverManager.luau"));
-+    expect(onOpenToolDiff).toHaveBeenCalledWith(
-+      expect.objectContaining({ itemId: "patch", focusedFile: "src/UnitHoverManager.luau" }),
-+    );
 +    await click(screen.button(/^Deletedapp.ts/));
 +    expect(onOpenToolDiff).toHaveBeenCalledWith(
 +      expect.objectContaining({ itemId: "deleted", focusedFile: "src/app.ts" }),
@@ -2794,7 +2791,7 @@ index 64161356..2104d21b 100644
  it("opens Edit on the first destination prompt and only offers a conversation rewind", async () => {
    const props = baseProps();
    const runs = ["failed", "destination", "later"].map((id) => RunId.make(id));
-@@ -400,6 +731,65 @@ describe("MessagesTimeline work rows", () => {
+@@ -400,6 +728,65 @@ describe("MessagesTimeline work rows", () => {
      },
    );
  
@@ -2860,7 +2857,7 @@ index 64161356..2104d21b 100644
    it("keeps following a streaming turn after a heading is expanded at the bottom", async () => {
      const props = { ...baseProps(), isWorking: true };
      const runId = RunId.make("live-run");
-@@ -660,7 +1050,9 @@ describe("MessagesTimeline work rows", () => {
+@@ -660,7 +1047,9 @@ describe("MessagesTimeline work rows", () => {
      await click(output);
      expect(toggle.getAttribute("aria-expanded")).toBe("true");
      await click(toggle);
@@ -2871,7 +2868,7 @@ index 64161356..2104d21b 100644
    });
  
    it("shows the absolute path once in an expanded missing-file error", async () => {
-@@ -2379,6 +2771,53 @@ it("keeps concurrent approvals actionable outside collapsed work and restores se
+@@ -2379,6 +2768,53 @@ it("keeps concurrent approvals actionable outside collapsed work and restores se
    await expect.element(screen.getByText("Open the current tab", { exact: true })).toBeVisible();
  });
  
@@ -4188,16 +4185,16 @@ index 210c56e4..f4ad1199 100644
          projectedItem={row.projectedItem}
 diff --git a/apps/web/src/components/chat/TimelineFileEdits.tsx b/apps/web/src/components/chat/TimelineFileEdits.tsx
 new file mode 100644
-index 00000000..99f40727
+index 00000000..5ebfec8b
 --- /dev/null
 +++ b/apps/web/src/components/chat/TimelineFileEdits.tsx
-@@ -0,0 +1,103 @@
+@@ -0,0 +1,87 @@
 +import { useAtomValue } from "@effect/atom-react";
 +import type { OrchestrationV2ProjectedTurnItem, ScopedThreadRef } from "@t3tools/contracts";
 +import { buildFileLinkParentSuffixByPath, fileLinkLabel } from "@t3tools/shared/fileLinks";
 +import { resolveWorkspaceFilePath } from "@t3tools/shared/path";
 +import { useGT } from "gt-react";
-+import { DiffIcon, PencilIcon } from "lucide-react";
++import { PencilIcon } from "lucide-react";
 +import { use } from "react";
 +import type { ToolCallDiffTarget } from "../../diffPanelStore";
 +import { rightPanelHostRef, useRightPanelStore } from "../../rightPanelStore";
@@ -4244,9 +4241,8 @@ index 00000000..99f40727
 +        const stats = counts?.get(path);
 +        const deleted = edit.operations.get(path) === "delete";
 +        const showDiff = () => onOpenToolDiff({ ...edit.tool.target, focusedFile: path });
-+        const diffLabel = gt`Open diff`;
 +        return (
-+          <div key={path} className="group/file-edit flex h-8 min-w-0 items-center gap-1 px-0.5">
++          <div key={path} className="flex h-8 min-w-0 px-0.5">
 +            <SharedTooltipTrigger
 +              label={path}
 +              render={
@@ -4274,21 +4270,6 @@ index 00000000..99f40727
 +                />
 +              )}
 +            </SharedTooltipTrigger>
-+            {!deleted && (
-+              <SharedTooltipTrigger
-+                label={diffLabel}
-+                render={
-+                  <button
-+                    type="button"
-+                    aria-label={`${diffLabel} · ${path}`}
-+                    onClick={showDiff}
-+                    className="grid size-6 shrink-0 cursor-pointer place-items-center rounded-md text-muted-foreground transition-opacity hover:bg-foreground/5 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset pointer-fine:opacity-0 group-hover/file-edit:opacity-100 focus-visible:opacity-100"
-+                  />
-+                }
-+              >
-+                <DiffIcon className="size-3.5" aria-hidden />
-+              </SharedTooltipTrigger>
-+            )}
 +          </div>
 +        );
 +      })}
