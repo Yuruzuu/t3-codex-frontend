@@ -224,7 +224,7 @@ index ca1336a8..1bed766c 100644
    await vi.waitFor(() =>
      expect(modelSets().at(-1)).toEqual(
 diff --git a/apps/web/src/components/ChatView.tsx b/apps/web/src/components/ChatView.tsx
-index 470f4cd7..f0ecefad 100644
+index 470f4cd7..07e68af8 100644
 --- a/apps/web/src/components/ChatView.tsx
 +++ b/apps/web/src/components/ChatView.tsx
 @@ -55,6 +55,7 @@ import { useQueuedRunEdit } from "./chat/useQueuedRunEdit";
@@ -251,7 +251,15 @@ index 470f4cd7..f0ecefad 100644
    resolveProvidersForCwd,
  } from "@t3tools/client-runtime/providerSkills";
  import { chatGitStatusAtom, NO_CHAT_GIT_STATUS_ATOM, vcsEnvironment } from "../state/vcs";
-@@ -486,6 +489,7 @@ import type { CodexArtifactTemplate } from "@t3tools/shared/codexArtifactTemplat
+@@ -404,6 +407,7 @@ import { useIncrementalTimelineEntries } from "../hooks/useIncrementalTimelineEn
+ import { useRightPanelSurfaceClose } from "../hooks/useRightPanelSurfaceClose";
+ import { ComposerBannerStack, type ComposerBannerStackItem } from "./chat/ComposerBannerStack";
+ import { modelFallbackBannerItem } from "./chat/ComposerUsageLimits";
++import { trackTaskDrawer } from "./chat/ComposerTasks";
+ import { ComposerSurface } from "./chat/ComposerSurface";
+ import { resolveThreadSyncPhase } from "../threadSync";
+ import { hasAvailableCompactionProvider } from "./chat/compaction.logic";
+@@ -486,6 +490,7 @@ import type { CodexArtifactTemplate } from "@t3tools/shared/codexArtifactTemplat
  
  const EMPTY_FEEDBACK_SUBMISSIONS: ReadonlyArray<CodexFeedbackSubmission> = [];
  const EMPTY_PROVIDER_SKILLS: ServerProvider["skills"] = [];
@@ -259,7 +267,7 @@ index 470f4cd7..f0ecefad 100644
  const EMPTY_TURN_ITEMS: ThreadStructure["turnItems"] = [];
  const EMPTY_RUNS: ThreadStructure["runs"] = [];
  const EMPTY_AUTO_UPDATE_ENVIRONMENTS: ReadonlyArray<EnvironmentPresentation> = [];
-@@ -1892,6 +1896,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -1892,6 +1897,7 @@ export default function ChatView(props: ChatViewProps) {
          ],
    );
    const timelineEntriesInput = {
@@ -267,7 +275,7 @@ index 470f4cd7..f0ecefad 100644
      optimisticMessages: optimisticUserMessages,
      anchoredMessages: anchoredTimelineMessages,
      attachmentUrlById: timelineAttachmentUrlById,
-@@ -2106,6 +2111,13 @@ export default function ChatView(props: ChatViewProps) {
+@@ -2106,6 +2112,13 @@ export default function ChatView(props: ChatViewProps) {
    const hasTimelineTopBanner = Boolean(timelineThreadError) || visibleProviderStatus !== null;
    const activeProjectCwd = activeProject?.workspaceRoot ?? null;
    const activeThreadWorktreePath = activeThread?.worktreePath ?? null;
@@ -281,7 +289,7 @@ index 470f4cd7..f0ecefad 100644
    const activeWorkspaceRoot = activeThreadWorktreePath ?? activeProjectCwd ?? undefined;
    const activeTerminalLaunchContext =
      terminalUiLaunchContext?.threadId === activeThreadId ? terminalUiLaunchContext : null;
-@@ -2344,7 +2356,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -2344,7 +2357,7 @@ export default function ChatView(props: ChatViewProps) {
      chatCanvasStore,
      (state) =>
        resolveChatCanvasModel({
@@ -290,7 +298,49 @@ index 470f4cd7..f0ecefad 100644
          detailsCardMeasurement: state.detailsCardMeasurement,
          threadRef: detailsCardThread,
          preview: canvasPreview,
-@@ -2839,6 +2851,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -2777,20 +2790,39 @@ export default function ChatView(props: ChatViewProps) {
+     if (!composerOverlayElement) return;
+ 
+     const updateHeight = () => {
+-      publishComposerOverlayHeightStable(composerOverlayElement.getBoundingClientRect().height);
++      const height = composerOverlayElement.getBoundingClientRect().height;
++      if (!drawer?.resize(height)) publishComposerOverlayHeightStable(height);
+     };
++    // Anchored lists and overlapping previews calculate their own bottom insets.
++    const drawer =
++      canvasPreview || timelineAnchorMessageId
++        ? null
++        : trackTaskDrawer(
++            composerOverlayElement,
++            () => legendListRef.current?.getScrollableNode(),
++            timelineLiveFollowEnabled,
++            updateHeight,
++          );
+ 
+     updateHeight();
+     // The hero overlay fills the pane, so the composer's own growth only shows on its stack.
+     const stack = isDraftHeroState
+       ? composerOverlayElement.querySelector<HTMLElement>('[data-chat-composer-stack="true"]')
+       : null;
+-    return observeResize(
++    const stop = observeResize(
+       stack ? [composerOverlayElement, stack] : composerOverlayElement,
+       updateHeight,
+     );
++    return () => {
++      drawer?.reset();
++      stop();
++    };
+   }, [
+     composerOverlayElement,
++    canvasPreview,
++    timelineAnchorMessageId,
++    timelineLiveFollowEnabled,
++    legendListRef,
+     isDraftHeroState,
+     publishComposerOverlayHeightStable,
+     // oxlint-disable-next-line react/exhaustive-effect-dependencies -- The scroll-to-bottom button changes the overlay's height without resizing the observed node first.
+@@ -2839,6 +2871,7 @@ export default function ChatView(props: ChatViewProps) {
      keepFileSurfaceStable,
      moveRightPanelSurfacesStable,
      onOpenToolDiffStable,
@@ -298,7 +348,7 @@ index 470f4cd7..f0ecefad 100644
      openChangesFromThreadPanelStable,
      openFileSurfaceStable,
      toggleRightPanelMaximizedStable,
-@@ -3230,6 +3243,9 @@ export default function ChatView(props: ChatViewProps) {
+@@ -3230,6 +3263,9 @@ export default function ChatView(props: ChatViewProps) {
    const timelineSkills = activeProviderStatus
      ? resolveProviderSkillsForCwd(activeProviderStatus, gitCwd)
      : EMPTY_PROVIDER_SKILLS;
@@ -308,7 +358,7 @@ index 470f4cd7..f0ecefad 100644
    const threadFindEnabled = isServerThread && serverConfig?.threadFind === true;
    const isThreadFindActive = useThreadFindOpen(activeThreadRef, threadFindEnabled);
    const openThreadFindStable = useStableCallback((threadRef: ScopedThreadRef) => {
-@@ -4184,6 +4200,13 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4184,6 +4220,13 @@ export default function ChatView(props: ChatViewProps) {
                    displayThreadKey={displayedTimelineKey}
                    announceTurnStatus={!isProviderSubagent}
                    onOpenToolDiff={parentPanel?.openToolDiff ?? onOpenToolDiffStable}
@@ -322,7 +372,7 @@ index 470f4cd7..f0ecefad 100644
                    // A fork would promote the side chat.
                    {...(embedded ? {} : { onForkFromRun: onForkFromRunStable })}
                    onOpenThread={onOpenRelatedThreadStable}
-@@ -4205,6 +4228,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4205,6 +4248,7 @@ export default function ChatView(props: ChatViewProps) {
                    timestampFormat={timestampFormat}
                    workspaceRoot={activeWorkspaceRoot}
                    skills={timelineSkills}
@@ -330,7 +380,7 @@ index 470f4cd7..f0ecefad 100644
                    anchorMessageId={timelineAnchorMessageId}
                    onAnchorReady={onTimelineAnchorReadyStable}
                    onAnchorSizeChanged={onTimelineAnchorSizeChangedStable}
-@@ -4377,6 +4401,10 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4377,6 +4421,10 @@ export default function ChatView(props: ChatViewProps) {
                                  }
                                  isPreparingWorktree={isPreparingWorktree && !sendQueuesBehindSetup}
                                  scrollToEndShown={showScrollToBottom && !isThreadFindActive}
@@ -2570,10 +2620,10 @@ index 6a07e240..5d311f56 100644
      "group-has-data-[composer-banner-surface=attached]/composer-surface:bg-(--chat-composer-glass-surface)/(--glass-opacity) group-has-data-[composer-banner-surface=attached]/composer-surface:backdrop-blur-(--glass-blur) group-has-data-[composer-banner-surface=attached]/composer-surface:backdrop-saturate-(--glass-saturation)",
 diff --git a/apps/web/src/components/chat/ComposerTasks.tsx b/apps/web/src/components/chat/ComposerTasks.tsx
 new file mode 100644
-index 00000000..e9500b41
+index 00000000..bb396f91
 --- /dev/null
 +++ b/apps/web/src/components/chat/ComposerTasks.tsx
-@@ -0,0 +1,69 @@
+@@ -0,0 +1,128 @@
 +import { useGT } from "gt-react";
 +import { ListTodoIcon } from "lucide-react";
 +import { useState } from "react";
@@ -2629,7 +2679,7 @@ index 00000000..e9500b41
 +              <ComposerBanner.ToggleIcon expanded={expanded} />
 +            </ComposerBanner.Actions>
 +          </CollapsibleTrigger>
-+          <CollapsiblePanel>
++          <CollapsiblePanel data-task-drawer-panel>
 +            <ComposerBanner.Scroll className="max-h-[min(15rem,30dvh)]">
 +              <ul className="py-1 ps-0.5">
 +                {steps.map((step) => (
@@ -2642,6 +2692,65 @@ index 00000000..e9500b41
 +      </ComposerBanner.Root>
 +    </ComposerBanner.Attachment>
 +  );
++}
++
++// While the task drawer slides, only the footer spacer and the scroll button
++// need to move. Publish the final size once instead of rendering ChatView and
++// scheduling a new scroll-to-end for each intermediate height.
++export function trackTaskDrawer(
++  overlay: HTMLElement,
++  getViewport: () => HTMLElement | null | undefined,
++  following: boolean,
++  onSettle: () => void,
++) {
++  let motion: Animation | undefined;
++  let restore: (() => void) | undefined;
++  const reset = () => {
++    motion = undefined;
++    restore?.();
++    restore = undefined;
++  };
++  const resize = (height: number) => {
++    const transition = overlay
++      .querySelector("[data-task-drawer-panel]")
++      ?.getAnimations()
++      .find(
++        (a) =>
++          "transitionProperty" in a &&
++          a.transitionProperty === "height" &&
++          a.playState === "running",
++      );
++    const viewport = transition && getViewport();
++    const spacer = viewport?.querySelector<HTMLElement>("[data-composer-spacer]");
++    if (!transition || !viewport || !spacer) {
++      reset();
++      return false;
++    }
++    const pill = overlay.parentElement?.querySelector<HTMLElement>(".chat-scroll-to-bottom");
++    if (!restore) {
++      const previousHeight = spacer.style.height;
++      const previousBottom = pill?.style.bottom;
++      restore = () => {
++        spacer.style.height = previousHeight;
++        if (pill && previousBottom) pill.style.bottom = previousBottom;
++      };
++    }
++    if (motion !== transition) {
++      motion = transition;
++      // A rapid reversal cancels the old transition. Only settle the latest one.
++      const finish = () => {
++        if (motion === transition) onSettle();
++      };
++      void transition.finished.then(finish, finish);
++    }
++    const pinned =
++      following && viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop <= 2;
++    spacer.style.height = Math.ceil(height) + "px";
++    if (pill) pill.style.bottom = Math.ceil(height) + 4 + "px";
++    if (pinned) viewport.scrollTop = viewport.scrollHeight;
++    return true;
++  };
++  return { resize, reset };
 +}
 diff --git a/apps/web/src/components/chat/MarkdownExternalLink.tsx b/apps/web/src/components/chat/MarkdownExternalLink.tsx
 index 8370d99b..5ffc7d46 100644
@@ -2657,7 +2766,7 @@ index 8370d99b..5ffc7d46 100644
    const brandIcon = sourceControlHostIcon(host);
    const faviconUrl = brandIcon ? null : faviconUrlForOrigin(`https://${host}`);
 diff --git a/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx b/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
-index 64161356..3a97f89f 100644
+index 64161356..fb4c8628 100644
 --- a/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
 +++ b/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
 @@ -16,6 +16,7 @@ import {
@@ -3087,7 +3196,59 @@ index 64161356..3a97f89f 100644
    });
  
    it("shows the absolute path once in an expanded missing-file error", async () => {
-@@ -2379,6 +2768,53 @@ it("keeps concurrent approvals actionable outside collapsed work and restores se
+@@ -2029,6 +2418,51 @@ describe("MessagesTimeline thread find", () => {
+   });
+ });
+ 
++it("uses the summary as the live thinking label and keeps a distinct tool visible", async () => {
++  const runId = RunId.make("live-reasoning");
++  const props = baseProps();
++  const timeline = (entries: Entry[]) => (
++    <MessagesTimeline {...props} isWorking runningRunId={runId} timelineEntries={entries} />
++  );
++  const summary = "Refining service dependencies";
++  const reasoning = (detail: string) =>
++    work("reasoning", {
++      runId,
++      label: "Thinking",
++      itemType: "reasoning",
++      tone: "thinking",
++      toolLifecycleStatus: "inProgress",
++      detail,
++    });
++  const entry = reasoning(`**${summary}**\n\nChecking the dependency graph.`);
++  await using screen = await renderElement(timeline([reasoning("")]));
++  const live = () =>
++    screen.container.querySelector<HTMLElement>('[data-timeline-row-id="live-activity-row"]')!;
++  expect(live().textContent).toContain("Thinking");
++  await screen.rerender(timeline([entry]));
++  await vi.waitFor(() => expect(live().textContent).toBe(summary));
++  await click(screen.button(summary));
++  await vi.waitFor(() => expect(screen.text()).toContain("Checking the dependency graph."));
++  expect(live().textContent).toBe("Thinking");
++  await click(screen.button("Thinking"));
++  await vi.waitFor(() => expect(live().textContent).toBe(summary));
++  await screen.rerender(
++    timeline([
++      entry,
++      work("command", {
++        runId,
++        tone: "tool",
++        itemType: "command_execution",
++        toolLifecycleStatus: "inProgress",
++        label: "Running tests",
++        command: "vitest run",
++      }),
++    ]),
++  );
++  await vi.waitFor(() => expect(live().textContent).toContain("vitest"));
++  expect(live().textContent).toContain(summary);
++});
++
+ describe("compact reasoning math", () => {
+   it.each([
+     [
+@@ -2379,6 +2813,53 @@ it("keeps concurrent approvals actionable outside collapsed work and restores se
    await expect.element(screen.getByText("Open the current tab", { exact: true })).toBeVisible();
  });
  
@@ -3249,7 +3410,7 @@ index d36632b3..57c20de9 100644
          a.suppressEmptyResponse === bm.suppressEmptyResponse &&
          a.showAssistantCopyButton === bm.showAssistantCopyButton &&
 diff --git a/apps/web/src/components/chat/MessagesTimeline.tsx b/apps/web/src/components/chat/MessagesTimeline.tsx
-index 216676f0..0b074c43 100644
+index 216676f0..97997112 100644
 --- a/apps/web/src/components/chat/MessagesTimeline.tsx
 +++ b/apps/web/src/components/chat/MessagesTimeline.tsx
 @@ -23,7 +23,7 @@ import { AudioPreviewUnmountContext } from "../files/AudioPreview";
@@ -3269,6 +3430,15 @@ index 216676f0..0b074c43 100644
  import { preserveReadingPosition } from "~/lib/preserveReadingPosition";
  import { useStableCallback } from "~/hooks/useStableCallback";
  
+@@ -218,7 +219,7 @@ function TimelineListFooter({
+         {status === null ? null : (
+           <div className="pointer-events-none absolute inset-x-0 top-0">{status}</div>
+         )}
+-        <div aria-hidden style={{ height: composerInset }} />
++        <div aria-hidden data-composer-spacer style={{ height: composerInset }} />
+         <div aria-hidden className="h-3 sm:h-4" />
+       </div>
+     </div>
 @@ -226,6 +227,7 @@ function TimelineListFooter({
  }
  
@@ -4519,6 +4689,162 @@ index f615deae..b92d130f 100644
          ))}
        </ul>
      </ThreadDetailsSection>
+diff --git a/apps/web/src/components/chat/ThreadRelationshipsControl.browser.test.tsx b/apps/web/src/components/chat/ThreadRelationshipsControl.browser.test.tsx
+index 0f99901b..034d22a3 100644
+--- a/apps/web/src/components/chat/ThreadRelationshipsControl.browser.test.tsx
++++ b/apps/web/src/components/chat/ThreadRelationshipsControl.browser.test.tsx
+@@ -188,6 +188,57 @@ it.each([["merge", "Could not merge back"]])(
+   },
+ );
+ 
++it.each([
++  { parent: false, showSideChats: true, menu: "Side chats" },
++  { parent: false, showSideChats: false, menu: "Lineage" },
++  { parent: true, showSideChats: true, menu: "Lineage" },
++])(
++  "keeps Disconnect in $menu (parent: $parent, side chats shown: $showSideChats)",
++  async ({ parent, showSideChats, menu }) => {
++    setup();
++    if (!parent) {
++      const projection = state.projection as { thread: Record<string, unknown> };
++      state.projection = { ...projection, thread: { ...projection.thread, lineage: {} } };
++    }
++    state.relatedShells = [
++      {
++        id: "side",
++        title: "Side question",
++        lineage: {
++          parentThreadId: threadId,
++          relationshipToParent: "fork",
++          rootThreadId: threadId,
++          sideChat: true,
++        },
++      },
++    ];
++    await using screen = await render(
++      <ToastProvider timeout={0}>
++        <ThreadRelationshipsPanel
++          environmentId={environmentId}
++          threadId={threadId}
++          showLineage
++          showSideChats={showSideChats}
++        />
++      </ToastProvider>,
++      { router: "/environment/fork" },
++    );
++    if (!parent) {
++      await expect
++        .element(screen.getByRole("region", { name: showSideChats ? "Lineage" : "Side chats" }))
++        .not.toBeInTheDocument();
++    }
++    expect(screen.getByRole("button", { name: "More thread actions" }).elements()).toHaveLength(1);
++    await screen
++      .getByRole("region", { name: menu })
++      .getByRole("button", { name: "More thread actions" })
++      .click();
++    await expect
++      .element(page.getByRole("menuitem", { name: "Disconnect agent session" }))
++      .toBeVisible();
++  },
++);
++
+ it("waits for the title lookup before showing a transfer whose thread has no shell", async () => {
+   setup();
+   const deletedSideChat = "deleted-side-chat";
+diff --git a/apps/web/src/components/chat/ThreadRelationshipsControl.tsx b/apps/web/src/components/chat/ThreadRelationshipsControl.tsx
+index ae2f3058..0eb25570 100644
+--- a/apps/web/src/components/chat/ThreadRelationshipsControl.tsx
++++ b/apps/web/src/components/chat/ThreadRelationshipsControl.tsx
+@@ -738,6 +738,7 @@ export function ThreadRelationshipsPanel(props: {
+   const delegatedFrom = currentThread?.delegatedFrom;
+   const hasProjectionSubagents = partitionProjectionSubagents(projection).eligible.length > 0;
+ 
++  const sideChatsVisible = props.showSideChats && sideChats.length > 0;
+   const lineageVisible =
+     props.showLineage &&
+     (related.length > 0 ||
+@@ -748,9 +749,8 @@ export function ThreadRelationshipsPanel(props: {
+       remotePrevious.length > 0 ||
+       hasProjectionSubagents ||
+       delegatedFrom !== undefined ||
+-      // Disconnect lives in this heading, so a thread with only side chats still shows it.
+-      (canDetach && sideChats.length > 0));
+-  const sideChatsVisible = props.showSideChats && sideChats.length > 0;
++      // Keep Disconnect accessible when the Side chats heading is hidden.
++      (canDetach && sideChats.length > 0 && !sideChatsVisible));
+   const runningSideChats = sideChats.filter(({ edge }) => edge.status === "running").length;
+ 
+   if (!lineageVisible && !sideChatsVisible) {
+@@ -1135,6 +1135,30 @@ export function ThreadRelationshipsPanel(props: {
+     remotePrevious.length > 0 ||
+     hasProjectionSubagents;
+ 
++  const detachMenu = canDetach ? (
++    <Menu>
++      <MenuTrigger
++        render={
++          <ThreadDetailsControl
++            size="icon-xs"
++            variant="ghost"
++            part="icon"
++            aria-label={gt`More thread actions`}
++            disabled={busyAction !== null}
++          />
++        }
++      >
++        <MoreHorizontalIcon className="size-3.5" />
++      </MenuTrigger>
++      <MenuPopup align="end" className="min-w-60 max-w-(--available-width)">
++        <MenuItem onClick={() => void detach()}>
++          <UnplugIcon className="size-3.5" />
++          <T>Disconnect agent session</T>
++        </MenuItem>
++      </MenuPopup>
++    </Menu>
++  ) : null;
++
+   return (
+     <TooltipProvider>
+       {lineageVisible ? (
+@@ -1176,29 +1200,7 @@ export function ThreadRelationshipsPanel(props: {
+                     <PanelRightIcon className="size-3.5" />
+                   </SharedTooltipTrigger>
+                 ) : null}
+-                {canDetach ? (
+-                  <Menu>
+-                    <MenuTrigger
+-                      render={
+-                        <ThreadDetailsControl
+-                          size="icon-xs"
+-                          variant="ghost"
+-                          part="icon"
+-                          aria-label={gt`More thread actions`}
+-                          disabled={busyAction !== null}
+-                        />
+-                      }
+-                    >
+-                      <MoreHorizontalIcon className="size-3.5" />
+-                    </MenuTrigger>
+-                    <MenuPopup align="end" className="min-w-60 max-w-(--available-width)">
+-                      <MenuItem onClick={() => void detach()}>
+-                        <UnplugIcon className="size-3.5" />
+-                        <T>Disconnect agent session</T>
+-                      </MenuItem>
+-                    </MenuPopup>
+-                  </Menu>
+-                ) : null}
++                {detachMenu}
+               </div>
+             ) : null
+           }
+@@ -1251,6 +1253,7 @@ export function ThreadRelationshipsPanel(props: {
+             runningSideChats > 0 ? gt`Side chats · ${{ runningSideChats }} running` : gt`Side chats`
+           }
+           data-thread-side-chats-panel
++          actions={lineageVisible ? null : detachMenu}
+         >
+           <ThreadLineageGroup
+             key={`${scopedThreadKey(ref)}:side-chats`}
 diff --git a/apps/web/src/components/chat/TimelineAssistantRows.tsx b/apps/web/src/components/chat/TimelineAssistantRows.tsx
 index 210c56e4..f4ad1199 100644
 --- a/apps/web/src/components/chat/TimelineAssistantRows.tsx
@@ -4842,7 +5168,7 @@ index 1fed6242..d6f79140 100644
        !labelOnly &&
        !workEntry.questionAnswer &&
 diff --git a/apps/web/src/components/chat/TimelineWorkGroupRows.tsx b/apps/web/src/components/chat/TimelineWorkGroupRows.tsx
-index 426289fe..ffc46cb4 100644
+index 426289fe..9368ac8e 100644
 --- a/apps/web/src/components/chat/TimelineWorkGroupRows.tsx
 +++ b/apps/web/src/components/chat/TimelineWorkGroupRows.tsx
 @@ -1,5 +1,5 @@
@@ -4950,42 +5276,106 @@ index 426289fe..ffc46cb4 100644
      </button>
    );
  }
-@@ -736,37 +747,40 @@ export function LiveWorkEntryTimelineRow({
+@@ -689,11 +700,52 @@ export function LiveWorkEntryTimelineRow({
+   if (pendingApproval) return <TimelinePendingApprovalRow approval={pendingApproval} />;
+ 
+   const failed = workEntryDisplayIndicatesToolFailure(row.entry);
++  const reasoning = row.entry.itemType === "reasoning";
++  const thought = reasoning ? row.entry : row.thought;
+   const thoughtLine =
+-    row.thought && !row.expanded
+-      ? liveThoughtLine(sliceThoughtPreviewSource(row.thought.detail ?? ""))
++    thought && !row.expanded
++      ? liveThoughtLine(sliceThoughtPreviewSource(thought.detail ?? ""))
+       : "";
+-  const thoughtIsStatus = thoughtLine !== "" && row.entry === row.thought;
++  const thoughtIcon = (
++    <span className="flex size-4 items-center justify-center text-icon-muted">
++      <ToolActivityIconView
++        icon={undefined}
++        fallbackName="brain"
++        className="block size-4 shrink-0 stroke-2"
++        muted
++      />
++    </span>
++  );
++  const thoughtPreview = thoughtLine ? (
++    <ChatMarkdown
++      inline
++      text={escapeAsterisksOutsideMath(thoughtLine)}
++      cwd={ctx.markdownCwd}
++      parseRawHtml={false}
++      extensions={thoughtPreviewMarkdown(gt`Thought`, "text")}
++    />
++  ) : null;
++  const toggle = () => ctx.onToggleWorkGroup(row.groupId, row.id);
++
++  // When reasoning is the activity, its preview is the live label. Only a
++  // separate tool has a second status to show underneath it.
++  if (reasoning) {
++    return (
++      <WorkLogButton
++        ref={row.active ? observeVisibleAnimation : undefined}
++        aria-expanded={row.expanded}
++        disclosure={row.expanded}
++        onClick={toggle}
++        icon={thoughtIcon}
++        label={
++          <span className={cn("line-clamp-4", row.active && "live-tool-shine")}>
++            {thoughtPreview ?? (row.active ? gt`Thinking` : gt`Thought`)}
++          </span>
++        }
++        wrapLabel
++      />
++    );
++  }
+ 
+   return (
+     <button
+@@ -708,65 +760,25 @@ export function LiveWorkEntryTimelineRow({
+           : undefined
+       }
+       aria-expanded={row.expanded}
+-      onClick={() => ctx.onToggleWorkGroup(row.groupId, row.id)}
++      onClick={toggle}
+     >
+-      {thoughtLine ? (
++      {thoughtPreview && (
+         <WorkLogRow
+-          icon={
+-            <span className="flex size-4 items-center justify-center text-icon-muted">
+-              <ToolActivityIconView
+-                icon={undefined}
+-                fallbackName="brain"
+-                className="block size-4 shrink-0 stroke-2"
+-                muted
+-              />
+-            </span>
+-          }
+-          label={
+-            <span className="line-clamp-4">
+-              <ChatMarkdown
+-                inline
+-                text={escapeAsterisksOutsideMath(thoughtLine)}
+-                cwd={ctx.markdownCwd}
+-                parseRawHtml={false}
+-                extensions={thoughtPreviewMarkdown(gt`Thought`, "text")}
+-              />
+-            </span>
+-          }
++          icon={thoughtIcon}
++          label={<span className="line-clamp-4">{thoughtPreview}</span>}
            wrapLabel
          />
-       ) : null}
+-      ) : null}
 -      <LiveActivityRow
 -        label={
 -          thoughtIsStatus ? (
 -            row.active ? (
 -              gt`Thinking`
-+      <span className="flex min-w-0 max-w-full items-center">
-+        <LiveActivityRow
-+          label={
-+            thoughtIsStatus ? (
-+              row.active ? (
-+                gt`Thinking`
-+              ) : (
-+                gt`Thought`
-+              )
-+            ) : row.entry.itemType === "reasoning" ? (
-+              <ChatMarkdown
-+                inline
-+                text={sliceThoughtPreviewSource(row.entry.detail ?? label)}
-+                cwd={ctx.markdownCwd}
-+                parseRawHtml={false}
-+                extensions={
-+                  row.active
-+                    ? thoughtPreviewMarkdown(gt`Thinking`)
-+                    : thoughtPreviewMarkdown(gt`Thought`)
-+                }
-+              />
-+            ) : threadLabel ? (
-+              <ThreadReadLabel label={threadLabel} linked={false} />
-             ) : (
+-            ) : (
 -              gt`Thought`
-+              label
-             )
+-            )
 -          ) : row.entry.itemType === "reasoning" ? (
 -            <ChatMarkdown
 -              inline
@@ -5009,7 +5399,10 @@ index 426289fe..ffc46cb4 100644
 -        failed={failed}
 -        active={row.active}
 -      />
-+          }
++      )}
++      <span className="flex min-w-0 max-w-full items-center">
++        <LiveActivityRow
++          label={threadLabel ? <ThreadReadLabel label={threadLabel} linked={false} /> : label}
 +          iconName={workEntryIconName(row.entry)}
 +          toolIcon={row.entry.toolIcon ?? row.entry.toolSource?.icon ?? serverIcon}
 +          failed={failed}
@@ -5020,7 +5413,7 @@ index 426289fe..ffc46cb4 100644
      </button>
    );
  }
-@@ -806,6 +820,7 @@ function WorkGroupHeader(props: {
+@@ -806,6 +818,7 @@ function WorkGroupHeader(props: {
    return (
      <WorkLogButton
        aria-label={props.failed ? gt`${{ label: props.label }}, tool call failed` : props.label}
