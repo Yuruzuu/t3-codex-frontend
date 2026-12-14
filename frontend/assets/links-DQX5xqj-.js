@@ -1,2 +1,0 @@
-import{tU as e}from"./diffRendering-Dn0cw4HV.js";var t=new Set([`http:`,`https:`,`mailto:`]);function n(n){let r=e(n);return r&&t.has(r.protocol)?r.href:void 0}export{n as t};
-//# sourceMappingURL=links-DQX5xqj-.js.map

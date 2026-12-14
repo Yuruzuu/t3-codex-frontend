@@ -5791,10 +5791,10 @@ index 7366547a..48305ea7 100644
        }
 diff --git a/apps/web/src/components/chat/WorkLog.css b/apps/web/src/components/chat/WorkLog.css
 new file mode 100644
-index 00000000..f60b6a5d
+index 00000000..62ce2f3c
 --- /dev/null
 +++ b/apps/web/src/components/chat/WorkLog.css
-@@ -0,0 +1,197 @@
+@@ -0,0 +1,203 @@
 +[data-trace-group],
 +[data-trace-body] {
 +  display: grid;
@@ -5901,6 +5901,12 @@ index 00000000..f60b6a5d
 +  border-inline-start: 1px solid color-mix(in srgb, var(--foreground) 12%, transparent);
 +  padding-inline-start: 14px;
 +  margin-inline-start: 10px;
++}
++
++/* The group already draws a guide. Keep the text aligned with the same inset. */
++[data-trace-list] [data-trace-detail="text"] {
++  border-inline-start: 0;
++  padding-inline-start: 15px;
 +}
 +
 +[data-trace-detail="panel"] pre[data-trace-code]::before {
