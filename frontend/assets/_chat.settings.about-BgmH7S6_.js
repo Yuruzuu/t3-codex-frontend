@@ -1,0 +1,1 @@
+import{t as e}from"./SettingsPanels-Br152smT.js";var t=e;export{t as component};

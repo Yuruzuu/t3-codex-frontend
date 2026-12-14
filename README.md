@@ -2,11 +2,11 @@
 
 An unofficial customization of [T3 Code](https://github.com/pingdotgg/t3code) for personal use. This project is independent of T3 Tools, Inc.
 
-[**Download the ready-to-load ZIP**](https://github.com/Yuruzuu/t3-codex-frontend/releases/download/v1.1.6/t3-codex-frontend-v1.1.6.zip) · [Releases](https://github.com/Yuruzuu/t3-codex-frontend/releases)
+[**Download the ready-to-load ZIP**](https://github.com/Yuruzuu/t3-codex-frontend/releases/download/v1.1.7/t3-codex-frontend-v1.1.7.zip) · [Releases](https://github.com/Yuruzuu/t3-codex-frontend/releases)
 
 **Windows setup**
 
-1. Download `t3-codex-frontend-v1.1.6.zip` and choose **Extract All**.
+1. Download `t3-codex-frontend-v1.1.7.zip` and choose **Extract All**.
 2. In a compatible T3 Code Nightly, press **Alt** to reveal the menu and select **View → Use Custom Frontend…**.
 3. Browse to the extracted **frontend** folder containing `index.html` and select **Trust and Use**.
 
@@ -16,9 +16,11 @@ Built from [v0.1.17-nightly.20261212.6133](https://github.com/pingdotgg/t3code/t
 
 The folder contains the web interface only. The installed desktop app supplies the server, sign-in, settings, providers, and conversations. Use a compatible desktop build and save unsent work before switching. A custom frontend runs with your desktop permissions.
 
-If you already cloned this repository, select its `frontend` directory directly. To verify the release ZIP in PowerShell, run `Get-FileHash .\t3-codex-frontend-v1.1.6.zip -Algorithm SHA256` and compare the result with [SHA256SUMS](SHA256SUMS).
+If you already cloned this repository, select its `frontend` directory directly. To verify the release ZIP in PowerShell, run `Get-FileHash .\t3-codex-frontend-v1.1.7.zip -Algorithm SHA256` and compare the result with [SHA256SUMS](SHA256SUMS).
 
 ## Included changes
+
+- Thread Details groups usage by provider and account. Collapse a group to keep just the percentages visible. Expanded tiles show quota and pace side by side, with reset details on hover. Adapted from [#55118](https://github.com/pingdotgg/t3code/pull/55118).
 
 - Expanded thinking traces now show a single vertical guide, including inside a group of tool calls.
 - A live reasoning summary replaces the generic Thinking label. Expand it for details. A separate running tool still has its own status.
@@ -53,7 +55,7 @@ git apply --check ../frontend.patch
 git apply ../frontend.patch
 vp i
 cd apps/web
-vp build
+T3CODE_WEB_SOURCEMAP=0 vp build
 ```
 
 The resulting folder is `t3code/apps/web/dist`. Leave `VITE_HTTP_URL` and `VITE_WS_URL` unset so the desktop app supplies the connection.
