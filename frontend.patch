@@ -7824,6 +7824,46 @@ index 946a14ec..f4b1e476 100644
  /**
   * A replacement ending in a space swallows one space already after the range, so inserting
   * `@file ` before existing text does not leave a double space.
+diff --git a/apps/web/src/contextMenuFallback.keyboard.browser.test.ts b/apps/web/src/contextMenuFallback.keyboard.browser.test.ts
+index 06b92feb..f24df754 100644
+--- a/apps/web/src/contextMenuFallback.keyboard.browser.test.ts
++++ b/apps/web/src/contextMenuFallback.keyboard.browser.test.ts
+@@ -1,4 +1,7 @@
+-import { expect, it } from "vite-plus/test";
++import { expect, it, vi } from "vite-plus/test";
++import { page } from "vite-plus/test/browser";
++import { stubGlobal } from "../test/render";
++import { createLocalApi } from "./localApi";
+ import {
+   dismissContextMenu,
+   isContextMenuOpen,
+@@ -43,6 +46,26 @@ function press(key: string, shiftKey = false) {
+ 
+ const label = () => document.activeElement?.textContent;
+ 
++it("uses the web menu with the desktop bridge present and dismisses it on close", async () => {
++  using fixture = setup();
++  const showContextMenu = vi.fn();
++  using _bridge = stubGlobal("desktopBridge", { showContextMenu });
++  const { contextMenu } = createLocalApi();
++  const result = contextMenu.show(items, { x: 40, y: 60 }, "mouse");
++  const menu = document.querySelector<HTMLElement>('[data-context-menu="true"]')!;
++  expect(menu.style.left).toBe("40px");
++  expect(menu.style.top).toBe("60px");
++  await page.getByRole("menuitem", { name: "Rename" }).click();
++  await expect(result).resolves.toBe("rename");
++  const next = contextMenu.show(items, undefined, "keyboard");
++  expect(label()).toBe("Rename");
++  await contextMenu.close();
++  await expect(next).resolves.toBeNull();
++  expect(document.activeElement).toBe(fixture.origin);
++  expect(isContextMenuOpen()).toBe(false);
++  expect(showContextMenu).not.toHaveBeenCalled();
++});
++
+ it("opens and cancels one submenu level at a time, then returns to the thread", async () => {
+   using fixture = setup();
+   const result = showContextMenuFallback(items);
 diff --git a/apps/web/src/diffPanelStore.ts b/apps/web/src/diffPanelStore.ts
 index 945972c0..3fda2295 100644
 --- a/apps/web/src/diffPanelStore.ts
@@ -8689,6 +8729,46 @@ index 718164bc..bb986583 100644
  /* Markdown delimiters shown, as editable text, around styled text with the caret in it. */
  .composer-rich-marker {
    color: var(--muted-foreground);
+diff --git a/apps/web/src/localApi.ts b/apps/web/src/localApi.ts
+index e2c2aa23..e5f6d823 100644
+--- a/apps/web/src/localApi.ts
++++ b/apps/web/src/localApi.ts
+@@ -1,9 +1,4 @@
+-import type {
+-  ConfirmDialogOptions,
+-  ContextMenuItem,
+-  ContextMenuSource,
+-  LocalApi,
+-} from "@t3tools/contracts";
++import type { ConfirmDialogOptions, LocalApi } from "@t3tools/contracts";
+ import { msg } from "gt-react";
+ 
+ import { isWebUrl } from "./browser/webUrl";
+@@ -58,21 +53,10 @@ export function createLocalApi(): LocalApi {
+       },
+     },
+     contextMenu: {
+-      show: async <T extends string>(
+-        items: readonly ContextMenuItem<T>[],
+-        position?: { x: number; y: number },
+-        source?: ContextMenuSource,
+-      ): Promise<T | null> => {
+-        if (window.desktopBridge) {
+-          return window.desktopBridge.showContextMenu(items, position, source) as Promise<T | null>;
+-        }
+-        return showContextMenuFallback(items, position, source);
+-      },
+-      // Unlike native menus, the DOM fallback needs dismissal when underlying state disappears.
++      // Use T3's themed web menu in the desktop frontend too.
++      show: showContextMenuFallback,
+       close: async () => {
+-        if (!window.desktopBridge) {
+-          dismissContextMenu();
+-        }
++        dismissContextMenu();
+       },
+     },
+     persistence: {
 diff --git a/apps/web/src/session-logic.ts b/apps/web/src/session-logic.ts
 index fc744833..42398d7d 100644
 --- a/apps/web/src/session-logic.ts
