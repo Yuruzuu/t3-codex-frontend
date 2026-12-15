@@ -1,0 +1,1 @@
+import{t as e}from"./SettingsPanels-7POBkgeO.js";var t=e;export{t as component};

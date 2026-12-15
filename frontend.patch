@@ -1,5 +1,5 @@
 diff --git a/apps/web/src/components/ChatMarkdown.browser.test.tsx b/apps/web/src/components/ChatMarkdown.browser.test.tsx
-index 02b30583..ddaf8a0c 100644
+index 2c397cb0..87689b54 100644
 --- a/apps/web/src/components/ChatMarkdown.browser.test.tsx
 +++ b/apps/web/src/components/ChatMarkdown.browser.test.tsx
 @@ -511,6 +511,21 @@ function buttonsLabelled(container: HTMLElement, label: string) {
@@ -25,7 +25,7 @@ index 02b30583..ddaf8a0c 100644
  
  it("loads a host image through the page's own route when there is no environment", async () => {
 diff --git a/apps/web/src/components/ChatMarkdown.tsx b/apps/web/src/components/ChatMarkdown.tsx
-index 90847530..f474d037 100644
+index 9b802f8a..e28bef89 100644
 --- a/apps/web/src/components/ChatMarkdown.tsx
 +++ b/apps/web/src/components/ChatMarkdown.tsx
 @@ -225,7 +225,7 @@ import {
@@ -45,7 +45,7 @@ index 90847530..f474d037 100644
    className?: string;
    lineBreaks?: boolean;
    parseRawHtml?: boolean;
-@@ -2362,14 +2363,37 @@ function markdownIslandOptions(state: ChatMarkdownComponentState): MarkdownIslan
+@@ -2366,14 +2367,37 @@ function markdownIslandOptions(state: ChatMarkdownComponentState): MarkdownIslan
    return options;
  }
  
@@ -83,7 +83,7 @@ index 90847530..f474d037 100644
    markdown: WordsHastOptions;
    /** The text will not change again; streamed text would only fill the cache with prefixes. */
    cache: boolean;
-@@ -2384,7 +2408,10 @@ const MarkdownSource = memo(function MarkdownSource({
+@@ -2388,7 +2412,10 @@ const MarkdownSource = memo(function MarkdownSource({
    return (
      <ChatMarkdownTextContext value={text}>
        {islandState
@@ -95,7 +95,7 @@ index 90847530..f474d037 100644
          : render.element(entry)}
      </ChatMarkdownTextContext>
    );
-@@ -2392,6 +2419,7 @@ const MarkdownSource = memo(function MarkdownSource({
+@@ -2396,6 +2423,7 @@ const MarkdownSource = memo(function MarkdownSource({
  
  function ChatMarkdown({
    text,
@@ -103,7 +103,7 @@ index 90847530..f474d037 100644
    className,
    inline = false,
    lineBreaks = false,
-@@ -2442,6 +2470,7 @@ function ChatMarkdown({
+@@ -2446,6 +2474,7 @@ function ChatMarkdown({
          key={index}
          text={source}
          offset={offset}
@@ -112,7 +112,7 @@ index 90847530..f474d037 100644
          // Every block before the last is finished, so its parse can be reused.
          cache={!props.isStreaming || index < blocks.length - 1}
 diff --git a/apps/web/src/components/ChatView.browser.test.tsx b/apps/web/src/components/ChatView.browser.test.tsx
-index 9ce6c78f..9512db03 100644
+index e3cc1a69..63d46864 100644
 --- a/apps/web/src/components/ChatView.browser.test.tsx
 +++ b/apps/web/src/components/ChatView.browser.test.tsx
 @@ -2,7 +2,9 @@ import { createMemoryHistory } from "@tanstack/react-router";
@@ -222,7 +222,7 @@ index 739632db..ab27dbe6 100644
    await vi.waitFor(() =>
      expect(modelSets().at(-1)).toEqual(
 diff --git a/apps/web/src/components/ChatView.tsx b/apps/web/src/components/ChatView.tsx
-index 3e2b0190..b7f309c1 100644
+index d231a23b..c05a05be 100644
 --- a/apps/web/src/components/ChatView.tsx
 +++ b/apps/web/src/components/ChatView.tsx
 @@ -54,6 +54,7 @@ import { useQueuedRunEdit } from "./chat/useQueuedRunEdit";
@@ -233,7 +233,7 @@ index 3e2b0190..b7f309c1 100644
  import { useProjectScriptEditing } from "./chat/useProjectScriptEditing";
  import { RightPanelSurfaceContent } from "./chat/RightPanelSurfaceContent";
  import {
-@@ -196,6 +197,7 @@ import {
+@@ -197,6 +198,7 @@ import {
    derivePhase,
    deriveActiveWorkStartedAt,
    deriveCanInterruptRunningThread,
@@ -241,7 +241,7 @@ index 3e2b0190..b7f309c1 100644
    findLatestTaskList,
    isLatestRunSettled,
    type TimelineEntry,
-@@ -312,6 +314,7 @@ import { hostEnvironmentIdAtom } from "../state/primaryEnvironment";
+@@ -313,6 +315,7 @@ import { hostEnvironmentIdAtom } from "../state/primaryEnvironment";
  import { environmentThreadDetails, threadEnvironment } from "../state/threads";
  import {
    resolveProviderSkillsForCwd,
@@ -249,7 +249,7 @@ index 3e2b0190..b7f309c1 100644
    resolveProvidersForCwd,
  } from "@t3tools/client-runtime/providerSkills";
  import { chatGitStatusAtom, NO_CHAT_GIT_STATUS_ATOM, vcsEnvironment } from "../state/vcs";
-@@ -403,6 +406,7 @@ import { useIncrementalTimelineEntries } from "../hooks/useIncrementalTimelineEn
+@@ -404,6 +407,7 @@ import { useIncrementalTimelineEntries } from "../hooks/useIncrementalTimelineEn
  import { useRightPanelSurfaceClose } from "../hooks/useRightPanelSurfaceClose";
  import { ComposerBannerStack, type ComposerBannerStackItem } from "./chat/ComposerBannerStack";
  import { modelFallbackBannerItem } from "./chat/ComposerUsageLimits";
@@ -257,7 +257,7 @@ index 3e2b0190..b7f309c1 100644
  import { ComposerSurface } from "./chat/ComposerSurface";
  import { resolveThreadSyncPhase } from "../threadSync";
  import { hasAvailableCompactionProvider } from "./chat/compaction.logic";
-@@ -485,6 +489,7 @@ import type { CodexArtifactTemplate } from "@t3tools/shared/codexArtifactTemplat
+@@ -486,6 +490,7 @@ import type { CodexArtifactTemplate } from "@t3tools/shared/codexArtifactTemplat
  
  const EMPTY_FEEDBACK_SUBMISSIONS: ReadonlyArray<CodexFeedbackSubmission> = [];
  const EMPTY_PROVIDER_SKILLS: ServerProvider["skills"] = [];
@@ -265,7 +265,7 @@ index 3e2b0190..b7f309c1 100644
  const EMPTY_TURN_ITEMS: ThreadStructure["turnItems"] = [];
  const EMPTY_RUNS: ThreadStructure["runs"] = [];
  const EMPTY_AUTO_UPDATE_ENVIRONMENTS: ReadonlyArray<EnvironmentPresentation> = [];
-@@ -1901,6 +1906,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -1902,6 +1907,7 @@ export default function ChatView(props: ChatViewProps) {
          ],
    );
    const timelineEntriesInput = {
@@ -273,7 +273,7 @@ index 3e2b0190..b7f309c1 100644
      optimisticMessages: optimisticUserMessages,
      anchoredMessages: anchoredTimelineMessages,
      attachmentUrlById: timelineAttachmentUrlById,
-@@ -2123,6 +2129,13 @@ export default function ChatView(props: ChatViewProps) {
+@@ -2124,6 +2130,13 @@ export default function ChatView(props: ChatViewProps) {
    const hasTimelineTopBanner = Boolean(timelineThreadError) || visibleProviderStatus !== null;
    const activeProjectCwd = activeProject?.workspaceRoot ?? null;
    const activeThreadWorktreePath = activeThread?.worktreePath ?? null;
@@ -287,7 +287,7 @@ index 3e2b0190..b7f309c1 100644
    const activeWorkspaceRoot = activeThreadWorktreePath ?? activeProjectCwd ?? undefined;
    const activeTerminalLaunchContext =
      terminalUiLaunchContext?.threadId === activeThreadId ? terminalUiLaunchContext : null;
-@@ -2361,7 +2374,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -2362,7 +2375,7 @@ export default function ChatView(props: ChatViewProps) {
      chatCanvasStore,
      (state) =>
        resolveChatCanvasModel({
@@ -296,7 +296,7 @@ index 3e2b0190..b7f309c1 100644
          detailsCardMeasurement: state.detailsCardMeasurement,
          threadRef: detailsCardThread,
          preview: canvasPreview,
-@@ -2807,20 +2820,39 @@ export default function ChatView(props: ChatViewProps) {
+@@ -2808,20 +2821,39 @@ export default function ChatView(props: ChatViewProps) {
      if (!composerOverlayElement) return;
  
      const updateHeight = () => {
@@ -338,7 +338,7 @@ index 3e2b0190..b7f309c1 100644
      isDraftHeroState,
      publishComposerOverlayHeightStable,
      // oxlint-disable-next-line react/exhaustive-effect-dependencies -- The scroll-to-bottom button changes the overlay's height without resizing the observed node first.
-@@ -2869,6 +2901,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -2870,6 +2902,7 @@ export default function ChatView(props: ChatViewProps) {
      keepFileSurfaceStable,
      moveRightPanelSurfacesStable,
      onOpenToolDiffStable,
@@ -346,7 +346,7 @@ index 3e2b0190..b7f309c1 100644
      openChangesFromThreadPanelStable,
      openFileSurfaceStable,
      toggleRightPanelMaximizedStable,
-@@ -3260,6 +3293,9 @@ export default function ChatView(props: ChatViewProps) {
+@@ -3261,6 +3294,9 @@ export default function ChatView(props: ChatViewProps) {
    const timelineSkills = activeProviderStatus
      ? resolveProviderSkillsForCwd(activeProviderStatus, gitCwd)
      : EMPTY_PROVIDER_SKILLS;
@@ -356,7 +356,7 @@ index 3e2b0190..b7f309c1 100644
    const threadFindEnabled = isServerThread && serverConfig?.threadFind === true;
    const isThreadFindActive = useThreadFindOpen(activeThreadRef, threadFindEnabled);
    const openThreadFindStable = useStableCallback((threadRef: ScopedThreadRef) => {
-@@ -4216,6 +4252,13 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4225,6 +4261,13 @@ export default function ChatView(props: ChatViewProps) {
                    displayThreadKey={displayedTimelineKey}
                    announceTurnStatus={!isProviderSubagent}
                    onOpenToolDiff={parentPanel?.openToolDiff ?? onOpenToolDiffStable}
@@ -370,7 +370,7 @@ index 3e2b0190..b7f309c1 100644
                    // A fork would promote the side chat.
                    {...(embedded ? {} : { onForkFromRun: onForkFromRunStable })}
                    onOpenThread={onOpenRelatedThreadStable}
-@@ -4237,6 +4280,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4246,6 +4289,7 @@ export default function ChatView(props: ChatViewProps) {
                    timestampFormat={timestampFormat}
                    workspaceRoot={activeWorkspaceRoot}
                    skills={timelineSkills}
@@ -378,7 +378,7 @@ index 3e2b0190..b7f309c1 100644
                    anchorMessageId={timelineAnchorMessageId}
                    onAnchorReady={onTimelineAnchorReadyStable}
                    onAnchorSizeChanged={onTimelineAnchorSizeChangedStable}
-@@ -4409,6 +4453,10 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4418,6 +4462,10 @@ export default function ChatView(props: ChatViewProps) {
                                  }
                                  isPreparingWorktree={isPreparingWorktree && !sendQueuesBehindSetup}
                                  scrollToEndShown={showScrollToBottom && !isThreadFindActive}
@@ -403,7 +403,7 @@ index b15da421..1c34a5bc 100644
                  data-composer-context-control
                />
 diff --git a/apps/web/src/components/ComposerPromptEditorTiptap.input.browser.test.tsx b/apps/web/src/components/ComposerPromptEditorTiptap.input.browser.test.tsx
-index 349d69fa..6fb777a3 100644
+index d9ce3cb7..6a7307b1 100644
 --- a/apps/web/src/components/ComposerPromptEditorTiptap.input.browser.test.tsx
 +++ b/apps/web/src/components/ComposerPromptEditorTiptap.input.browser.test.tsx
 @@ -60,6 +60,7 @@ function Composer({
@@ -540,10 +540,10 @@ index 349d69fa..6fb777a3 100644
    await act(async () => {
      const node = editor.view.dom.querySelector("p")?.firstChild;
 diff --git a/apps/web/src/components/ComposerPromptEditorTiptap.tsx b/apps/web/src/components/ComposerPromptEditorTiptap.tsx
-index ffc562f5..3cea20cc 100644
+index 6db6a0f2..e50859b9 100644
 --- a/apps/web/src/components/ComposerPromptEditorTiptap.tsx
 +++ b/apps/web/src/components/ComposerPromptEditorTiptap.tsx
-@@ -69,6 +69,7 @@ import {
+@@ -70,6 +70,7 @@ import {
    clampCollapsedComposerCursor,
    collapseExpandedComposerCursor,
    expandCollapsedComposerCursor,
@@ -551,7 +551,7 @@ index ffc562f5..3cea20cc 100644
    pastedPathQueryLength,
  } from "~/composer-logic";
  import { useStableCallback } from "~/hooks/useStableCallback";
-@@ -171,6 +172,11 @@ import {
+@@ -172,6 +173,11 @@ import {
    type AssistantCitationOccurrence,
  } from "./chat/assistantCitationCommentDismissal";
  import { composerCodeBlockHighlight } from "./composerCodeBlockHighlight";
@@ -563,7 +563,7 @@ index ffc562f5..3cea20cc 100644
  import {
    importPastedComposerText,
    type PastedComposerClipboard,
-@@ -218,6 +224,7 @@ export interface ComposerPromptEditorProps {
+@@ -221,6 +227,7 @@ export interface ComposerPromptEditorProps {
      | ((fragment: ComposerContextClipboardFragment) => ReadonlyMap<string, string>)
      | undefined;
    skills: ReadonlyArray<ServerProviderSkill>;
@@ -571,15 +571,15 @@ index ffc562f5..3cea20cc 100644
    disabled: boolean;
    workspaceUnavailable?: boolean;
    placeholder: string;
-@@ -1160,6 +1167,7 @@ function createComposerExtensions(richText: boolean) {
-     ComposerCitationExtension,
+@@ -1236,6 +1243,7 @@ function createComposerExtensions(richText: boolean) {
      ComposerContextReferenceExtension,
      ComposerChipSelectionExtension,
+     ComposerImeSelectAll,
 +    ComposerSlashCommandExtension,
      ...(richText
        ? [
            ComposerMarkdownSourceExtension,
-@@ -1167,6 +1175,7 @@ function createComposerExtensions(richText: boolean) {
+@@ -1243,6 +1251,7 @@ function createComposerExtensions(richText: boolean) {
            ComposerBoldExtension,
            ComposerStrikeExtension,
            ComposerCodeExtension,
@@ -587,7 +587,7 @@ index ffc562f5..3cea20cc 100644
            ComposerCodeBlockExtension.extend({
              addNodeView() {
                return ReactNodeViewRenderer(ComposerCodeBlockNodeView, {
-@@ -1241,6 +1250,7 @@ function createComposerExtensions(richText: boolean) {
+@@ -1317,6 +1326,7 @@ function createComposerExtensions(richText: boolean) {
    ];
  }
  
@@ -595,7 +595,7 @@ index ffc562f5..3cea20cc 100644
  const RICH_TEXT_EXTENSIONS = createComposerExtensions(true);
  const PLAIN_TEXT_EXTENSIONS = createComposerExtensions(false);
  
-@@ -1259,6 +1269,7 @@ function ComposerPromptEditorTiptapInner(
+@@ -1335,6 +1345,7 @@ function ComposerPromptEditorTiptapInner(
      buildContextClipboardFragment,
      importContextFragment,
      skills,
@@ -603,7 +603,7 @@ index ffc562f5..3cea20cc 100644
      disabled,
      workspaceUnavailable = false,
      placeholder,
-@@ -2351,6 +2362,11 @@ function ComposerPromptEditorTiptapInner(
+@@ -2435,6 +2446,11 @@ function ComposerPromptEditorTiptapInner(
      if (replacements.length > 0) replaceSkillChips(editor, replacements);
    }, [editor, literalText, modelKeys, skills]);
  
@@ -616,7 +616,7 @@ index ffc562f5..3cea20cc 100644
    useLayoutEffect(() => {
      if (editor) return preserveReadingPosition(editor.view.dom);
 diff --git a/apps/web/src/components/DiffPanel.browser.test.tsx b/apps/web/src/components/DiffPanel.browser.test.tsx
-index d8b2b3b5..ff92189a 100644
+index 2b912886..b80d58e7 100644
 --- a/apps/web/src/components/DiffPanel.browser.test.tsx
 +++ b/apps/web/src/components/DiffPanel.browser.test.tsx
 @@ -26,6 +26,7 @@ import { page, userEvent } from "vite-plus/test/browser";
@@ -627,7 +627,7 @@ index d8b2b3b5..ff92189a 100644
  
  type ResultAtom<A> = Atom.Atom<AsyncResult.AsyncResult<A, Error>>;
  
-@@ -493,6 +494,80 @@ it("says a turn diff cut off at the server's size limit is incomplete", async ()
+@@ -496,6 +497,80 @@ it("says a turn diff cut off at the server's size limit is incomplete", async ()
      .toBeVisible();
  });
  
@@ -709,7 +709,7 @@ index d8b2b3b5..ff92189a 100644
    using context = setup("origin/orphan");
    state.diffFilesCollapsed = true;
 diff --git a/apps/web/src/components/DiffPanel.tsx b/apps/web/src/components/DiffPanel.tsx
-index 18664c21..e3ff96f0 100644
+index 92a1a67f..524b6b40 100644
 --- a/apps/web/src/components/DiffPanel.tsx
 +++ b/apps/web/src/components/DiffPanel.tsx
 @@ -138,6 +138,7 @@ import { createGitDiffFileContentsLoader } from "../lib/diffFileContents";
@@ -720,7 +720,7 @@ index 18664c21..e3ff96f0 100644
  import { DiffFileLoadingBoundary } from "./diffs/DiffFileLoadingBoundary";
  import { DiffFileStatus } from "./diffs/DiffFileStatus";
  import { projectCommitUrl } from "@t3tools/client-runtime/change-request-links";
-@@ -535,9 +536,16 @@ export default function DiffPanel({
+@@ -542,9 +543,16 @@ export default function DiffPanel({
      diffSelection.kind === "branch" || diffSelection.kind === "commit"
        ? diffSelection.baseRef
        : null;
@@ -739,7 +739,7 @@ index 18664c21..e3ff96f0 100644
    const selectedTurn =
      selectedRunId === null
        ? undefined
-@@ -552,7 +560,7 @@ export default function DiffPanel({
+@@ -559,7 +567,7 @@ export default function DiffPanel({
          ? `commit:${selectedCommitSha}`
          : selectedGitScope;
    const collapseScopeKey = panelThreadRef
@@ -748,7 +748,7 @@ index 18664c21..e3ff96f0 100644
      : null;
    const codeViewMountKey = collapseScopeKey ?? reviewSectionId;
    const selectedCheckpointRange =
-@@ -821,7 +829,7 @@ export default function DiffPanel({
+@@ -828,7 +836,7 @@ export default function DiffPanel({
      selectedGitSource.files?.length
        ? selectedGitSource
        : null;
@@ -757,7 +757,7 @@ index 18664c21..e3ff96f0 100644
      shownSections.length > 0
        ? getRenderablePatchSections(
            shownSections,
-@@ -843,9 +851,28 @@ export default function DiffPanel({
+@@ -850,9 +858,28 @@ export default function DiffPanel({
        ? (toolCallItem.changes?.length ?? 0)
        : 0;
    const omittedToolCallFiles =
@@ -788,7 +788,7 @@ index 18664c21..e3ff96f0 100644
    const fileStats = new Map(lazySource?.files?.map((file) => [file.path, file]));
    const sourceLineStat =
      isGitSelection && selectedGitSource?.files
-@@ -1004,7 +1031,7 @@ export default function DiffPanel({
+@@ -1011,7 +1038,7 @@ export default function DiffPanel({
    const shownFileEntries = renderableFileEntries.filter(({ fileDiff }) => isFileShown(fileDiff));
    const shownFileKeys = shownFileEntries.map((file) => file.fileKey);
    const defaultCollapsedDiffFileKeys =
@@ -797,7 +797,7 @@ index 18664c21..e3ff96f0 100644
        ? new Set(diffFileKeys)
        : EMPTY_COLLAPSED_DIFF_FILE_KEYS;
    const storedCollapsedDiffFileKeys = useDiffPanelSessionStore((state) =>
-@@ -1075,7 +1102,11 @@ export default function DiffPanel({
+@@ -1082,7 +1109,11 @@ export default function DiffPanel({
      codeViewScroll.discard();
      updateCollapsedDiffFiles((current) => {
        const next = new Set(current);
@@ -810,7 +810,7 @@ index 18664c21..e3ff96f0 100644
        return next;
      });
      if (lazySource) requestFile(filePath);
-@@ -1933,7 +1964,21 @@ export default function DiffPanel({
+@@ -1940,7 +1971,21 @@ export default function DiffPanel({
                  <p className="mb-2 text-2xs text-error/80">{selectedPatchError}</p>
                </div>
              )}
@@ -957,7 +957,7 @@ index 67c45d8b..e58c208a 100644
            } as CSSProperties
          }
 diff --git a/apps/web/src/components/chat/ChatComposer.tsx b/apps/web/src/components/chat/ChatComposer.tsx
-index 4800d085..8e81be59 100644
+index 196dce29..658bba3d 100644
 --- a/apps/web/src/components/chat/ChatComposer.tsx
 +++ b/apps/web/src/components/chat/ChatComposer.tsx
 @@ -101,6 +101,7 @@ import {
@@ -976,7 +976,7 @@ index 4800d085..8e81be59 100644
  import {
    attachmentsToReleaseOnUploadCapabilityLoss,
    classifyComposerAttachmentFile,
-@@ -308,7 +310,7 @@ import {
+@@ -307,7 +309,7 @@ import {
    type ComposerPromptHistoryPosition,
  } from "./composerPromptHistory";
  import { usePendingUserInputDraft } from "./usePendingThreadRequests";
@@ -985,7 +985,7 @@ index 4800d085..8e81be59 100644
  import {
    composerRunsDraftLocally,
    resolveComposerDispatchMode,
-@@ -491,6 +493,7 @@ export interface ChatComposerProps {
+@@ -493,6 +495,7 @@ export interface ChatComposerProps {
    isPreparingWorktree: boolean;
    canSteer: boolean;
    bannerItems: readonly ComposerBannerStackItem[];
@@ -993,7 +993,7 @@ index 4800d085..8e81be59 100644
    /** The Scroll to end button is showing just above the composer, where the level pill floats. */
    scrollToEndShown?: boolean;
    resumeCompactionTokens: number | null;
-@@ -538,7 +541,7 @@ export interface ChatComposerProps {
+@@ -540,7 +543,7 @@ export interface ChatComposerProps {
    pullRequestRepository: string | null;
    threadPullRequests: ReadonlyArray<ThreadPullRequestLink> | undefined;
    onComposerOverlayHeightChange: (height: number) => void;
@@ -1002,7 +1002,7 @@ index 4800d085..8e81be59 100644
    permissionsShownInStrip: boolean;
  
    promptRef: React.RefObject<string>;
-@@ -1257,6 +1260,13 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -1259,6 +1262,13 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
    const selectedProviderSlashCommands = selectedProviderStatus
      ? resolveProviderSlashCommandsForCwd(selectedProviderStatus, gitCwd)
      : NO_PROVIDER_SLASH_COMMANDS;
@@ -1016,7 +1016,7 @@ index 4800d085..8e81be59 100644
    const { refresh: refreshWorkspaceSnapshotOnTyping, scanning: workspaceSkillsScanning } =
      useProviderWorkspaceSnapshotRefresh({
        environmentId,
-@@ -4560,6 +4570,12 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -4570,6 +4580,12 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
        <ComposerBanner.Dock>
          <ComposerBanner.Column>
            <ComposerBannerStack items={shelfItems} />
@@ -1029,7 +1029,7 @@ index 4800d085..8e81be59 100644
            <ReadAloudBar />
            {showComposerTopDrawer ? (
              <ComposerBanner.Attachment>
-@@ -4611,7 +4627,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -4621,7 +4637,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
              data-chat-composer-surface="true"
              data-chat-composer-mobile-collapsed={isComposerCollapsedMobile ? "true" : "false"}
              className={cn(
@@ -1038,7 +1038,7 @@ index 4800d085..8e81be59 100644
                "in-data-[thread-context-over]:bg-accent/45 in-data-[thread-context-over]:ring-1 in-data-[thread-context-over]:ring-inset in-data-[thread-context-over]:ring-primary/70",
                isDragOverComposer ? "bg-accent/45 ring-1 ring-inset ring-primary/70" : null,
                projectSelectionRequired ? "opacity-75" : null,
-@@ -4711,11 +4727,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -4721,11 +4737,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                  };
                }}
                data-chat-composer-body="true"
@@ -1051,20 +1051,20 @@ index 4800d085..8e81be59 100644
              >
                {isStashMenuOpen && !composerMenuOpen && (
                  <ComposerCommandMenuLayer anchor={composerMenuAnchor} canOverflowTop>
-@@ -4834,7 +4846,11 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
-                       buildContextClipboardFragment={buildContextClipboardFragmentStable}
-                       importContextFragment={importContextFragmentStable}
-                       skills={selectedProviderSkills}
--                      className={cn(showMobilePendingAnswerActions && "max-sm:pb-12")}
-+                      slashCommands={composerSlashCommands}
-+                      className={cn(
-+                        "min-h-[round(up,calc(1.5lh+--spacing(2)),1px)]",
-+                        showMobilePendingAnswerActions && "max-sm:pb-12",
-+                      )}
-                       onChange={onPromptChangeStable}
-                       onCommandKeyDown={onComposerCommandKeyStable}
-                       onPageScrollKeyDown={onPageScrollKeyDown}
-@@ -4959,7 +4975,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -4830,7 +4842,11 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+                     buildContextClipboardFragment={buildContextClipboardFragmentStable}
+                     importContextFragment={importContextFragmentStable}
+                     skills={selectedProviderSkills}
+-                    className={cn(showMobilePendingAnswerActions && "max-sm:pb-12")}
++                    slashCommands={composerSlashCommands}
++                    className={cn(
++                      "min-h-[round(up,calc(1.5lh+--spacing(2)),1px)]",
++                      showMobilePendingAnswerActions && "max-sm:pb-12",
++                    )}
+                     onChange={onPromptChangeStable}
+                     onCommandKeyDown={onComposerCommandKeyStable}
+                     onPageScrollKeyDown={onPageScrollKeyDown}
+@@ -4954,7 +4970,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                      ref={attachExpandedComposerControls}
                      data-chat-composer-controls="footer"
                      data-chat-composer-footer-controls="true"
@@ -2570,10 +2570,10 @@ index f611af33..f874565b 100644
    await press("ArrowRight");
    expect(popoutWindow.document.activeElement?.getAttribute("aria-label")).toBe("Full access");
 diff --git a/apps/web/src/components/chat/ComposerSpeechButton.tsx b/apps/web/src/components/chat/ComposerSpeechButton.tsx
-index 8d815c22..d29b4866 100644
+index 0556196b..457df590 100644
 --- a/apps/web/src/components/chat/ComposerSpeechButton.tsx
 +++ b/apps/web/src/components/chat/ComposerSpeechButton.tsx
-@@ -140,6 +140,7 @@ function ComposerSpeechButton(props: SpeechControlsProps) {
+@@ -141,6 +141,7 @@ function ComposerSpeechButton(props: SpeechControlsProps) {
            type="button"
            size={props.size === "compact" ? "icon-xs" : "icon-sm"}
            variant="ghost"
@@ -3305,7 +3305,7 @@ index b8f9acd1..b884f9b3 100644
    setup();
    const threadId = ThreadId.make("failed-lone-running-thread");
 diff --git a/apps/web/src/components/chat/MessagesTimeline.logic.ts b/apps/web/src/components/chat/MessagesTimeline.logic.ts
-index 97bb739a..47e07c65 100644
+index 48b319b8..8e40c968 100644
 --- a/apps/web/src/components/chat/MessagesTimeline.logic.ts
 +++ b/apps/web/src/components/chat/MessagesTimeline.logic.ts
 @@ -58,6 +58,7 @@ import {
@@ -3344,7 +3344,7 @@ index 97bb739a..47e07c65 100644
        projectedItem?: OrchestrationV2ProjectedTurnItem;
        id: string;
        createdAt: string;
-@@ -2469,13 +2477,18 @@ export function deriveMessagesTimelineRows(
+@@ -2470,13 +2478,18 @@ export function deriveMessagesTimelineRows(
        }
        const groupedEntries = [timelineEntry.entry];
        let cursor = index + 1;
@@ -3364,7 +3364,7 @@ index 97bb739a..47e07c65 100644
              isHiddenDeferredTurnAnchor(nextEntry.entry) ||
              nextEntry.entry.sourceActivityKind === "context-compaction" ||
              (nextEntry.entry.itemType === "error" &&
-@@ -2861,7 +2874,30 @@ export function deriveMessagesTimelineRows(
+@@ -2862,7 +2875,30 @@ export function deriveMessagesTimelineRows(
    const result = attachTrailingToolGroupsToAssistant(
      attachCreatedThreadSummaries(nextRows, timelineEntries, collapsedFoldMemberIds),
    );
@@ -3395,7 +3395,7 @@ index 97bb739a..47e07c65 100644
      if (timelineRowIsWorkLog(row) && timelineRowIsWorkLog(result[index + 1])) {
        return { ...row, continuesWorkLog: true };
      }
-@@ -3237,6 +3273,7 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
+@@ -3238,6 +3274,7 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
      case "assistant-meta": {
        const bm = b as typeof a;
        return (
@@ -3403,7 +3403,7 @@ index 97bb739a..47e07c65 100644
          a.createdAt === bm.createdAt &&
          a.projectedItem === bm.projectedItem &&
          a.message === bm.message &&
-@@ -3358,6 +3395,7 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
+@@ -3359,6 +3396,7 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
          a.message === bm.message &&
          a.projectedItem === bm.projectedItem &&
          a.showAssistantMeta === bm.showAssistantMeta &&
@@ -4715,7 +4715,7 @@ index f615deae..b92d130f 100644
        </ul>
      </ThreadDetailsSection>
 diff --git a/apps/web/src/components/chat/ThreadDetailsUsage.tsx b/apps/web/src/components/chat/ThreadDetailsUsage.tsx
-index e1871bff..bb574d37 100644
+index 24971391..5b5491ab 100644
 --- a/apps/web/src/components/chat/ThreadDetailsUsage.tsx
 +++ b/apps/web/src/components/chat/ThreadDetailsUsage.tsx
 @@ -262,7 +262,7 @@ export function ThreadDetailsUsage({
@@ -4727,16 +4727,16 @@ index e1871bff..bb574d37 100644
                    {limits.flatMap(({ key, reading }) => {
                      const { weeklyMembers } = reading;
                      const props = { anchor: limitsRef, now, showUsed, accountLabel };
-@@ -517,7 +517,7 @@ function LimitRow({
-             }
-             aria-describedby={details.length > 0 ? descriptionId : undefined}
+@@ -519,7 +519,7 @@ function LimitRow({
+               ...(account ? [account] : []),
+             ].join(". ")}
              className={cn(
 -              "relative isolate flex min-h-8 min-w-[min(7rem,100%)] grow items-center justify-between gap-1 rounded-md px-2 py-1 text-foreground/80 outline-none hover:text-foreground hover:bg-black/[0.035] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring active:bg-black/[0.06] data-popup-open:bg-black/[0.035] dark:hover:bg-white/[0.08] dark:active:bg-white/[0.12] dark:data-popup-open:bg-white/[0.08]",
 +              "relative isolate flex min-h-9 min-w-[min(7.5rem,100%)] grow items-center justify-between gap-1.5 rounded-lg px-2.5 py-1.5 text-foreground/85 outline-none hover:text-foreground hover:bg-black/[0.035] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring active:bg-black/[0.06] data-popup-open:bg-black/[0.035] dark:hover:bg-white/[0.08] dark:active:bg-white/[0.12] dark:data-popup-open:bg-white/[0.08]",
                wide ? "basis-full" : "basis-[45%]",
              )}
            />
-@@ -525,7 +525,7 @@ function LimitRow({
+@@ -527,7 +527,7 @@ function LimitRow({
        >
          <span
            aria-hidden
@@ -4745,7 +4745,7 @@ index e1871bff..bb574d37 100644
          >
            <span
              className={cn(
-@@ -540,7 +540,7 @@ function LimitRow({
+@@ -542,7 +542,7 @@ function LimitRow({
            />
            {tick !== null ? (
              <span
@@ -4754,7 +4754,7 @@ index e1871bff..bb574d37 100644
                style={{ insetInlineStart: `clamp(3px, ${tick}%, calc(100% - 4px))` }}
              />
            ) : null}
-@@ -555,7 +555,7 @@ function LimitRow({
+@@ -557,7 +557,7 @@ function LimitRow({
          </span>
          <span
            className={cn(
@@ -4826,10 +4826,10 @@ index f3529a9c..87f913bd 100644
    setup();
    const deletedSideChat = "deleted-side-chat";
 diff --git a/apps/web/src/components/chat/ThreadRelationshipsControl.tsx b/apps/web/src/components/chat/ThreadRelationshipsControl.tsx
-index 1ff02db4..b43b768c 100644
+index 8ca7d920..0ec73690 100644
 --- a/apps/web/src/components/chat/ThreadRelationshipsControl.tsx
 +++ b/apps/web/src/components/chat/ThreadRelationshipsControl.tsx
-@@ -772,6 +772,7 @@ export function ThreadRelationshipsPanel(props: {
+@@ -778,6 +778,7 @@ export function ThreadRelationshipsPanel(props: {
    const delegatedFrom = currentThread?.delegatedFrom;
    const hasProjectionSubagents = partitionProjectionSubagents(projection).eligible.length > 0;
  
@@ -4837,7 +4837,7 @@ index 1ff02db4..b43b768c 100644
    const lineageVisible =
      props.showLineage &&
      (related.length > 0 ||
-@@ -782,9 +783,8 @@ export function ThreadRelationshipsPanel(props: {
+@@ -788,9 +789,8 @@ export function ThreadRelationshipsPanel(props: {
        remotePrevious.length > 0 ||
        hasProjectionSubagents ||
        delegatedFrom !== undefined ||
@@ -4849,7 +4849,7 @@ index 1ff02db4..b43b768c 100644
    const runningSideChats = sideChats.filter(({ edge }) => edge.status === "running").length;
  
    if (!lineageVisible && !sideChatsVisible) {
-@@ -1178,6 +1178,30 @@ export function ThreadRelationshipsPanel(props: {
+@@ -1184,6 +1184,30 @@ export function ThreadRelationshipsPanel(props: {
      hasProjectionSubagents;
    const panelLabel = subagentsOpen ? gt`Close right panel` : gt`Open subagents in panel`;
  
@@ -4880,7 +4880,7 @@ index 1ff02db4..b43b768c 100644
    return (
      <TooltipProvider>
        {lineageVisible ? (
-@@ -1221,29 +1245,7 @@ export function ThreadRelationshipsPanel(props: {
+@@ -1227,29 +1251,7 @@ export function ThreadRelationshipsPanel(props: {
                      <PanelRightIcon className="size-3.5" />
                    </SharedTooltipTrigger>
                  ) : null}
@@ -4911,7 +4911,7 @@ index 1ff02db4..b43b768c 100644
                </div>
              ) : null
            }
-@@ -1296,6 +1298,7 @@ export function ThreadRelationshipsPanel(props: {
+@@ -1302,6 +1304,7 @@ export function ThreadRelationshipsPanel(props: {
              runningSideChats > 0 ? gt`Side chats · ${{ runningSideChats }} running` : gt`Side chats`
            }
            data-thread-side-chats-panel
@@ -5041,7 +5041,7 @@ index 00000000..5ebfec8b
 +  );
 +}
 diff --git a/apps/web/src/components/chat/TimelineUserMessageRow.tsx b/apps/web/src/components/chat/TimelineUserMessageRow.tsx
-index b96b4c66..efb1ba52 100644
+index 80612408..7fd84fff 100644
 --- a/apps/web/src/components/chat/TimelineUserMessageRow.tsx
 +++ b/apps/web/src/components/chat/TimelineUserMessageRow.tsx
 @@ -38,6 +38,7 @@ import {
@@ -5052,7 +5052,7 @@ index b96b4c66..efb1ba52 100644
  import {
    ArrowRightIcon,
    CalendarClockIcon,
-@@ -1475,6 +1476,7 @@ const UserMessageBody = memo(function UserMessageBody(props: {
+@@ -1495,6 +1496,7 @@ const UserMessageBody = memo(function UserMessageBody(props: {
        cwd={props.markdownCwd}
        threadRef={ctx.threadRef ?? undefined}
        skills={props.skills}
@@ -5061,7 +5061,7 @@ index b96b4c66..efb1ba52 100644
        lineBreaks
        parseRawHtml={false}
 diff --git a/apps/web/src/components/chat/TimelineWorkEntryRow.tsx b/apps/web/src/components/chat/TimelineWorkEntryRow.tsx
-index d140b5e3..296940cf 100644
+index 46cf9726..30832fd6 100644
 --- a/apps/web/src/components/chat/TimelineWorkEntryRow.tsx
 +++ b/apps/web/src/components/chat/TimelineWorkEntryRow.tsx
 @@ -1,4 +1,5 @@
@@ -5094,7 +5094,7 @@ index d140b5e3..296940cf 100644
  import type { SideThreadOpenIntent } from "@t3tools/client-runtime/side-thread";
  import { Button, InlineButton } from "../ui/button";
  import { useSideThreadTrigger } from "../../hooks/useSideThreadTrigger";
-@@ -344,7 +339,22 @@ type WorkEntryRowProps = {
+@@ -351,7 +346,22 @@ type WorkEntryRowProps = {
  };
  
  export const SimpleWorkEntryRow = memo(function SimpleWorkEntryRow(props: WorkEntryRowProps) {
@@ -5118,7 +5118,7 @@ index d140b5e3..296940cf 100644
    const childThreadId =
      item?.type === "notification" ? notificationChildThreadId(item.source) : undefined;
    if (item?.type !== "notification" || childThreadId === undefined) {
-@@ -422,16 +432,27 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
+@@ -429,16 +439,27 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
    const expandedEntries =
      groupView?.state.expandedEntries ?? ctx.workGroupViewState.expandedEntries;
    const [expanded, setExpanded] = useState(() => expandedEntries.has(workEntry.id));
@@ -5148,7 +5148,7 @@ index d140b5e3..296940cf 100644
      setExpanded(next);
      syncLayout();
    };
-@@ -449,15 +470,22 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
+@@ -456,15 +477,22 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
    const labelOnly = item !== undefined && inspectorRepeatsLabel(item, previewText);
    // An opened edit row wraps a cut-off file name, since its panel no longer repeats the path.
    const opensFileName = expanded && item?.type === "file_change";
@@ -5175,7 +5175,7 @@ index d140b5e3..296940cf 100644
    const wrapLabel = expanded && (labelOnly || (opensFileName && labelCutOff));
    const selectableLabel = wrapLabel || opensFileName;
    const pendingApproval =
-@@ -631,7 +659,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
+@@ -641,7 +669,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
        viewedImage,
      );
    const expandedBody =
@@ -5184,7 +5184,7 @@ index d140b5e3..296940cf 100644
        ? plainOutput !== undefined
          ? plainOutput
          : buildToolCallExpandedBody(
-@@ -727,6 +755,8 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
+@@ -737,6 +765,8 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
            : undefined
        }
        toggle={rowToggleProps}
@@ -5193,7 +5193,7 @@ index d140b5e3..296940cf 100644
        wrapLabel={wrapLabel}
        icon={
          <span
-@@ -825,28 +855,10 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
+@@ -835,28 +865,10 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
            !toolIconAcceptsTint(entryToolIcon) ? (
              <XIcon aria-hidden className={cn("size-3 shrink-0", failedToolIconClassName)} />
            ) : null}
@@ -5223,7 +5223,7 @@ index d140b5e3..296940cf 100644
          <WorkLogDetails kind="media">
            <ChatMarkdownAssetImage
              environmentId={threadRef.environmentId}
-@@ -859,14 +871,14 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
+@@ -869,14 +881,14 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
            />
          </WorkLogDetails>
        ) : null}
@@ -5852,7 +5852,7 @@ index 00000000..b34e7195
 +  return edits.tools && ctx.onOpenToolDiff ? <RecordedCard items={edits.tools} /> : null;
 +}
 diff --git a/apps/web/src/components/chat/V2ItemInspector.tsx b/apps/web/src/components/chat/V2ItemInspector.tsx
-index 7366547a..48305ea7 100644
+index 909b9dd2..1cdb10d8 100644
 --- a/apps/web/src/components/chat/V2ItemInspector.tsx
 +++ b/apps/web/src/components/chat/V2ItemInspector.tsx
 @@ -116,6 +116,7 @@ function StructuredValue({
@@ -7505,10 +7505,10 @@ index 3097e9bd..317648dc 100644
      sameOptionalArray(left.anchoredMessages, right.anchoredMessages) &&
      sameOptionalMap(left.attachmentUrlById, right.attachmentUrlById) &&
 diff --git a/apps/web/src/i18n/translations/de.json b/apps/web/src/i18n/translations/de.json
-index 9aa71eb9..7f0b7329 100644
+index 1700d80d..861be800 100644
 --- a/apps/web/src/i18n/translations/de.json
 +++ b/apps/web/src/i18n/translations/de.json
-@@ -9734,8 +9734,6 @@
+@@ -9737,8 +9737,6 @@
    "5247616dc4bf5c38": "Aus",
    "d8f19562174b57a4": "Optionen",
    "3fbd7249c987df12": "Aufwand",
@@ -7517,7 +7517,7 @@ index 9aa71eb9..7f0b7329 100644
    "1ed68d1bf9db2d7a": "Keine Aufwandsstufen",
    "c4a614427d045f96": "Abbrechen",
    "b4707ca271ed6492": "Ablehnen",
-@@ -13738,7 +13736,17 @@
+@@ -13741,7 +13739,17 @@
    "ec4bf0bce12d6b9c": "Wird verknüpft...",
    "3e42814d5a07cf27": "Verknüpfen",
    "2fa87a620c5db1e0": "Pull Request verknüpfen",
@@ -7536,7 +7536,7 @@ index 9aa71eb9..7f0b7329 100644
    "0c29d9cc83d6b7a4": "Maintainer-Zugriff konnte nicht gespeichert werden",
    "0132728080519974": [
      [
-@@ -15310,7 +15318,14 @@
+@@ -15313,7 +15321,14 @@
    "90084d8fffa782d8": "Von dir verknüpft",
    "d7ed527e069220cf": "Aus diesem Thread erstellt",
    "8f6d43742110dd63": "Vom Agenten verknüpft",
@@ -7552,7 +7552,7 @@ index 9aa71eb9..7f0b7329 100644
    "3b86a20ad2f01d95": "Im Stack gefunden",
    "edd5611a96a67013": "Verworfen",
    "3d6039f3e56f6448": "Warte auf Status des Hosts",
-@@ -15339,10 +15354,24 @@
+@@ -15342,10 +15357,24 @@
    "5f029a6440de2840": "Verknüpfte Elemente nicht verfügbar",
    "f4c3f09d10b451b3": "Die Umgebung des Threads ist nicht verfügbar.",
    "d2645d42c8609ac7": [
@@ -7579,7 +7579,7 @@ index 9aa71eb9..7f0b7329 100644
    ],
    "106c1bf3308a8c33": "Beobachtet: Der Agent wird geweckt, wenn Checks fertig sind, jemand kommentiert oder der Branch Konflikte hat",
    "15a560968264b0ed": "Öffnen",
-@@ -16038,7 +16067,16 @@
+@@ -16041,7 +16070,16 @@
    "e05df18a60c4310e": "Gemeinsame Richtlinie",
    "1a242d5421628927": "Steuert, ob Hintergrundarbeit laufen darf, nachdem ein abonniertes Intervall ausgelöst wurde.",
    "77fdf9a4e5c0285d": "Status der Remote-Branches im Hintergrund aktualisieren.",
@@ -7597,7 +7597,7 @@ index 9aa71eb9..7f0b7329 100644
    "ec045fc4902f8611": "Intervall für Anbieterzustand",
    "bae66b38e31db722": "Verfügbarkeit, Versionen und Anmeldestatus der Anbieter aktualisieren. Aktualisierungen des Modellkatalogs folgen den Update-Prüfungen der Anbieter.",
    "4105164e21ea3baf": "Energiemonitor des Hosts",
-@@ -23646,5 +23684,31 @@
+@@ -23651,5 +23689,31 @@
          "stopped": "Durchsuchen von T3-Tools abgebrochen"
        }
      ]
@@ -7631,10 +7631,10 @@ index 9aa71eb9..7f0b7329 100644
 +  "4f2eea92d1368cf3": "Bearbeitet"
  }
 diff --git a/apps/web/src/i18n/translations/en.json b/apps/web/src/i18n/translations/en.json
-index aeaa6914..99389d7f 100644
+index bd948689..9168589b 100644
 --- a/apps/web/src/i18n/translations/en.json
 +++ b/apps/web/src/i18n/translations/en.json
-@@ -8242,7 +8242,11 @@
+@@ -8245,7 +8245,11 @@
            [
              "term",
              "select",
@@ -7647,7 +7647,7 @@ index aeaa6914..99389d7f 100644
            ]
          ],
          "other": [
-@@ -8251,7 +8255,11 @@
+@@ -8254,7 +8258,11 @@
            [
              "term",
              "select",
@@ -7660,7 +7660,7 @@ index aeaa6914..99389d7f 100644
            ]
          ]
        }
-@@ -9497,8 +9505,6 @@
+@@ -9500,8 +9508,6 @@
    "5247616dc4bf5c38": "Off",
    "d8f19562174b57a4": "Options",
    "3fbd7249c987df12": "Effort",
@@ -7669,7 +7669,7 @@ index aeaa6914..99389d7f 100644
    "1ed68d1bf9db2d7a": "No effort levels",
    "c4a614427d045f96": "Cancel",
    "b4707ca271ed6492": "Decline",
-@@ -13378,7 +13384,17 @@
+@@ -13381,7 +13387,17 @@
    "ec4bf0bce12d6b9c": "Linking...",
    "3e42814d5a07cf27": "Link",
    "2fa87a620c5db1e0": "Link pull request",
@@ -7688,7 +7688,7 @@ index aeaa6914..99389d7f 100644
    "0c29d9cc83d6b7a4": "Could not save maintainer access",
    "0132728080519974": [
      "Failed to copy ",
-@@ -15051,7 +15067,14 @@
+@@ -15054,7 +15070,14 @@
    "90084d8fffa782d8": "Linked by you",
    "d7ed527e069220cf": "Created from this thread",
    "8f6d43742110dd63": "Linked by the agent",
@@ -7704,7 +7704,7 @@ index aeaa6914..99389d7f 100644
    "3b86a20ad2f01d95": "Found in the stack",
    "edd5611a96a67013": "Dismissed",
    "3d6039f3e56f6448": "Waiting for host state",
-@@ -15083,10 +15106,24 @@
+@@ -15086,10 +15109,24 @@
    "5f029a6440de2840": "Linked items unavailable",
    "f4c3f09d10b451b3": "The thread's environment is not available.",
    "d2645d42c8609ac7": [
@@ -7731,7 +7731,7 @@ index aeaa6914..99389d7f 100644
    ],
    "106c1bf3308a8c33": "Watching: the agent wakes when checks finish, someone comments, or the branch conflicts",
    "15a560968264b0ed": "Open",
-@@ -15773,7 +15810,16 @@
+@@ -15776,7 +15813,16 @@
    "e05df18a60c4310e": "Shared policy",
    "1a242d5421628927": "Controls whether background work may run after a subscribed interval fires.",
    "77fdf9a4e5c0285d": "Refresh remote branch status in the background.",
@@ -7749,7 +7749,7 @@ index aeaa6914..99389d7f 100644
    "ec045fc4902f8611": "Provider health interval",
    "bae66b38e31db722": "Refresh provider availability, versions, and auth state. Model catalog updates follow Provider update checks.",
    "4105164e21ea3baf": "Host power monitor",
-@@ -23271,5 +23317,31 @@
+@@ -23276,5 +23322,31 @@
          "stopped": "Stopped searching T3 tools"
        }
      ]
@@ -7783,10 +7783,10 @@ index aeaa6914..99389d7f 100644
 +  "4f2eea92d1368cf3": "Edited"
  }
 diff --git a/apps/web/src/i18n/translations/es.json b/apps/web/src/i18n/translations/es.json
-index 418c2b14..eac34cf0 100644
+index 438d2317..daf8e796 100644
 --- a/apps/web/src/i18n/translations/es.json
 +++ b/apps/web/src/i18n/translations/es.json
-@@ -8381,7 +8381,11 @@
+@@ -8384,7 +8384,11 @@
            [
              "term",
              "select",
@@ -7799,7 +7799,7 @@ index 418c2b14..eac34cf0 100644
            ]
          ],
          "other": [
-@@ -8390,7 +8394,11 @@
+@@ -8393,7 +8397,11 @@
            [
              "term",
              "select",
@@ -7812,7 +7812,7 @@ index 418c2b14..eac34cf0 100644
            ]
          ]
        }
-@@ -9640,8 +9648,6 @@
+@@ -9643,8 +9651,6 @@
    "5247616dc4bf5c38": "Desactivado",
    "d8f19562174b57a4": "Opciones",
    "3fbd7249c987df12": "Esfuerzo",
@@ -7821,7 +7821,7 @@ index 418c2b14..eac34cf0 100644
    "1ed68d1bf9db2d7a": "Sin niveles de esfuerzo",
    "c4a614427d045f96": "Cancelar",
    "b4707ca271ed6492": "Rechazar",
-@@ -13589,7 +13595,17 @@
+@@ -13592,7 +13598,17 @@
    "ec4bf0bce12d6b9c": "Vinculando...",
    "3e42814d5a07cf27": "Vincular",
    "2fa87a620c5db1e0": "Vincular pull request",
@@ -7840,7 +7840,7 @@ index 418c2b14..eac34cf0 100644
    "0c29d9cc83d6b7a4": "No se pudo guardar el acceso de los mantenedores",
    "0132728080519974": [
      "No se pudo copiar el enlace de la ",
-@@ -15239,7 +15255,14 @@
+@@ -15242,7 +15258,14 @@
    "90084d8fffa782d8": "Vinculada por ti",
    "d7ed527e069220cf": "Creada desde este hilo",
    "8f6d43742110dd63": "Vinculada por el agente",
@@ -7856,7 +7856,7 @@ index 418c2b14..eac34cf0 100644
    "3b86a20ad2f01d95": "Encontrada en la pila",
    "edd5611a96a67013": "Descartada",
    "3d6039f3e56f6448": "Esperando el estado del host",
-@@ -15272,10 +15295,24 @@
+@@ -15275,10 +15298,24 @@
    "5f029a6440de2840": "Elementos vinculados no disponibles",
    "f4c3f09d10b451b3": "El entorno del hilo no está disponible.",
    "d2645d42c8609ac7": [
@@ -7883,7 +7883,7 @@ index 418c2b14..eac34cf0 100644
    ],
    "106c1bf3308a8c33": "Siguiendo: el agente se activa cuando terminan las comprobaciones, alguien comenta o la rama tiene conflictos",
    "15a560968264b0ed": "Abrir",
-@@ -15964,7 +16001,16 @@
+@@ -15967,7 +16004,16 @@
    "e05df18a60c4310e": "Política compartida",
    "1a242d5421628927": "Controla si el trabajo en segundo plano puede ejecutarse cuando vence un intervalo suscrito.",
    "77fdf9a4e5c0285d": "Actualiza en segundo plano el estado de las ramas remotas.",
@@ -7901,7 +7901,7 @@ index 418c2b14..eac34cf0 100644
    "ec045fc4902f8611": "Intervalo de estado de los proveedores",
    "bae66b38e31db722": "Actualiza la disponibilidad, las versiones y el estado de autenticación de los proveedores. Las actualizaciones del catálogo de modelos siguen a las comprobaciones de actualización de proveedores.",
    "4105164e21ea3baf": "Monitor de energía del host",
-@@ -23575,5 +23621,31 @@
+@@ -23580,5 +23626,31 @@
          "stopped": "Se dejó de buscar herramientas de T3"
        }
      ]
@@ -7935,10 +7935,10 @@ index 418c2b14..eac34cf0 100644
 +  "4f2eea92d1368cf3": "Editado"
  }
 diff --git a/apps/web/src/i18n/translations/fr.json b/apps/web/src/i18n/translations/fr.json
-index 8a4695cf..8aaf6b56 100644
+index 97646530..f9e45e99 100644
 --- a/apps/web/src/i18n/translations/fr.json
 +++ b/apps/web/src/i18n/translations/fr.json
-@@ -8428,7 +8428,11 @@
+@@ -8431,7 +8431,11 @@
            [
              "term",
              "select",
@@ -7951,7 +7951,7 @@ index 8a4695cf..8aaf6b56 100644
            ]
          ],
          "other": [
-@@ -8437,7 +8441,11 @@
+@@ -8440,7 +8444,11 @@
            [
              "term",
              "select",
@@ -7964,7 +7964,7 @@ index 8a4695cf..8aaf6b56 100644
            ]
          ]
        }
-@@ -9702,8 +9710,6 @@
+@@ -9705,8 +9713,6 @@
    "5247616dc4bf5c38": "Désactivé",
    "d8f19562174b57a4": "Options",
    "3fbd7249c987df12": "Effort",
@@ -7973,7 +7973,7 @@ index 8a4695cf..8aaf6b56 100644
    "1ed68d1bf9db2d7a": "Aucun niveau d’effort",
    "c4a614427d045f96": "Annuler",
    "b4707ca271ed6492": "Refuser",
-@@ -13665,7 +13671,17 @@
+@@ -13668,7 +13674,17 @@
    "ec4bf0bce12d6b9c": "Association...",
    "3e42814d5a07cf27": "Associer",
    "2fa87a620c5db1e0": "Associer une pull request",
@@ -7992,7 +7992,7 @@ index 8a4695cf..8aaf6b56 100644
    "0c29d9cc83d6b7a4": "Impossible d’enregistrer l’accès des mainteneurs",
    "0132728080519974": [
      "Impossible de copier le lien de la ",
-@@ -15317,7 +15333,14 @@
+@@ -15320,7 +15336,14 @@
    "90084d8fffa782d8": "Associée par vous",
    "d7ed527e069220cf": "Créée depuis ce fil",
    "8f6d43742110dd63": "Associée par l’agent",
@@ -8008,7 +8008,7 @@ index 8a4695cf..8aaf6b56 100644
    "3b86a20ad2f01d95": "Trouvée dans la pile",
    "edd5611a96a67013": "Écartée",
    "3d6039f3e56f6448": "En attente de l’état de l’hôte",
-@@ -15350,10 +15373,24 @@
+@@ -15353,10 +15376,24 @@
    "5f029a6440de2840": "Éléments associés indisponibles",
    "f4c3f09d10b451b3": "L’environnement du fil n’est pas disponible.",
    "d2645d42c8609ac7": [
@@ -8035,7 +8035,7 @@ index 8a4695cf..8aaf6b56 100644
    ],
    "106c1bf3308a8c33": "Surveillance : l’agent se réveille quand les checks se terminent, que quelqu’un commente ou que la branche entre en conflit",
    "15a560968264b0ed": "Ouvrir",
-@@ -16045,7 +16082,16 @@
+@@ -16048,7 +16085,16 @@
    "e05df18a60c4310e": "Politique partagée",
    "1a242d5421628927": "Détermine si le travail en arrière-plan peut s’exécuter après le déclenchement d’un intervalle abonné.",
    "77fdf9a4e5c0285d": "Actualiser l’état des branches distantes en arrière-plan.",
@@ -8053,7 +8053,7 @@ index 8a4695cf..8aaf6b56 100644
    "ec045fc4902f8611": "Intervalle de santé des fournisseurs",
    "bae66b38e31db722": "Actualise la disponibilité, les versions et l’état d’authentification des fournisseurs. Les mises à jour du catalogue de modèles suivent les vérifications de mise à jour des fournisseurs.",
    "4105164e21ea3baf": "Moniteur d’alimentation de l’hôte",
-@@ -23683,5 +23729,31 @@
+@@ -23688,5 +23734,31 @@
          "stopped": "Arrêt de la recherche d’outils T3"
        }
      ]
@@ -8087,10 +8087,10 @@ index 8a4695cf..8aaf6b56 100644
 +  "4f2eea92d1368cf3": "Modifié"
  }
 diff --git a/apps/web/src/i18n/translations/ja.json b/apps/web/src/i18n/translations/ja.json
-index 42f462b9..e0ead34b 100644
+index ccfd80e1..a4701337 100644
 --- a/apps/web/src/i18n/translations/ja.json
 +++ b/apps/web/src/i18n/translations/ja.json
-@@ -9147,8 +9147,6 @@
+@@ -9150,8 +9150,6 @@
    "5247616dc4bf5c38": "オフ",
    "d8f19562174b57a4": "オプション",
    "3fbd7249c987df12": "推論レベル",
@@ -8099,7 +8099,7 @@ index 42f462b9..e0ead34b 100644
    "1ed68d1bf9db2d7a": "推論レベルはありません",
    "c4a614427d045f96": "キャンセル",
    "b4707ca271ed6492": "拒否",
-@@ -13021,9 +13019,15 @@
+@@ -13024,9 +13022,15 @@
    "3e42814d5a07cf27": "リンク",
    "2fa87a620c5db1e0": "プルリクエストをリンク",
    "d623762e04508b76": [
@@ -8117,7 +8117,7 @@ index 42f462b9..e0ead34b 100644
      " へのマージを希望しています"
    ],
    "0c29d9cc83d6b7a4": "メンテナーのアクセス設定を保存できませんでした",
-@@ -14477,7 +14481,14 @@
+@@ -14480,7 +14484,14 @@
    "90084d8fffa782d8": "あなたがリンク",
    "d7ed527e069220cf": "このスレッドから作成",
    "8f6d43742110dd63": "エージェントがリンク",
@@ -8133,7 +8133,7 @@ index 42f462b9..e0ead34b 100644
    "3b86a20ad2f01d95": "スタックで検出",
    "edd5611a96a67013": "除外済み",
    "3d6039f3e56f6448": "ホストの状態を待っています",
-@@ -14509,8 +14520,24 @@
+@@ -14512,8 +14523,24 @@
    "4b45e056cfaefaf6": "スレッドから除外",
    "5f029a6440de2840": "リンクされた項目を利用できません",
    "f4c3f09d10b451b3": "スレッドの環境を利用できません。",
@@ -8160,7 +8160,7 @@ index 42f462b9..e0ead34b 100644
    "106c1bf3308a8c33": "監視中: チェックの完了、コメントの追加、ブランチの競合が発生するとエージェントが起動します",
    "15a560968264b0ed": "開く",
    "a4e0e1e0bad3dcd8": "リンクされたプルリクエストはありません",
-@@ -15160,7 +15187,15 @@
+@@ -15163,7 +15190,15 @@
    "e05df18a60c4310e": "共有ポリシー",
    "1a242d5421628927": "購読した間隔が経過した後に、バックグラウンド作業を実行してよいかを制御します。",
    "77fdf9a4e5c0285d": "リモートブランチの状態をバックグラウンドで更新します。",
@@ -8177,7 +8177,7 @@ index 42f462b9..e0ead34b 100644
    "ec045fc4902f8611": "プロバイダーの状態確認の間隔",
    "bae66b38e31db722": "プロバイダーの利用可否、バージョン、認証状態を更新します。モデルカタログの更新はプロバイダーの更新確認に従います。",
    "4105164e21ea3baf": "ホストの電源モニター",
-@@ -22470,10 +22505,22 @@
+@@ -22475,10 +22510,22 @@
    "99787fcc8906b220": "絵文字",
    "9f218771174cc38d": "モノグラム",
    "d181b3bad4079daa": [
@@ -8202,7 +8202,7 @@ index 42f462b9..e0ead34b 100644
    ],
    "99d5c1ebf7b55fa5": [
      [
-@@ -22490,10 +22537,22 @@
+@@ -22495,10 +22542,22 @@
      ]
    ],
    "7691b8f075264bbf": [
@@ -8227,7 +8227,7 @@ index 42f462b9..e0ead34b 100644
    ],
    "0bbbf11cb77ddc50": [
      [
-@@ -22508,5 +22567,31 @@
+@@ -22513,5 +22572,31 @@
          "stopped": "T3 ツールの検索を中止しました"
        }
      ]
@@ -8261,10 +8261,10 @@ index 42f462b9..e0ead34b 100644
 +  "4f2eea92d1368cf3": "編集"
  }
 diff --git a/apps/web/src/i18n/translations/ko.json b/apps/web/src/i18n/translations/ko.json
-index 50eae7aa..5eb8f06e 100644
+index 25387913..b4cf983c 100644
 --- a/apps/web/src/i18n/translations/ko.json
 +++ b/apps/web/src/i18n/translations/ko.json
-@@ -7818,7 +7818,15 @@
+@@ -7821,7 +7821,15 @@
        "plural",
        {
          "other": [
@@ -8281,7 +8281,7 @@ index 50eae7aa..5eb8f06e 100644
            " ",
            ["count"],
            "개"
-@@ -9036,8 +9044,6 @@
+@@ -9039,8 +9047,6 @@
    "5247616dc4bf5c38": "꺼짐",
    "d8f19562174b57a4": "옵션",
    "3fbd7249c987df12": "추론 수준",
@@ -8290,7 +8290,7 @@ index 50eae7aa..5eb8f06e 100644
    "1ed68d1bf9db2d7a": "추론 수준 없음",
    "c4a614427d045f96": "취소",
    "b4707ca271ed6492": "거부",
-@@ -12852,9 +12858,15 @@
+@@ -12855,9 +12861,15 @@
    "3e42814d5a07cf27": "연결",
    "2fa87a620c5db1e0": "풀 리퀘스트 연결",
    "d623762e04508b76": [
@@ -8308,7 +8308,7 @@ index 50eae7aa..5eb8f06e 100644
      "(으)로 병합하려고 합니다"
    ],
    "0c29d9cc83d6b7a4": "관리자 액세스를 저장할 수 없습니다",
-@@ -14396,7 +14408,14 @@
+@@ -14399,7 +14411,14 @@
    "90084d8fffa782d8": "내가 연결함",
    "d7ed527e069220cf": "이 스레드에서 생성됨",
    "8f6d43742110dd63": "에이전트가 연결함",
@@ -8324,7 +8324,7 @@ index 50eae7aa..5eb8f06e 100644
    "3b86a20ad2f01d95": "스택에서 발견됨",
    "edd5611a96a67013": "무시됨",
    "3d6039f3e56f6448": "호스트 상태 대기 중",
-@@ -14428,8 +14447,24 @@
+@@ -14431,8 +14450,24 @@
    "4b45e056cfaefaf6": "스레드에서 제외",
    "5f029a6440de2840": "연결된 항목을 사용할 수 없음",
    "f4c3f09d10b451b3": "스레드의 환경을 사용할 수 없습니다.",
@@ -8351,7 +8351,7 @@ index 50eae7aa..5eb8f06e 100644
    "106c1bf3308a8c33": "지켜보는 중: 검사가 끝나거나, 누군가 댓글을 달거나, 브랜치가 충돌하면 에이전트가 깨어납니다",
    "15a560968264b0ed": "열기",
    "a4e0e1e0bad3dcd8": "연결된 풀 리퀘스트 없음",
-@@ -15072,7 +15107,15 @@
+@@ -15075,7 +15110,15 @@
    "e05df18a60c4310e": "공유 정책",
    "1a242d5421628927": "구독한 간격이 도래한 후 백그라운드 작업 실행 여부를 제어합니다.",
    "77fdf9a4e5c0285d": "백그라운드에서 원격 브랜치 상태를 새로 고칩니다.",
@@ -8368,7 +8368,7 @@ index 50eae7aa..5eb8f06e 100644
    "ec045fc4902f8611": "제공자 상태 확인 간격",
    "bae66b38e31db722": "제공자 사용 가능 여부, 버전, 인증 상태를 새로 고칩니다. 모델 카탈로그 업데이트는 제공자 업데이트 확인을 따릅니다.",
    "4105164e21ea3baf": "호스트 전원 모니터",
-@@ -22296,8 +22339,24 @@
+@@ -22301,8 +22344,24 @@
    "f98a3eced4876b0c": "취미와 생활",
    "99787fcc8906b220": "이모지",
    "9f218771174cc38d": "모노그램",
@@ -8395,7 +8395,7 @@ index 50eae7aa..5eb8f06e 100644
    "99d5c1ebf7b55fa5": [
      [
        "status",
-@@ -22312,8 +22371,24 @@
+@@ -22317,8 +22376,24 @@
        }
      ]
    ],
@@ -8422,7 +8422,7 @@ index 50eae7aa..5eb8f06e 100644
    "0bbbf11cb77ddc50": [
      [
        "status",
-@@ -22327,5 +22402,31 @@
+@@ -22332,5 +22407,31 @@
          "stopped": "T3 도구 검색 중지됨"
        }
      ]
@@ -8456,10 +8456,10 @@ index 50eae7aa..5eb8f06e 100644
 +  "4f2eea92d1368cf3": "수정됨"
  }
 diff --git a/apps/web/src/i18n/translations/pl.json b/apps/web/src/i18n/translations/pl.json
-index 91390131..f26e9b05 100644
+index a57a68bd..d94c4a05 100644
 --- a/apps/web/src/i18n/translations/pl.json
 +++ b/apps/web/src/i18n/translations/pl.json
-@@ -9277,7 +9277,11 @@
+@@ -9280,7 +9280,11 @@
            [
              "term",
              "select",
@@ -8472,7 +8472,7 @@ index 91390131..f26e9b05 100644
            ]
          ],
          "many": [
-@@ -9286,7 +9290,11 @@
+@@ -9289,7 +9293,11 @@
            [
              "term",
              "select",
@@ -8485,7 +8485,7 @@ index 91390131..f26e9b05 100644
            ]
          ],
          "one": [
-@@ -9295,7 +9303,11 @@
+@@ -9298,7 +9306,11 @@
            [
              "term",
              "select",
@@ -8498,7 +8498,7 @@ index 91390131..f26e9b05 100644
            ]
          ],
          "other": [
-@@ -9304,7 +9316,11 @@
+@@ -9307,7 +9319,11 @@
            [
              "term",
              "select",
@@ -8511,7 +8511,7 @@ index 91390131..f26e9b05 100644
            ]
          ]
        }
-@@ -10624,8 +10640,6 @@
+@@ -10627,8 +10643,6 @@
    "5247616dc4bf5c38": "Wyłączone",
    "d8f19562174b57a4": "Opcje",
    "3fbd7249c987df12": "Wysiłek",
@@ -8520,7 +8520,7 @@ index 91390131..f26e9b05 100644
    "1ed68d1bf9db2d7a": "Brak poziomów wysiłku",
    "c4a614427d045f96": "Anuluj",
    "b4707ca271ed6492": "Odrzuć",
-@@ -14731,7 +14745,17 @@
+@@ -14734,7 +14748,17 @@
    "ec4bf0bce12d6b9c": "Podlinkowywanie...",
    "3e42814d5a07cf27": "Podlinkuj",
    "2fa87a620c5db1e0": "Podlinkuj pull requesta",
@@ -8539,7 +8539,7 @@ index 91390131..f26e9b05 100644
    "0c29d9cc83d6b7a4": "Nie udało się zapisać dostępu opiekuna",
    "0132728080519974": [
      "Nie udało się skopiować linku do ",
-@@ -16577,7 +16601,14 @@
+@@ -16580,7 +16604,14 @@
    "90084d8fffa782d8": "Powiązane przez Ciebie",
    "d7ed527e069220cf": "Utworzone z tego wątku",
    "8f6d43742110dd63": "Powiązane przez agenta",
@@ -8555,7 +8555,7 @@ index 91390131..f26e9b05 100644
    "3b86a20ad2f01d95": "Znalezione w stacku",
    "edd5611a96a67013": "Odrzucone",
    "3d6039f3e56f6448": "Oczekiwanie na stan hosta",
-@@ -17352,7 +17383,12 @@
+@@ -17355,7 +17386,12 @@
      [
        "count",
        "plural",
@@ -8569,7 +8569,7 @@ index 91390131..f26e9b05 100644
      ]
    ],
    "ec045fc4902f8611": "Interwał sprawdzania stanu dostawcy",
-@@ -25264,5 +25300,31 @@
+@@ -25269,5 +25305,31 @@
          "stopped": "Zatrzymano przeszukiwanie narzędzi T3"
        }
      ]
@@ -8603,10 +8603,10 @@ index 91390131..f26e9b05 100644
 +  "4f2eea92d1368cf3": "Edytowano"
  }
 diff --git a/apps/web/src/i18n/translations/pt-BR.json b/apps/web/src/i18n/translations/pt-BR.json
-index 6a2e6e69..fb68ae96 100644
+index bff1cc50..fddf10e2 100644
 --- a/apps/web/src/i18n/translations/pt-BR.json
 +++ b/apps/web/src/i18n/translations/pt-BR.json
-@@ -8413,7 +8413,11 @@
+@@ -8416,7 +8416,11 @@
            [
              "term",
              "select",
@@ -8619,7 +8619,7 @@ index 6a2e6e69..fb68ae96 100644
            ]
          ],
          "other": [
-@@ -8422,7 +8426,11 @@
+@@ -8425,7 +8429,11 @@
            [
              "term",
              "select",
@@ -8632,7 +8632,7 @@ index 6a2e6e69..fb68ae96 100644
            ]
          ]
        }
-@@ -9680,8 +9688,6 @@
+@@ -9683,8 +9691,6 @@
    "5247616dc4bf5c38": "Desativado",
    "d8f19562174b57a4": "Opções",
    "3fbd7249c987df12": "Esforço",
@@ -8641,7 +8641,7 @@ index 6a2e6e69..fb68ae96 100644
    "1ed68d1bf9db2d7a": "Nenhum nível de esforço",
    "c4a614427d045f96": "Cancelar",
    "b4707ca271ed6492": "Recusar",
-@@ -13627,7 +13633,17 @@
+@@ -13630,7 +13636,17 @@
    "ec4bf0bce12d6b9c": "Vinculando...",
    "3e42814d5a07cf27": "Vincular",
    "2fa87a620c5db1e0": "Vincular pull request",
@@ -8660,7 +8660,7 @@ index 6a2e6e69..fb68ae96 100644
    "0c29d9cc83d6b7a4": "Não foi possível salvar o acesso dos mantenedores",
    "0132728080519974": [
      "Falha ao copiar o link ",
-@@ -15279,7 +15295,14 @@
+@@ -15282,7 +15298,14 @@
    "90084d8fffa782d8": "Vinculado por você",
    "d7ed527e069220cf": "Criado a partir desta thread",
    "8f6d43742110dd63": "Vinculado pelo agente",
@@ -8676,7 +8676,7 @@ index 6a2e6e69..fb68ae96 100644
    "3b86a20ad2f01d95": "Encontrado na pilha",
    "edd5611a96a67013": "Dispensado",
    "3d6039f3e56f6448": "Aguardando o estado do host",
-@@ -15312,10 +15335,24 @@
+@@ -15315,10 +15338,24 @@
    "5f029a6440de2840": "Itens vinculados indisponíveis",
    "f4c3f09d10b451b3": "O ambiente da thread não está disponível.",
    "d2645d42c8609ac7": [
@@ -8703,7 +8703,7 @@ index 6a2e6e69..fb68ae96 100644
    ],
    "106c1bf3308a8c33": "Acompanhando: o agente é ativado quando as verificações terminam, alguém comenta ou o branch entra em conflito",
    "15a560968264b0ed": "Abrir",
-@@ -16004,7 +16041,16 @@
+@@ -16007,7 +16044,16 @@
    "e05df18a60c4310e": "Política compartilhada",
    "1a242d5421628927": "Controla se o trabalho em segundo plano pode rodar depois que um intervalo inscrito dispara.",
    "77fdf9a4e5c0285d": "Atualiza o status dos branches remotos em segundo plano.",
@@ -8721,7 +8721,7 @@ index 6a2e6e69..fb68ae96 100644
    "ec045fc4902f8611": "Intervalo de saúde dos provedores",
    "bae66b38e31db722": "Atualiza a disponibilidade, as versões e o estado de autenticação dos provedores. As atualizações do catálogo de modelos seguem as verificações de atualização dos provedores.",
    "4105164e21ea3baf": "Monitor de energia do host",
-@@ -23584,5 +23630,31 @@
+@@ -23589,5 +23635,31 @@
          "stopped": "Parou de pesquisar ferramentas do T3"
        }
      ]
@@ -8755,10 +8755,10 @@ index 6a2e6e69..fb68ae96 100644
 +  "4f2eea92d1368cf3": "Editado"
  }
 diff --git a/apps/web/src/i18n/translations/ru.json b/apps/web/src/i18n/translations/ru.json
-index e2cad47e..f54bd4b5 100644
+index dc07eec9..b4c01852 100644
 --- a/apps/web/src/i18n/translations/ru.json
 +++ b/apps/web/src/i18n/translations/ru.json
-@@ -9206,7 +9206,11 @@
+@@ -9209,7 +9209,11 @@
            [
              "term",
              "select",
@@ -8771,7 +8771,7 @@ index e2cad47e..f54bd4b5 100644
            ]
          ],
          "many": [
-@@ -9215,7 +9219,11 @@
+@@ -9218,7 +9222,11 @@
            [
              "term",
              "select",
@@ -8784,7 +8784,7 @@ index e2cad47e..f54bd4b5 100644
            ]
          ],
          "one": [
-@@ -9224,7 +9232,11 @@
+@@ -9227,7 +9235,11 @@
            [
              "term",
              "select",
@@ -8797,7 +8797,7 @@ index e2cad47e..f54bd4b5 100644
            ]
          ],
          "other": [
-@@ -9233,7 +9245,11 @@
+@@ -9236,7 +9248,11 @@
            [
              "term",
              "select",
@@ -8810,7 +8810,7 @@ index e2cad47e..f54bd4b5 100644
            ]
          ]
        }
-@@ -10542,8 +10558,6 @@
+@@ -10545,8 +10561,6 @@
    "5247616dc4bf5c38": "Выкл.",
    "d8f19562174b57a4": "Параметры",
    "3fbd7249c987df12": "Усилие",
@@ -8819,7 +8819,7 @@ index e2cad47e..f54bd4b5 100644
    "1ed68d1bf9db2d7a": "Нет уровней усилия",
    "c4a614427d045f96": "Отменить",
    "b4707ca271ed6492": "Отклонить",
-@@ -14644,7 +14658,17 @@
+@@ -14647,7 +14661,17 @@
    "ec4bf0bce12d6b9c": "Привязка...",
    "3e42814d5a07cf27": "Привязать",
    "2fa87a620c5db1e0": "Привязать пул-реквест",
@@ -8838,7 +8838,7 @@ index e2cad47e..f54bd4b5 100644
    "0c29d9cc83d6b7a4": "Не удалось сохранить доступ для мейнтейнеров",
    "0132728080519974": [
      [
-@@ -16418,7 +16442,14 @@
+@@ -16421,7 +16445,14 @@
    "90084d8fffa782d8": "Привязан вами",
    "d7ed527e069220cf": "Создан из этого треда",
    "8f6d43742110dd63": "Привязан агентом",
@@ -8854,7 +8854,7 @@ index e2cad47e..f54bd4b5 100644
    "3b86a20ad2f01d95": "Найден в стеке",
    "edd5611a96a67013": "Скрыт",
    "3d6039f3e56f6448": "Ожидание состояния хоста",
-@@ -17149,7 +17180,12 @@
+@@ -17152,7 +17183,12 @@
      [
        "count",
        "plural",
@@ -8868,7 +8868,7 @@ index e2cad47e..f54bd4b5 100644
      ]
    ],
    "ec045fc4902f8611": "Интервал проверки провайдеров",
-@@ -25104,5 +25140,31 @@
+@@ -25109,5 +25145,31 @@
          "stopped": "Остановлено: поиск инструментов T3"
        }
      ]
@@ -8902,10 +8902,10 @@ index e2cad47e..f54bd4b5 100644
 +  "4f2eea92d1368cf3": "Изменено"
  }
 diff --git a/apps/web/src/i18n/translations/sv.json b/apps/web/src/i18n/translations/sv.json
-index a6773127..b5d5586d 100644
+index da62a8fc..0c5240fc 100644
 --- a/apps/web/src/i18n/translations/sv.json
 +++ b/apps/web/src/i18n/translations/sv.json
-@@ -8319,7 +8319,11 @@
+@@ -8322,7 +8322,11 @@
            [
              "term",
              "select",
@@ -8918,7 +8918,7 @@ index a6773127..b5d5586d 100644
            ]
          ],
          "other": [
-@@ -8328,7 +8332,11 @@
+@@ -8331,7 +8335,11 @@
            [
              "term",
              "select",
@@ -8931,7 +8931,7 @@ index a6773127..b5d5586d 100644
            ]
          ]
        }
-@@ -9596,8 +9604,6 @@
+@@ -9599,8 +9607,6 @@
    "5247616dc4bf5c38": "Av",
    "d8f19562174b57a4": "Alternativ",
    "3fbd7249c987df12": "Ansträngning",
@@ -8940,7 +8940,7 @@ index a6773127..b5d5586d 100644
    "1ed68d1bf9db2d7a": "Inga ansträngningsnivåer",
    "c4a614427d045f96": "Avbryt",
    "b4707ca271ed6492": "Avböj",
-@@ -13525,7 +13531,17 @@
+@@ -13528,7 +13534,17 @@
    "ec4bf0bce12d6b9c": "Länkar...",
    "3e42814d5a07cf27": "Länka",
    "2fa87a620c5db1e0": "Länka pull request",
@@ -8959,7 +8959,7 @@ index a6773127..b5d5586d 100644
    "0c29d9cc83d6b7a4": "Kunde inte spara underhållaråtkomst",
    "0132728080519974": [
      "Kunde inte kopiera länken till ",
-@@ -15176,7 +15192,14 @@
+@@ -15179,7 +15195,14 @@
    "90084d8fffa782d8": "Länkad av dig",
    "d7ed527e069220cf": "Skapad från den här tråden",
    "8f6d43742110dd63": "Länkad av agenten",
@@ -8975,7 +8975,7 @@ index a6773127..b5d5586d 100644
    "3b86a20ad2f01d95": "Hittad i stacken",
    "edd5611a96a67013": "Avfärdad",
    "3d6039f3e56f6448": "Väntar på värdens status",
-@@ -15208,10 +15231,24 @@
+@@ -15211,10 +15234,24 @@
    "5f029a6440de2840": "Länkade objekt är inte tillgängliga",
    "f4c3f09d10b451b3": "Trådens miljö är inte tillgänglig.",
    "d2645d42c8609ac7": [
@@ -9002,7 +9002,7 @@ index a6773127..b5d5586d 100644
    ],
    "106c1bf3308a8c33": "Bevakar: agenten vaknar när kontrollerna är klara, någon kommenterar eller grenen får konflikter",
    "15a560968264b0ed": "Öppna",
-@@ -15889,7 +15926,16 @@
+@@ -15892,7 +15929,16 @@
    "e05df18a60c4310e": "Delad policy",
    "1a242d5421628927": "Styr om bakgrundsarbete får köras efter att ett prenumererat intervall har utlösts.",
    "77fdf9a4e5c0285d": "Uppdatera status för fjärrgrenar i bakgrunden.",
@@ -9020,7 +9020,7 @@ index a6773127..b5d5586d 100644
    "ec045fc4902f8611": "Intervall för leverantörshälsa",
    "bae66b38e31db722": "Uppdatera leverantörernas tillgänglighet, versioner och autentiseringsstatus. Uppdateringar av modellkatalogen följer leverantörens uppdateringskontroller.",
    "4105164e21ea3baf": "Strömövervakning av värd",
-@@ -23412,5 +23458,31 @@
+@@ -23417,5 +23463,31 @@
          "stopped": "Slutade söka bland T3-verktyg"
        }
      ]
@@ -9054,10 +9054,10 @@ index a6773127..b5d5586d 100644
 +  "4f2eea92d1368cf3": "Redigerad"
  }
 diff --git a/apps/web/src/i18n/translations/zh.json b/apps/web/src/i18n/translations/zh.json
-index 28988f2e..07138040 100644
+index 956953e7..f0ecbf96 100644
 --- a/apps/web/src/i18n/translations/zh.json
 +++ b/apps/web/src/i18n/translations/zh.json
-@@ -7649,7 +7649,11 @@
+@@ -7652,7 +7652,11 @@
            [
              "term",
              "select",
@@ -9070,7 +9070,7 @@ index 28988f2e..07138040 100644
            ]
          ]
        }
-@@ -8836,8 +8840,6 @@
+@@ -8839,8 +8843,6 @@
    "5247616dc4bf5c38": "关闭",
    "d8f19562174b57a4": "选项",
    "3fbd7249c987df12": "推理强度",
@@ -9079,7 +9079,7 @@ index 28988f2e..07138040 100644
    "1ed68d1bf9db2d7a": "没有可选的推理强度",
    "c4a614427d045f96": "取消",
    "b4707ca271ed6492": "拒绝",
-@@ -12582,7 +12584,17 @@
+@@ -12585,7 +12587,17 @@
    "ec4bf0bce12d6b9c": "正在关联…",
    "3e42814d5a07cf27": "关联",
    "2fa87a620c5db1e0": "关联 PR",
@@ -9098,7 +9098,7 @@ index 28988f2e..07138040 100644
    "0c29d9cc83d6b7a4": "无法保存维护者权限",
    "0132728080519974": [
      "复制 ",
-@@ -14130,7 +14142,14 @@
+@@ -14133,7 +14145,14 @@
    "90084d8fffa782d8": "由你关联",
    "d7ed527e069220cf": "从本会话创建",
    "8f6d43742110dd63": "由智能体关联",
@@ -9114,7 +9114,7 @@ index 28988f2e..07138040 100644
    "3b86a20ad2f01d95": "在堆叠中发现",
    "edd5611a96a67013": "已忽略",
    "3d6039f3e56f6448": "等待托管平台状态",
-@@ -14156,8 +14175,24 @@
+@@ -14159,8 +14178,24 @@
    "4b45e056cfaefaf6": "从会话中忽略",
    "5f029a6440de2840": "已关联项不可用",
    "f4c3f09d10b451b3": "此会话的环境不可用。",
@@ -9141,7 +9141,7 @@ index 28988f2e..07138040 100644
    "106c1bf3308a8c33": "关注中：检查完成、有人评论或分支出现冲突时，智能体会被唤醒",
    "15a560968264b0ed": "打开",
    "a4e0e1e0bad3dcd8": "没有已关联的 PR",
-@@ -14797,7 +14832,15 @@
+@@ -14800,7 +14835,15 @@
    "e05df18a60c4310e": "共享策略",
    "1a242d5421628927": "控制后台任务达到设定间隔后是否允许运行。",
    "77fdf9a4e5c0285d": "在后台刷新远程分支状态。",
@@ -9158,7 +9158,7 @@ index 28988f2e..07138040 100644
    "ec045fc4902f8611": "提供方状态检查间隔",
    "bae66b38e31db722": "刷新提供方的可用状态、版本和认证状态。模型目录是否更新取决于“提供方更新检查”设置。",
    "4105164e21ea3baf": "主机电源监测",
-@@ -21919,8 +21962,24 @@
+@@ -21924,8 +21967,24 @@
    "f98a3eced4876b0c": "娱乐与生活",
    "99787fcc8906b220": "表情",
    "9f218771174cc38d": "字母图标",
@@ -9185,7 +9185,7 @@ index 28988f2e..07138040 100644
    "99d5c1ebf7b55fa5": [
      [
        "status",
-@@ -21935,8 +21994,24 @@
+@@ -21940,8 +21999,24 @@
        }
      ]
    ],
@@ -9212,7 +9212,7 @@ index 28988f2e..07138040 100644
    "0bbbf11cb77ddc50": [
      [
        "status",
-@@ -21950,5 +22025,31 @@
+@@ -21955,5 +22030,31 @@
          "stopped": "已停止搜索 T3 工具"
        }
      ]
@@ -9246,10 +9246,10 @@ index 28988f2e..07138040 100644
 +  "4f2eea92d1368cf3": "已编辑"
  }
 diff --git a/apps/web/src/index.css b/apps/web/src/index.css
-index 628106a4..ff3b0052 100644
+index e0ca98ea..0b649f71 100644
 --- a/apps/web/src/index.css
 +++ b/apps/web/src/index.css
-@@ -2734,6 +2734,11 @@ code {
+@@ -2744,6 +2744,11 @@ code {
    padding: 0.05em 0.25em;
  }
  
