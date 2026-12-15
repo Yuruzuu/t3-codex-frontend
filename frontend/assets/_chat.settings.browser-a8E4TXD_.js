@@ -1,0 +1,1 @@
+import{t as e}from"./IntegrationsSettings-BAfID8tu.js";var t=e;export{t as component};
