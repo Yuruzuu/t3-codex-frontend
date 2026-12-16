@@ -1,1 +1,0 @@
-import{t as e}from"./IntegrationsSettings-h2s3SqLS.js";var t=e;export{t as component};
