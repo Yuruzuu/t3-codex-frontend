@@ -1,0 +1,1 @@
+import{n as e}from"./SettingsPanels-lJPsUpcr.js";var t=e;export{t as component};
