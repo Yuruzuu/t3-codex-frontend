@@ -1,5 +1,5 @@
 diff --git a/apps/web/src/components/ChatMarkdown.browser.test.tsx b/apps/web/src/components/ChatMarkdown.browser.test.tsx
-index 5c1ce87c4d..d0afa01e3d 100644
+index 52825ecda3..45c0e79236 100644
 --- a/apps/web/src/components/ChatMarkdown.browser.test.tsx
 +++ b/apps/web/src/components/ChatMarkdown.browser.test.tsx
 @@ -511,6 +511,21 @@ function buttonsLabelled(container: HTMLElement, label: string) {
@@ -25,10 +25,10 @@ index 5c1ce87c4d..d0afa01e3d 100644
  
  it("loads a host image through the page's own route when there is no environment", async () => {
 diff --git a/apps/web/src/components/ChatMarkdown.tsx b/apps/web/src/components/ChatMarkdown.tsx
-index 9b802f8af0..e28bef89c7 100644
+index 3d3740d375..ca1fda72fe 100644
 --- a/apps/web/src/components/ChatMarkdown.tsx
 +++ b/apps/web/src/components/ChatMarkdown.tsx
-@@ -225,7 +225,7 @@ import {
+@@ -226,7 +226,7 @@ import {
    renderHastWithIslands,
    withProperties,
  } from "./chat/markdownIslands";
@@ -37,7 +37,7 @@ index 9b802f8af0..e28bef89c7 100644
  import { matchInlineSkills } from "@t3tools/shared/inlineSkills";
  import { collectComposerModelMentions } from "@t3tools/client-runtime/composer-model-mentions";
  import { splitMarkdownBlocks } from "./chat/markdownStreamBlocks";
-@@ -276,6 +276,7 @@ interface ChatMarkdownProps {
+@@ -280,6 +280,7 @@ interface ChatMarkdownProps {
    /** Identifies a reply to keep its blocks on completion and avoid replaying the fade on remount. */
    streamingId?: string | undefined;
    skills?: ReadonlyArray<ServerProviderSkill>;
@@ -45,7 +45,7 @@ index 9b802f8af0..e28bef89c7 100644
    className?: string;
    lineBreaks?: boolean;
    parseRawHtml?: boolean;
-@@ -2366,14 +2367,37 @@ function markdownIslandOptions(state: ChatMarkdownComponentState): MarkdownIslan
+@@ -2379,14 +2380,37 @@ function markdownIslandOptions(state: ChatMarkdownComponentState): MarkdownIslan
    return options;
  }
  
@@ -83,7 +83,7 @@ index 9b802f8af0..e28bef89c7 100644
    markdown: WordsHastOptions;
    /** The text will not change again; streamed text would only fill the cache with prefixes. */
    cache: boolean;
-@@ -2388,7 +2412,10 @@ const MarkdownSource = memo(function MarkdownSource({
+@@ -2401,7 +2425,10 @@ const MarkdownSource = memo(function MarkdownSource({
    return (
      <ChatMarkdownTextContext value={text}>
        {islandState
@@ -95,7 +95,7 @@ index 9b802f8af0..e28bef89c7 100644
          : render.element(entry)}
      </ChatMarkdownTextContext>
    );
-@@ -2396,6 +2423,7 @@ const MarkdownSource = memo(function MarkdownSource({
+@@ -2409,6 +2436,7 @@ const MarkdownSource = memo(function MarkdownSource({
  
  function ChatMarkdown({
    text,
@@ -103,7 +103,7 @@ index 9b802f8af0..e28bef89c7 100644
    className,
    inline = false,
    lineBreaks = false,
-@@ -2446,6 +2474,7 @@ function ChatMarkdown({
+@@ -2459,6 +2487,7 @@ function ChatMarkdown({
          key={index}
          text={source}
          offset={offset}
@@ -112,11 +112,11 @@ index 9b802f8af0..e28bef89c7 100644
          // Every block before the last is finished, so its parse can be reused.
          cache={!props.isStreaming || index < blocks.length - 1}
 diff --git a/apps/web/src/components/ChatView.browser.test.tsx b/apps/web/src/components/ChatView.browser.test.tsx
-index e3cc1a691b..63d46864bc 100644
+index 6f57eccfc2..cf49200c06 100644
 --- a/apps/web/src/components/ChatView.browser.test.tsx
 +++ b/apps/web/src/components/ChatView.browser.test.tsx
-@@ -2,7 +2,9 @@ import { createMemoryHistory } from "@tanstack/react-router";
- import { scopeProjectRef, scopeThreadRef } from "@t3tools/client-runtime/environment";
+@@ -6,7 +6,9 @@ import {
+ } from "@t3tools/client-runtime/environment";
  import {
    ORCHESTRATION_V2_WS_METHODS,
 +  PlanId,
@@ -125,7 +125,7 @@ index e3cc1a691b..63d46864bc 100644
    WS_METHODS,
    type OrchestrationV2ThreadLaunchInput,
  } from "@t3tools/contracts";
-@@ -518,6 +520,60 @@ it("a rejected send leaves the timeline when a new draft was typed meanwhile", a
+@@ -522,6 +524,60 @@ it("a rejected send leaves the timeline when a new draft was typed meanwhile", a
    expect(editor.element().textContent).toContain("Next draft");
  });
  
@@ -222,7 +222,7 @@ index 739632db98..ab27dbe69f 100644
    await vi.waitFor(() =>
      expect(modelSets().at(-1)).toEqual(
 diff --git a/apps/web/src/components/ChatView.tsx b/apps/web/src/components/ChatView.tsx
-index d149267d38..6c1fbdd9a2 100644
+index 75c2e2f7a1..335db83e53 100644
 --- a/apps/web/src/components/ChatView.tsx
 +++ b/apps/web/src/components/ChatView.tsx
 @@ -54,6 +54,7 @@ import { useQueuedRunEdit } from "./chat/useQueuedRunEdit";
@@ -273,7 +273,7 @@ index d149267d38..6c1fbdd9a2 100644
      optimisticMessages: optimisticUserMessages,
      anchoredMessages: anchoredTimelineMessages,
      attachmentUrlById: timelineAttachmentUrlById,
-@@ -2132,6 +2138,13 @@ export default function ChatView(props: ChatViewProps) {
+@@ -2131,6 +2137,13 @@ export default function ChatView(props: ChatViewProps) {
    const hasTimelineTopBanner = Boolean(timelineThreadError) || visibleProviderStatus !== null;
    const activeProjectCwd = activeProject?.workspaceRoot ?? null;
    const activeThreadWorktreePath = activeThread?.worktreePath ?? null;
@@ -287,7 +287,7 @@ index d149267d38..6c1fbdd9a2 100644
    const activeWorkspaceRoot = activeThreadWorktreePath ?? activeProjectCwd ?? undefined;
    const activeTerminalLaunchContext =
      terminalUiLaunchContext?.threadId === activeThreadId ? terminalUiLaunchContext : null;
-@@ -2370,7 +2383,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -2369,7 +2382,7 @@ export default function ChatView(props: ChatViewProps) {
      chatCanvasStore,
      (state) =>
        resolveChatCanvasModel({
@@ -296,7 +296,7 @@ index d149267d38..6c1fbdd9a2 100644
          detailsCardMeasurement: state.detailsCardMeasurement,
          threadRef: detailsCardThread,
          preview: canvasPreview,
-@@ -2816,20 +2829,39 @@ export default function ChatView(props: ChatViewProps) {
+@@ -2815,20 +2828,39 @@ export default function ChatView(props: ChatViewProps) {
      if (!composerOverlayElement) return;
  
      const updateHeight = () => {
@@ -338,7 +338,7 @@ index d149267d38..6c1fbdd9a2 100644
      isDraftHeroState,
      publishComposerOverlayHeightStable,
      // oxlint-disable-next-line react/exhaustive-effect-dependencies -- The scroll-to-bottom button changes the overlay's height without resizing the observed node first.
-@@ -2878,6 +2910,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -2877,6 +2909,7 @@ export default function ChatView(props: ChatViewProps) {
      keepFileSurfaceStable,
      moveRightPanelSurfacesStable,
      onOpenToolDiffStable,
@@ -346,7 +346,7 @@ index d149267d38..6c1fbdd9a2 100644
      openChangesFromThreadPanelStable,
      openFileSurfaceStable,
      toggleRightPanelMaximizedStable,
-@@ -3269,6 +3302,9 @@ export default function ChatView(props: ChatViewProps) {
+@@ -3268,6 +3301,9 @@ export default function ChatView(props: ChatViewProps) {
    const timelineSkills = activeProviderStatus
      ? resolveProviderSkillsForCwd(activeProviderStatus, gitCwd)
      : EMPTY_PROVIDER_SKILLS;
@@ -356,7 +356,7 @@ index d149267d38..6c1fbdd9a2 100644
    const threadFindEnabled = isServerThread && serverConfig?.threadFind === true;
    const isThreadFindActive = useThreadFindOpen(activeThreadRef, threadFindEnabled);
    const openThreadFindStable = useStableCallback((threadRef: ScopedThreadRef) => {
-@@ -4233,6 +4269,13 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4232,6 +4268,13 @@ export default function ChatView(props: ChatViewProps) {
                    displayThreadKey={displayedTimelineKey}
                    announceTurnStatus={!isProviderSubagent}
                    onOpenToolDiff={parentPanel?.openToolDiff ?? onOpenToolDiffStable}
@@ -370,7 +370,7 @@ index d149267d38..6c1fbdd9a2 100644
                    // A fork would promote the side chat.
                    {...(embedded ? {} : { onForkFromRun: onForkFromRunStable })}
                    onOpenThread={onOpenRelatedThreadStable}
-@@ -4254,6 +4297,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4253,6 +4296,7 @@ export default function ChatView(props: ChatViewProps) {
                    timestampFormat={timestampFormat}
                    workspaceRoot={activeWorkspaceRoot}
                    skills={timelineSkills}
@@ -378,7 +378,7 @@ index d149267d38..6c1fbdd9a2 100644
                    anchorMessageId={timelineAnchorMessageId}
                    onAnchorReady={onTimelineAnchorReadyStable}
                    onAnchorSizeChanged={onTimelineAnchorSizeChangedStable}
-@@ -4426,6 +4470,10 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4425,6 +4469,10 @@ export default function ChatView(props: ChatViewProps) {
                                  }
                                  isPreparingWorktree={isPreparingWorktree && !sendQueuesBehindSetup}
                                  scrollToEndShown={showScrollToBottom && !isThreadFindActive}
@@ -834,7 +834,7 @@ index 92a1a67f57..524b6b4019 100644
                  <p className="text-muted-foreground">
                    <T>The provider recorded file content without a diff.</T>
 diff --git a/apps/web/src/components/chat/ChatCanvas.tsx b/apps/web/src/components/chat/ChatCanvas.tsx
-index 67c45d8b4f..e58c208a60 100644
+index a51096ec5e..6f4381c878 100644
 --- a/apps/web/src/components/chat/ChatCanvas.tsx
 +++ b/apps/web/src/components/chat/ChatCanvas.tsx
 @@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState, type ComponentProps, type CSSPropert
@@ -860,7 +860,7 @@ index 67c45d8b4f..e58c208a60 100644
    return Array.from(panels ?? []).flatMap((panel) =>
      panel
        .getAnimations()
-@@ -71,7 +73,9 @@ export function ChatCanvas({
+@@ -76,7 +78,9 @@ export function ChatCanvas({
    const htmlPreviewWidthProbeRef = useRef<HTMLDivElement | null>(null);
    const detailsCardWidthProbeRef = useRef<HTMLDivElement | null>(null);
    const [timelineElement, registerTimeline] = useState<HTMLElement | null>(null);
@@ -871,7 +871,7 @@ index 67c45d8b4f..e58c208a60 100644
    const detailsCardMeasurement = useStore(store, (state) => state.detailsCardMeasurement);
    // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- observes canvas, find bar and timeline resizes and writes the measurements to the canvas store
    useLayoutEffect(() => {
-@@ -83,6 +87,7 @@ export function ChatCanvas({
+@@ -88,6 +92,7 @@ export function ChatCanvas({
      const findBar =
        detailsCardTopInset > 0 ? element.querySelector<HTMLElement>("[data-thread-find-bar]") : null;
      let disposed = false;
@@ -879,7 +879,7 @@ index 67c45d8b4f..e58c208a60 100644
      // Seeking forces layout, so it runs once when a transition starts, not every frame.
      let transitionWidths: ReturnType<typeof measureTransitionWidths> = null;
      const measure = () => {
-@@ -111,6 +116,16 @@ export function ChatCanvas({
+@@ -116,6 +121,16 @@ export function ChatCanvas({
          }
        }
        const canvasBounds = element.getBoundingClientRect();
@@ -896,12 +896,13 @@ index 67c45d8b4f..e58c208a60 100644
        const findBarBounds = findBar?.getBoundingClientRect();
        const styles = getComputedStyle(probe);
        store.getState().setMeasurements(
-@@ -124,7 +139,11 @@ export function ChatCanvas({
+@@ -129,8 +144,12 @@ export function ChatCanvas({
                  }
                : null,
            width,
 -          narrowestWidth: transitionWidths?.narrowestWidth ?? width,
 +          workspaceWidth,
+           widestWidth: transitionWidths?.widestWidth ?? width,
 +          narrowestWidth:
 +            workspaceWidth > 0
 +              ? Math.min(narrowestWidth, workspaceWidth - panelWidth)
@@ -909,7 +910,7 @@ index 67c45d8b4f..e58c208a60 100644
            height: element.clientHeight,
            padding: Number.parseFloat(styles.paddingLeft),
            maxChatWidth: Number.parseFloat(styles.width),
-@@ -137,6 +156,7 @@ export function ChatCanvas({
+@@ -143,6 +162,7 @@ export function ChatCanvas({
              : 0,
          },
          rightPanelOpen,
@@ -917,7 +918,7 @@ index 67c45d8b4f..e58c208a60 100644
        );
      };
      measure();
-@@ -149,7 +169,14 @@ export function ChatCanvas({
+@@ -155,7 +175,14 @@ export function ChatCanvas({
        disposed = true;
        stopObserving();
      };
@@ -933,7 +934,7 @@ index 67c45d8b4f..e58c208a60 100644
    const detailsCardInlineOpen = useRightPanelStore((state) =>
      threadRef === null
        ? false
-@@ -173,6 +200,13 @@ export function ChatCanvas({
+@@ -179,6 +206,13 @@ export function ChatCanvas({
      detailsCardPlacement: model.detailsCardPlacement,
    };
    const { layout } = context;
@@ -943,15 +944,15 @@ index 67c45d8b4f..e58c208a60 100644
 +  const pinned = !preview && detailsCardInlineOpen && card && card.right < THREAD_DETAILS_CARD_GAP;
 +  const insetEnd = pinned
 +    ? `max(0px, 100% - ${card.x}px + var(--chat-lane-inset-start))`
-+    : `${layout.chat.insetEnd}px`;
++    : model.chatLaneInsetEnd;
    const frame = layout.overlapsChat ? layout.frame : null;
    const height = model.container.height;
    // A floating preview over the lower half of the chat covers the timeline's last rows.
-@@ -198,7 +232,7 @@ export function ChatCanvas({
+@@ -204,7 +238,7 @@ export function ChatCanvas({
            {
              "--chat-timeline-gutter": `${measurements.timelineGutter}px`,
              "--chat-lane-inset-start": `${layout.chat.insetStart}px`,
--            "--chat-lane-inset-end": `${layout.chat.insetEnd}px`,
+-            "--chat-lane-inset-end": model.chatLaneInsetEnd,
 +            "--chat-lane-inset-end": insetEnd,
              ...htmlPreviewLane,
            } as CSSProperties
@@ -4920,10 +4921,10 @@ index 8ca7d92027..0ec7369082 100644
            <ThreadLineageGroup
              key={`${scopedThreadKey(ref)}:side-chats`}
 diff --git a/apps/web/src/components/chat/TimelineAssistantRows.tsx b/apps/web/src/components/chat/TimelineAssistantRows.tsx
-index 8d7d4e88a5..faff2a43ce 100644
+index 83285b43c8..a3e1778602 100644
 --- a/apps/web/src/components/chat/TimelineAssistantRows.tsx
 +++ b/apps/web/src/components/chat/TimelineAssistantRows.tsx
-@@ -22,6 +22,7 @@ import { HtmlRenderFrame } from "./HtmlRenderFrame";
+@@ -25,6 +25,7 @@ import { HtmlRenderFrame } from "./HtmlRenderFrame";
  import { McpAppFrame } from "./McpAppFrame";
  import { readResponseSubagents, useAssistantMessageText } from "../../state/entities";
  import { MessageCopyButton } from "./MessageCopyButton";
@@ -4931,7 +4932,7 @@ index 8d7d4e88a5..faff2a43ce 100644
  import { AssistantCitationSource } from "./AssistantCitationSource";
  import { resolveAssistantMessageCopyState } from "./MessagesTimeline.logic";
  import { cn } from "~/lib/utils";
-@@ -103,6 +104,7 @@ export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind
+@@ -117,6 +118,7 @@ export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind
              <AssistantStatusBadge status="interrupted" />
            </div>
          ) : null}
@@ -4939,7 +4940,7 @@ index 8d7d4e88a5..faff2a43ce 100644
          {row.showAssistantMeta ? (
            <AssistantMessageMeta
              className="mt-1.5"
-@@ -230,6 +232,7 @@ export function AssistantMetaTimelineRow({
+@@ -244,6 +246,7 @@ export function AssistantMetaTimelineRow({
  }) {
    return (
      <div className="px-1">
@@ -5061,7 +5062,7 @@ index 80612408e1..7fd84fff87 100644
        lineBreaks
        parseRawHtml={false}
 diff --git a/apps/web/src/components/chat/TimelineWorkEntryRow.tsx b/apps/web/src/components/chat/TimelineWorkEntryRow.tsx
-index 46cf972678..30832fd6ed 100644
+index 99af4099e1..d00065c16f 100644
 --- a/apps/web/src/components/chat/TimelineWorkEntryRow.tsx
 +++ b/apps/web/src/components/chat/TimelineWorkEntryRow.tsx
 @@ -1,4 +1,5 @@
@@ -5094,7 +5095,7 @@ index 46cf972678..30832fd6ed 100644
  import type { SideThreadOpenIntent } from "@t3tools/client-runtime/side-thread";
  import { Button, InlineButton } from "../ui/button";
  import { useSideThreadTrigger } from "../../hooks/useSideThreadTrigger";
-@@ -351,7 +346,22 @@ type WorkEntryRowProps = {
+@@ -354,7 +349,22 @@ type WorkEntryRowProps = {
  };
  
  export const SimpleWorkEntryRow = memo(function SimpleWorkEntryRow(props: WorkEntryRowProps) {
@@ -5118,7 +5119,7 @@ index 46cf972678..30832fd6ed 100644
    const childThreadId =
      item?.type === "notification" ? notificationChildThreadId(item.source) : undefined;
    if (item?.type !== "notification" || childThreadId === undefined) {
-@@ -429,16 +439,27 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
+@@ -432,16 +442,27 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
    const expandedEntries =
      groupView?.state.expandedEntries ?? ctx.workGroupViewState.expandedEntries;
    const [expanded, setExpanded] = useState(() => expandedEntries.has(workEntry.id));
@@ -5148,7 +5149,7 @@ index 46cf972678..30832fd6ed 100644
      setExpanded(next);
      syncLayout();
    };
-@@ -456,15 +477,22 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
+@@ -459,15 +480,22 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
    const labelOnly = item !== undefined && inspectorRepeatsLabel(item, previewText);
    // An opened edit row wraps a cut-off file name, since its panel no longer repeats the path.
    const opensFileName = expanded && item?.type === "file_change";
@@ -5175,7 +5176,7 @@ index 46cf972678..30832fd6ed 100644
    const wrapLabel = expanded && (labelOnly || (opensFileName && labelCutOff));
    const selectableLabel = wrapLabel || opensFileName;
    const pendingApproval =
-@@ -641,7 +669,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
+@@ -644,7 +672,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
        viewedImage,
      );
    const expandedBody =
@@ -5184,7 +5185,7 @@ index 46cf972678..30832fd6ed 100644
        ? plainOutput !== undefined
          ? plainOutput
          : buildToolCallExpandedBody(
-@@ -737,6 +765,8 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
+@@ -740,6 +768,8 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
            : undefined
        }
        toggle={rowToggleProps}
@@ -5193,7 +5194,7 @@ index 46cf972678..30832fd6ed 100644
        wrapLabel={wrapLabel}
        icon={
          <span
-@@ -835,28 +865,10 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
+@@ -838,28 +868,10 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
            !toolIconAcceptsTint(entryToolIcon) ? (
              <XIcon aria-hidden className={cn("size-3 shrink-0", failedToolIconClassName)} />
            ) : null}
@@ -5223,7 +5224,7 @@ index 46cf972678..30832fd6ed 100644
          <WorkLogDetails kind="media">
            <ChatMarkdownAssetImage
              environmentId={threadRef.environmentId}
-@@ -869,14 +881,14 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
+@@ -872,14 +884,14 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
            />
          </WorkLogDetails>
        ) : null}
@@ -6285,7 +6286,7 @@ index b836858bae..ca791d03ff 100644
          const { scrollHeight, scrollTop, clientHeight } = event.currentTarget;
          atLiveEdgeRef.current = scrollHeight - scrollTop - clientHeight <= LIVE_EDGE_PX;
 diff --git a/apps/web/src/components/chat/canvasStore.test.ts b/apps/web/src/components/chat/canvasStore.test.ts
-index 131602346a..aa5c472b45 100644
+index 131602346a..fdc69668a6 100644
 --- a/apps/web/src/components/chat/canvasStore.test.ts
 +++ b/apps/web/src/components/chat/canvasStore.test.ts
 @@ -3,6 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
@@ -6296,7 +6297,7 @@ index 131602346a..aa5c472b45 100644
    type ChatCanvasMeasurements,
  } from "./canvasStore";
  
-@@ -38,6 +39,46 @@ describe("chat canvas model", () => {
+@@ -38,6 +39,65 @@ describe("chat canvas model", () => {
      expect(resolve(1400, 900)).toBe("popover");
    });
  
@@ -6327,6 +6328,25 @@ index 131602346a..aa5c472b45 100644
 +    expect(resolve(870, 950).detailsCardPlacement).toBeNull();
 +  });
 +
++  it("settles the chat before details appear without shifting a covered workspace card", () => {
++    const resolve = (width: number, widestWidth: number, workspaceWidth: number) =>
++      resolveChatCanvasModel({
++        measurements: { ...measurements(width), narrowestWidth: 900, widestWidth, workspaceWidth },
++        detailsCardMeasurement: null,
++        threadRef,
++        preview: null,
++        detailsCardInlineOpen: true,
++      });
++    const settling = resolve(1180, 1300, 0);
++    expect(settling.layout.chat.left).toBe(120);
++    expect(settling.chatLaneInsetEnd).toBe("max(0px, 100% - 1008px)");
++
++    const covered = resolve(980, 1100, 1300);
++    expect(covered.detailsCardPlacement).toBeNull();
++    expect(covered.detailsCardAnchor?.x).toBe(1008);
++    expect(covered.layout.chat.left).toBe(106);
++  });
++
 +  it("uses the live width on a toggle and the cached destination width on a thread switch", () => {
 +    const store = createChatCanvasStore();
 +    store.getState().setMeasurements(measurements(760), true, threadRef);
@@ -6344,7 +6364,7 @@ index 131602346a..aa5c472b45 100644
      const resolve = (detailsCardInlineOpen: boolean, fullContentHeight: number | null = 400) =>
        resolveChatCanvasModel({
 diff --git a/apps/web/src/components/chat/canvasStore.ts b/apps/web/src/components/chat/canvasStore.ts
-index 944bcad38c..0a91bf2a37 100644
+index 59c3d889ca..dc9dea4b37 100644
 --- a/apps/web/src/components/chat/canvasStore.ts
 +++ b/apps/web/src/components/chat/canvasStore.ts
 @@ -13,6 +13,8 @@ interface CanvasEdges {
@@ -6354,9 +6374,9 @@ index 944bcad38c..0a91bf2a37 100644
 +  /** Chat plus the inline panel, whose moving edge can cover the details card. */
 +  readonly workspaceWidth?: number;
    readonly narrowestWidth?: number;
+   readonly widestWidth?: number;
    readonly height: number;
-   readonly padding: number;
-@@ -28,6 +30,7 @@ export interface ChatCanvasMeasurements {
+@@ -29,6 +31,7 @@ export interface ChatCanvasMeasurements {
  
  interface ChatCanvasStoreState {
    readonly measurements: ChatCanvasMeasurements;
@@ -6364,7 +6384,7 @@ index 944bcad38c..0a91bf2a37 100644
    /**
     * The last measurement taken with the right panel open and with it closed. A thread switch can
     * open or close the panel, and laying out with the other state's width costs a second layout
-@@ -38,7 +41,11 @@ interface ChatCanvasStoreState {
+@@ -39,7 +42,11 @@ interface ChatCanvasStoreState {
      readonly closed?: ChatCanvasMeasurements;
    };
    readonly detailsCardMeasurement: DetailsCardMeasurement | null;
@@ -6377,15 +6397,15 @@ index 944bcad38c..0a91bf2a37 100644
    readonly measureDetailsCard: (next: DetailsCardMeasurement) => void;
  }
  
-@@ -61,6 +68,7 @@ const sameEdges = (a: CanvasEdges | null, b: CanvasEdges | null) =>
+@@ -62,6 +69,7 @@ const sameEdges = (a: CanvasEdges | null, b: CanvasEdges | null) =>
  
  const sameMeasurements = (a: ChatCanvasMeasurements, b: ChatCanvasMeasurements) =>
    a.width === b.width &&
 +  a.workspaceWidth === b.workspaceWidth &&
    a.narrowestWidth === b.narrowestWidth &&
+   a.widestWidth === b.widestWidth &&
    a.height === b.height &&
-   a.padding === b.padding &&
-@@ -79,16 +87,23 @@ const sameMeasurements = (a: ChatCanvasMeasurements, b: ChatCanvasMeasurements)
+@@ -81,16 +89,23 @@ const sameMeasurements = (a: ChatCanvasMeasurements, b: ChatCanvasMeasurements)
  export const createChatCanvasStore = () =>
    createStore<ChatCanvasStoreState>()((set) => ({
      measurements: INITIAL_MEASUREMENTS,
@@ -6411,7 +6431,7 @@ index 944bcad38c..0a91bf2a37 100644
            measurementsByRightPanel: { ...state.measurementsByRightPanel, [key]: measurements },
          };
        }),
-@@ -106,8 +121,18 @@ export const createChatCanvasStore = () =>
+@@ -108,8 +123,18 @@ export const createChatCanvasStore = () =>
  
  export type ChatCanvasStore = ReturnType<typeof createChatCanvasStore>;
  
@@ -6432,7 +6452,7 @@ index 944bcad38c..0a91bf2a37 100644
  
  export function resolveChatCanvasModel({
    measurements,
-@@ -129,14 +154,16 @@ export function resolveChatCanvasModel({
+@@ -131,14 +156,16 @@ export function resolveChatCanvasModel({
    const lane = { padding: measurements.padding, minChatWidth: measurements.minChatWidth };
    // The preview avoids where an open inline card would sit, whether or not a
    // preview overlap has pushed the card itself into popover mode.
@@ -6452,7 +6472,17 @@ index 944bcad38c..0a91bf2a37 100644
    const measuredHeight =
      threadRef !== null &&
      detailsCardMeasurement !== null &&
-@@ -185,18 +212,18 @@ export function resolveChatCanvasModel({
+@@ -179,8 +206,7 @@ export function resolveChatCanvasModel({
+       preview,
+       lane,
+       topInset: detailsCardTopInset,
+-      cardWaitsForTransition:
+-        detailsCardInlineOpen && threadRef !== null && preferredDetailsCard === null,
++      cardWaitsForTransition: detailsCardInlineOpen && threadRef !== null && anchor === null,
+     },
+   );
+   // A closed card reports the presentation it would open in; otherwise opening it under a
+@@ -197,18 +223,18 @@ export function resolveChatCanvasModel({
        : null);
    const openLayout =
      detailsCardInlineOpen || !openCard || !preview ? layout : resolveLayout(openCard);
@@ -6479,7 +6509,7 @@ index 944bcad38c..0a91bf2a37 100644
 +    detailsCardAnchor: anchor,
      lane,
      layout,
-     detailsCardTopInset,
+     chatLaneInsetEnd,
 diff --git a/apps/web/src/components/chat/chatCanvasLayout.test.ts b/apps/web/src/components/chat/chatCanvasLayout.test.ts
 index 4b71f8b775..13fe7b87c5 100644
 --- a/apps/web/src/components/chat/chatCanvasLayout.test.ts
@@ -8027,27 +8057,19 @@ index 2bafb9d10b..20b9d70f21 100644
  .composer-rich-marker {
    color: var(--muted-foreground);
 diff --git a/apps/web/src/localApi.ts b/apps/web/src/localApi.ts
-index fd176bc0e6..a18ad0cdcc 100644
+index 42dc76dcb8..a18ad0cdcc 100644
 --- a/apps/web/src/localApi.ts
 +++ b/apps/web/src/localApi.ts
-@@ -65,16 +65,10 @@ export function createLocalApi(): LocalApi {
+@@ -65,9 +65,6 @@ export function createLocalApi(): LocalApi {
          source?: ContextMenuSource,
        ): Promise<T | null> => {
          const m = await getMessages();
--        if (window.desktopBridge) {
+-        if (window.desktopBridge && window.desktopBridge.getClientPlatform() !== "darwin") {
 -          return window.desktopBridge.showContextMenu(items, position, source) as Promise<T | null>;
 -        }
          return showContextMenuFallback(items, position, source, m);
        },
--      // Unlike native menus, the DOM fallback needs dismissal when underlying state disappears.
        close: async () => {
--        if (!window.desktopBridge) {
--          dismissContextMenu();
--        }
-+        dismissContextMenu();
-       },
-     },
-     persistence: {
 diff --git a/apps/web/src/session-logic.ts b/apps/web/src/session-logic.ts
 index d6e470b489..dc7f5e8418 100644
 --- a/apps/web/src/session-logic.ts

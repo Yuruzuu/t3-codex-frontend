@@ -1,1 +1,0 @@
-import{BE as e,GB as t}from"./ownerWindow-DU3JR2cJ.js";import{Qc as n}from"./main-BIY6eu3O.js";import{n as r,t as i}from"./authRedirect-C1_-EA2L.js";var a=t();function o(){let t=(0,a.c)(2),o=n(),s;return t[0]===o?s=t[1]:(s={openAuthPrompt:()=>{o.status===`error`?r():o.openSignIn(i(window.location.href,e))}},t[0]=o,t[1]=s),s}export{o as t};
