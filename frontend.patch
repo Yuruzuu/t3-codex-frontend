@@ -235,7 +235,7 @@ index 739632db98..ab27dbe69f 100644
    await vi.waitFor(() =>
      expect(modelSets().at(-1)).toEqual(
 diff --git a/apps/web/src/components/ChatView.tsx b/apps/web/src/components/ChatView.tsx
-index 46458507e2..619a90763a 100644
+index 02a7efb775..d23d1bef7b 100644
 --- a/apps/web/src/components/ChatView.tsx
 +++ b/apps/web/src/components/ChatView.tsx
 @@ -55,6 +55,7 @@ import { useQueuedRunEdit } from "./chat/useQueuedRunEdit";
@@ -309,7 +309,7 @@ index 46458507e2..619a90763a 100644
          detailsCardMeasurement: state.detailsCardMeasurement,
          threadRef: detailsCardThread,
          preview: canvasPreview,
-@@ -2853,20 +2866,39 @@ export default function ChatView(props: ChatViewProps) {
+@@ -2863,20 +2876,39 @@ export default function ChatView(props: ChatViewProps) {
      if (!composerOverlayElement) return;
  
      const updateHeight = () => {
@@ -351,7 +351,7 @@ index 46458507e2..619a90763a 100644
      isDraftHeroState,
      publishComposerOverlayHeightStable,
      // oxlint-disable-next-line react/exhaustive-effect-dependencies -- The scroll-to-bottom button changes the overlay's height without resizing the observed node first.
-@@ -2915,6 +2947,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -2925,6 +2957,7 @@ export default function ChatView(props: ChatViewProps) {
      keepFileSurfaceStable,
      moveRightPanelSurfacesStable,
      onOpenToolDiffStable,
@@ -359,7 +359,7 @@ index 46458507e2..619a90763a 100644
      openChangesFromThreadPanelStable,
      openFileSurfaceStable,
      toggleRightPanelMaximizedStable,
-@@ -3309,6 +3342,9 @@ export default function ChatView(props: ChatViewProps) {
+@@ -3319,6 +3352,9 @@ export default function ChatView(props: ChatViewProps) {
    const timelineSkills = activeProviderStatus
      ? resolveProviderSkillsForCwd(activeProviderStatus, gitCwd)
      : EMPTY_PROVIDER_SKILLS;
@@ -369,7 +369,7 @@ index 46458507e2..619a90763a 100644
    const threadFindEnabled = isServerThread && serverConfig?.threadFind === true;
    const isThreadFindActive = useThreadFindOpen(activeThreadRef, threadFindEnabled);
    const openThreadFindStable = useStableCallback((threadRef: ScopedThreadRef) => {
-@@ -4275,6 +4311,13 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4285,6 +4321,13 @@ export default function ChatView(props: ChatViewProps) {
                    displayThreadKey={displayedTimelineKey}
                    announceTurnStatus={!isProviderSubagent}
                    onOpenToolDiff={parentPanel?.openToolDiff ?? onOpenToolDiffStable}
@@ -383,7 +383,7 @@ index 46458507e2..619a90763a 100644
                    // A fork would promote the side chat.
                    {...(embedded ? {} : { onForkFromRun: onForkFromRunStable })}
                    onOpenThread={onOpenRelatedThreadStable}
-@@ -4296,6 +4339,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4306,6 +4349,7 @@ export default function ChatView(props: ChatViewProps) {
                    timestampFormat={timestampFormat}
                    workspaceRoot={activeWorkspaceRoot}
                    skills={timelineSkills}
@@ -391,7 +391,7 @@ index 46458507e2..619a90763a 100644
                    anchorMessageId={timelineAnchorMessageId}
                    onAnchorReady={onTimelineAnchorReadyStable}
                    onAnchorSizeChanged={onTimelineAnchorSizeChangedStable}
-@@ -4468,6 +4512,10 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4478,6 +4522,10 @@ export default function ChatView(props: ChatViewProps) {
                                  }
                                  isPreparingWorktree={isPreparingWorktree && !sendQueuesBehindSetup}
                                  scrollToEndShown={showScrollToBottom && !isThreadFindActive}
@@ -722,7 +722,7 @@ index 2b9128863a..b80d58e72b 100644
    using context = setup("origin/orphan");
    state.diffFilesCollapsed = true;
 diff --git a/apps/web/src/components/DiffPanel.tsx b/apps/web/src/components/DiffPanel.tsx
-index dc3f93816a..ebfb91a1d4 100644
+index fa1f2c9213..be0a97f8ef 100644
 --- a/apps/web/src/components/DiffPanel.tsx
 +++ b/apps/web/src/components/DiffPanel.tsx
 @@ -138,6 +138,7 @@ import { createGitDiffFileContentsLoader } from "../lib/diffFileContents";
@@ -733,7 +733,7 @@ index dc3f93816a..ebfb91a1d4 100644
  import { DiffFileLoadingBoundary } from "./diffs/DiffFileLoadingBoundary";
  import { DiffFileStatus } from "./diffs/DiffFileStatus";
  import { projectCommitUrl } from "@t3tools/client-runtime/change-request-links";
-@@ -549,9 +550,16 @@ export default function DiffPanel({
+@@ -550,9 +551,16 @@ export default function DiffPanel({
      diffSelection.kind === "branch" || diffSelection.kind === "commit"
        ? diffSelection.baseRef
        : null;
@@ -752,7 +752,7 @@ index dc3f93816a..ebfb91a1d4 100644
    const selectedTurn =
      selectedRunId === null
        ? undefined
-@@ -566,7 +574,7 @@ export default function DiffPanel({
+@@ -567,7 +575,7 @@ export default function DiffPanel({
          ? `commit:${selectedCommitSha}`
          : selectedGitScope;
    const collapseScopeKey = panelThreadRef
@@ -761,7 +761,7 @@ index dc3f93816a..ebfb91a1d4 100644
      : null;
    const codeViewMountKey = collapseScopeKey ?? reviewSectionId;
    const selectedCheckpointRange =
-@@ -835,7 +843,7 @@ export default function DiffPanel({
+@@ -836,7 +844,7 @@ export default function DiffPanel({
      selectedGitSource.files?.length
        ? selectedGitSource
        : null;
@@ -770,7 +770,7 @@ index dc3f93816a..ebfb91a1d4 100644
      shownSections.length > 0
        ? getRenderablePatchSections(
            shownSections,
-@@ -857,9 +865,28 @@ export default function DiffPanel({
+@@ -858,9 +866,28 @@ export default function DiffPanel({
        ? (toolCallItem.changes?.length ?? 0)
        : 0;
    const omittedToolCallFiles =
@@ -801,7 +801,7 @@ index dc3f93816a..ebfb91a1d4 100644
    const fileStats = new Map(lazySource?.files?.map((file) => [file.path, file]));
    const sourceLineStat =
      isGitSelection && selectedGitSource?.files
-@@ -1018,7 +1045,7 @@ export default function DiffPanel({
+@@ -1019,7 +1046,7 @@ export default function DiffPanel({
    const shownFileEntries = renderableFileEntries.filter(({ fileDiff }) => isFileShown(fileDiff));
    const shownFileKeys = shownFileEntries.map((file) => file.fileKey);
    const defaultCollapsedDiffFileKeys =
@@ -810,7 +810,7 @@ index dc3f93816a..ebfb91a1d4 100644
        ? new Set(diffFileKeys)
        : EMPTY_COLLAPSED_DIFF_FILE_KEYS;
    const storedCollapsedDiffFileKeys = useDiffPanelSessionStore((state) =>
-@@ -1089,7 +1116,11 @@ export default function DiffPanel({
+@@ -1090,7 +1117,11 @@ export default function DiffPanel({
      codeViewScroll.discard();
      updateCollapsedDiffFiles((current) => {
        const next = new Set(current);
@@ -823,7 +823,7 @@ index dc3f93816a..ebfb91a1d4 100644
        return next;
      });
      if (lazySource) requestFile(filePath);
-@@ -1947,7 +1978,21 @@ export default function DiffPanel({
+@@ -1948,7 +1979,21 @@ export default function DiffPanel({
                  <p className="mb-2 text-2xs text-error/80">{selectedPatchError}</p>
                </div>
              )}
@@ -2570,7 +2570,7 @@ index f611af3303..f874565bce 100644
    await press("ArrowRight");
    expect(popoutWindow.document.activeElement?.getAttribute("aria-label")).toBe("Full access");
 diff --git a/apps/web/src/components/chat/ComposerSpeechButton.tsx b/apps/web/src/components/chat/ComposerSpeechButton.tsx
-index 0556196b63..457df5903d 100644
+index 818c91296e..9e085e46ce 100644
 --- a/apps/web/src/components/chat/ComposerSpeechButton.tsx
 +++ b/apps/web/src/components/chat/ComposerSpeechButton.tsx
 @@ -141,6 +141,7 @@ function ComposerSpeechButton(props: SpeechControlsProps) {
@@ -2768,7 +2768,7 @@ index 8370d99b12..5ffc7d4606 100644
    const brandIcon = sourceControlHostIcon(host);
    const faviconUrl = brandIcon ? null : faviconUrlForOrigin(`https://${host}`);
 diff --git a/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx b/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
-index b8f9acd17a..b884f9b34c 100644
+index f480e0b678..13369ec35e 100644
 --- a/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
 +++ b/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
 @@ -16,6 +16,7 @@ import {
@@ -3187,7 +3187,7 @@ index b8f9acd17a..b884f9b34c 100644
    it("keeps following a streaming turn after a heading is expanded at the bottom", async () => {
      const props = { ...baseProps(), isWorking: true };
      const runId = RunId.make("live-run");
-@@ -836,7 +1223,9 @@ describe("MessagesTimeline work rows", () => {
+@@ -838,7 +1225,9 @@ describe("MessagesTimeline work rows", () => {
      await click(output);
      expect(toggle.getAttribute("aria-expanded")).toBe("true");
      await click(toggle);
@@ -3198,7 +3198,7 @@ index b8f9acd17a..b884f9b34c 100644
    });
  
    it("shows the absolute path once in an expanded missing-file error", async () => {
-@@ -2273,6 +2662,51 @@ describe("MessagesTimeline thread find", () => {
+@@ -2275,6 +2664,51 @@ describe("MessagesTimeline thread find", () => {
    });
  });
  
@@ -3250,7 +3250,7 @@ index b8f9acd17a..b884f9b34c 100644
  describe("compact reasoning math", () => {
    it.each([
      [
-@@ -2623,6 +3057,53 @@ it("keeps concurrent approvals actionable outside collapsed work and restores se
+@@ -2625,6 +3059,53 @@ it("keeps concurrent approvals actionable outside collapsed work and restores se
    await expect.element(screen.getByText("Open the current tab", { exact: true })).toBeVisible();
  });
  
@@ -3305,7 +3305,7 @@ index b8f9acd17a..b884f9b34c 100644
    setup();
    const threadId = ThreadId.make("failed-lone-running-thread");
 diff --git a/apps/web/src/components/chat/MessagesTimeline.logic.ts b/apps/web/src/components/chat/MessagesTimeline.logic.ts
-index c565d12ac1..cc26314a87 100644
+index 19e7574a86..60ce210757 100644
 --- a/apps/web/src/components/chat/MessagesTimeline.logic.ts
 +++ b/apps/web/src/components/chat/MessagesTimeline.logic.ts
 @@ -62,6 +62,7 @@ import {
@@ -3344,7 +3344,7 @@ index c565d12ac1..cc26314a87 100644
        projectedItem?: OrchestrationV2ProjectedTurnItem;
        id: string;
        createdAt: string;
-@@ -2509,13 +2517,18 @@ export function deriveMessagesTimelineRows(
+@@ -2536,13 +2544,18 @@ export function deriveMessagesTimelineRows(
        }
        const groupedEntries = [timelineEntry.entry];
        let cursor = index + 1;
@@ -3364,7 +3364,7 @@ index c565d12ac1..cc26314a87 100644
              isHiddenDeferredTurnAnchor(nextEntry.entry) ||
              nextEntry.entry.sourceActivityKind === "context-compaction" ||
              (nextEntry.entry.itemType === "error" &&
-@@ -2913,7 +2926,30 @@ export function deriveMessagesTimelineRows(
+@@ -2940,7 +2953,30 @@ export function deriveMessagesTimelineRows(
    const result = attachTrailingToolGroupsToAssistant(
      attachCreatedThreadSummaries(nextRows, timelineEntries, collapsedFoldMemberIds),
    );
@@ -3395,7 +3395,7 @@ index c565d12ac1..cc26314a87 100644
      if (timelineRowIsWorkLog(row) && timelineRowIsWorkLog(result[index + 1])) {
        return { ...row, continuesWorkLog: true };
      }
-@@ -3289,6 +3325,7 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
+@@ -3316,6 +3352,7 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
      case "assistant-meta": {
        const bm = b as typeof a;
        return (
@@ -3403,7 +3403,7 @@ index c565d12ac1..cc26314a87 100644
          a.createdAt === bm.createdAt &&
          a.projectedItem === bm.projectedItem &&
          a.message === bm.message &&
-@@ -3415,6 +3452,7 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
+@@ -3442,6 +3479,7 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
          a.message === bm.message &&
          a.projectedItem === bm.projectedItem &&
          a.showAssistantMeta === bm.showAssistantMeta &&
@@ -3906,7 +3906,7 @@ index b73b343097..f2c44059bb 100644
    );
  
 diff --git a/apps/web/src/components/chat/ModelPickerContent.tsx b/apps/web/src/components/chat/ModelPickerContent.tsx
-index 3ae8a07c02..68f786ce71 100644
+index 47709ea80a..647cc15062 100644
 --- a/apps/web/src/components/chat/ModelPickerContent.tsx
 +++ b/apps/web/src/components/chat/ModelPickerContent.tsx
 @@ -27,7 +27,7 @@ import {
@@ -3918,7 +3918,7 @@ index 3ae8a07c02..68f786ce71 100644
  import { ModelListRow } from "./ModelListRow";
  import { ModelPickerSidebar } from "./ModelPickerSidebar";
  import { useProviderWorkspaceSnapshotRefresh } from "./useProviderWorkspaceSnapshotRefresh";
-@@ -367,10 +367,11 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
+@@ -368,10 +368,11 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
    onInstanceModelChange: (instanceId: ProviderInstanceId, model: string) => void;
    /** The owning popup moves focus here when it opens (its `initialFocus`). */
    searchInputRef: RefObject<HTMLInputElement | null>;
@@ -3931,7 +3931,7 @@ index 3ae8a07c02..68f786ce71 100644
    /** Closes the list column, inside the popup's fixed height. */
    listFooter?: ReactNode;
    onAddProvider?: () => void;
-@@ -443,6 +444,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
+@@ -444,6 +445,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
    const [selectedInstanceId, setSelectedInstanceId] = useState<ProviderInstanceId | "favorites">(
      () => {
        if (
@@ -3939,7 +3939,7 @@ index 3ae8a07c02..68f786ce71 100644
          props.lockedProvider !== null ||
          activeInstanceHasSelectableUnavailableModel ||
          activeInstanceNeedsSetup
-@@ -503,6 +505,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
+@@ -504,6 +506,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
  
    const handleSelectInstance = (instanceId: ProviderInstanceId | "favorites") => {
      setSelectedInstanceId(instanceId);
@@ -3947,7 +3947,7 @@ index 3ae8a07c02..68f786ce71 100644
      // Focusing the search on touch raises the on-screen keyboard on every provider tap.
      if (view.matchMedia("(pointer: coarse)").matches) return;
      view.requestAnimationFrame(() => {
-@@ -701,7 +704,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
+@@ -702,7 +705,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
      }
      return [...available, ...disabled];
    })();
@@ -3956,7 +3956,7 @@ index 3ae8a07c02..68f786ce71 100644
    const instanceOrder = instanceEntries.map((entry) => entry.instanceId);
  
    const filteredModels = (() => {
-@@ -919,6 +922,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
+@@ -920,6 +923,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
        event.repeat ||
        event.isComposing ||
        event.keyCode === 229 ||
@@ -3964,7 +3964,7 @@ index 3ae8a07c02..68f786ce71 100644
        isCommandPaletteOpen(view)
      ) {
        return;
-@@ -938,7 +942,6 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
+@@ -939,7 +943,6 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
          disabledInstanceIds: lockedDisabledInstanceIds,
          selectableUnavailableInstanceIds,
        });
@@ -3972,7 +3972,7 @@ index 3ae8a07c02..68f786ce71 100644
        handleSelectInstance(next);
        announce(
          next === "favorites" ? gt`Favorites` : (entryByInstanceId.get(next)?.displayName ?? next),
-@@ -977,7 +980,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
+@@ -978,7 +981,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
          ref={pickerContentRef}
          className={cn(
            "relative flex w-screen max-w-90 flex-row overflow-hidden",
@@ -3981,7 +3981,7 @@ index 3ae8a07c02..68f786ce71 100644
          )}
          // Docked, the popup sets the height; a minimum here would overflow short windows.
          style={
-@@ -1063,98 +1066,125 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
+@@ -1064,98 +1067,125 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
                showSidebar && "border-l border-border/70",
              )}
            >
@@ -4191,7 +4191,7 @@ index 3ae8a07c02..68f786ce71 100644
              <ModelPickerList
                listRef={modelListRef}
                itemKeys={filteredItemKeys}
-@@ -1231,6 +1261,8 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
+@@ -1232,6 +1262,8 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
                  return (
                    <ModelListRow
                      key={modelKey}
@@ -4201,7 +4201,7 @@ index 3ae8a07c02..68f786ce71 100644
                      slug={model.slug}
                      name={model.name}
 diff --git a/apps/web/src/components/chat/ProviderModelPicker.tsx b/apps/web/src/components/chat/ProviderModelPicker.tsx
-index fc7ece1f68..3d8072d939 100644
+index 6d33b6ab0f..3ffe88cdc2 100644
 --- a/apps/web/src/components/chat/ProviderModelPicker.tsx
 +++ b/apps/web/src/components/chat/ProviderModelPicker.tsx
 @@ -17,6 +17,9 @@ import {
@@ -4454,7 +4454,7 @@ index fc7ece1f68..3d8072d939 100644
            {selectedEntries && props.triggerLabel === undefined ? (
              <span
                data-chat-provider-model-picker-icon
-@@ -493,7 +539,8 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
+@@ -494,7 +540,8 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
              unlock?.();
            };
          }}
@@ -4464,7 +4464,7 @@ index fc7ece1f68..3d8072d939 100644
          align={props.popupAlign ?? "start"}
          // Docked, the popup opens above the composer and slides over it when that space is short,
          // so a short window gets its full height (Floating UI sizes to the viewport) instead of a sliver.
-@@ -501,33 +548,67 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
+@@ -502,33 +549,67 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
            ? { side: "top" as const, collisionAvoidance: { side: "shift", align: "shift" } as const }
            : {})}
          className="before:hidden"
@@ -5047,7 +5047,7 @@ index 0000000000..5ebfec8b61
 +  );
 +}
 diff --git a/apps/web/src/components/chat/TimelineUserMessageRow.tsx b/apps/web/src/components/chat/TimelineUserMessageRow.tsx
-index d6fd853245..41dbd18e7e 100644
+index 27ec2a9bc7..22f96bcf60 100644
 --- a/apps/web/src/components/chat/TimelineUserMessageRow.tsx
 +++ b/apps/web/src/components/chat/TimelineUserMessageRow.tsx
 @@ -38,6 +38,7 @@ import {
@@ -5058,7 +5058,7 @@ index d6fd853245..41dbd18e7e 100644
  import {
    ArrowRightIcon,
    CalendarClockIcon,
-@@ -1498,6 +1499,7 @@ const UserMessageBody = memo(function UserMessageBody(props: {
+@@ -1552,6 +1553,7 @@ const UserMessageBody = memo(function UserMessageBody(props: {
        cwd={props.markdownCwd}
        threadRef={ctx.threadRef ?? undefined}
        skills={props.skills}
@@ -7648,10 +7648,10 @@ index 3097e9bd07..317648dce2 100644
      sameOptionalArray(left.anchoredMessages, right.anchoredMessages) &&
      sameOptionalMap(left.attachmentUrlById, right.attachmentUrlById) &&
 diff --git a/apps/web/src/i18n/translations/de.json b/apps/web/src/i18n/translations/de.json
-index 843357664b..5197a3a405 100644
+index 091ca4ad5d..a1f37a0776 100644
 --- a/apps/web/src/i18n/translations/de.json
 +++ b/apps/web/src/i18n/translations/de.json
-@@ -9747,8 +9747,6 @@
+@@ -9756,8 +9756,6 @@
    "5247616dc4bf5c38": "Aus",
    "d8f19562174b57a4": "Optionen",
    "3fbd7249c987df12": "Aufwand",
@@ -7660,7 +7660,7 @@ index 843357664b..5197a3a405 100644
    "1ed68d1bf9db2d7a": "Keine Aufwandsstufen",
    "c4a614427d045f96": "Abbrechen",
    "b4707ca271ed6492": "Ablehnen",
-@@ -23743,5 +23741,31 @@
+@@ -23752,5 +23750,31 @@
    ],
    "1d39176684bf17b3": "Die Skill-Anweisungen konnten nicht eingefügt werden. Wähle eine vollständige, lesbare lokale Skill-Datei.",
    "215ec8bfe5df602c": "Die Skill-Anweisungen werden noch in diese Nachricht eingefügt.",
@@ -7694,10 +7694,10 @@ index 843357664b..5197a3a405 100644
 +  "4f2eea92d1368cf3": "Bearbeitet"
  }
 diff --git a/apps/web/src/i18n/translations/en.json b/apps/web/src/i18n/translations/en.json
-index b6acf9ba61..91b474cdd3 100644
+index 1fd34bbe89..d86fd6d59e 100644
 --- a/apps/web/src/i18n/translations/en.json
 +++ b/apps/web/src/i18n/translations/en.json
-@@ -9510,8 +9510,6 @@
+@@ -9519,8 +9519,6 @@
    "5247616dc4bf5c38": "Off",
    "d8f19562174b57a4": "Options",
    "3fbd7249c987df12": "Effort",
@@ -7706,7 +7706,7 @@ index b6acf9ba61..91b474cdd3 100644
    "1ed68d1bf9db2d7a": "No effort levels",
    "c4a614427d045f96": "Cancel",
    "b4707ca271ed6492": "Decline",
-@@ -23368,5 +23366,31 @@
+@@ -23377,5 +23375,31 @@
    ],
    "1d39176684bf17b3": "Couldn't insert skill instructions. Choose a complete, readable local skill file.",
    "215ec8bfe5df602c": "Still inserting skill instructions into this message.",
@@ -7740,10 +7740,10 @@ index b6acf9ba61..91b474cdd3 100644
 +  "4f2eea92d1368cf3": "Edited"
  }
 diff --git a/apps/web/src/i18n/translations/es.json b/apps/web/src/i18n/translations/es.json
-index ae95eaa8b4..d1e521debd 100644
+index 6b97312079..c3eb744fd3 100644
 --- a/apps/web/src/i18n/translations/es.json
 +++ b/apps/web/src/i18n/translations/es.json
-@@ -9653,8 +9653,6 @@
+@@ -9662,8 +9662,6 @@
    "5247616dc4bf5c38": "Desactivado",
    "d8f19562174b57a4": "Opciones",
    "3fbd7249c987df12": "Esfuerzo",
@@ -7752,7 +7752,7 @@ index ae95eaa8b4..d1e521debd 100644
    "1ed68d1bf9db2d7a": "Sin niveles de esfuerzo",
    "c4a614427d045f96": "Cancelar",
    "b4707ca271ed6492": "Rechazar",
-@@ -23672,5 +23670,31 @@
+@@ -23681,5 +23679,31 @@
    ],
    "1d39176684bf17b3": "No se pudieron insertar las instrucciones de la habilidad. Elige un archivo de habilidad local completo y legible.",
    "215ec8bfe5df602c": "Aún se están insertando las instrucciones de la habilidad en este mensaje.",
@@ -7786,10 +7786,10 @@ index ae95eaa8b4..d1e521debd 100644
 +  "4f2eea92d1368cf3": "Editado"
  }
 diff --git a/apps/web/src/i18n/translations/fr.json b/apps/web/src/i18n/translations/fr.json
-index a330ead4e3..3ed3463ceb 100644
+index 999d7cb5b5..9f123fbcca 100644
 --- a/apps/web/src/i18n/translations/fr.json
 +++ b/apps/web/src/i18n/translations/fr.json
-@@ -9715,8 +9715,6 @@
+@@ -9724,8 +9724,6 @@
    "5247616dc4bf5c38": "Désactivé",
    "d8f19562174b57a4": "Options",
    "3fbd7249c987df12": "Effort",
@@ -7798,7 +7798,7 @@ index a330ead4e3..3ed3463ceb 100644
    "1ed68d1bf9db2d7a": "Aucun niveau d’effort",
    "c4a614427d045f96": "Annuler",
    "b4707ca271ed6492": "Refuser",
-@@ -23780,5 +23778,31 @@
+@@ -23789,5 +23787,31 @@
    ],
    "1d39176684bf17b3": "Impossible d'insérer les instructions de la compétence. Choisissez un fichier de compétence local complet et lisible.",
    "215ec8bfe5df602c": "Insertion des instructions de la compétence dans ce message en cours.",
@@ -7832,10 +7832,10 @@ index a330ead4e3..3ed3463ceb 100644
 +  "4f2eea92d1368cf3": "Modifié"
  }
 diff --git a/apps/web/src/i18n/translations/ja.json b/apps/web/src/i18n/translations/ja.json
-index 6e4cf6fbf3..beab24c853 100644
+index 8f7e171f89..9b021bc884 100644
 --- a/apps/web/src/i18n/translations/ja.json
 +++ b/apps/web/src/i18n/translations/ja.json
-@@ -9160,8 +9160,6 @@
+@@ -9168,8 +9168,6 @@
    "5247616dc4bf5c38": "オフ",
    "d8f19562174b57a4": "オプション",
    "3fbd7249c987df12": "推論レベル",
@@ -7844,7 +7844,7 @@ index 6e4cf6fbf3..beab24c853 100644
    "1ed68d1bf9db2d7a": "推論レベルはありません",
    "c4a614427d045f96": "キャンセル",
    "b4707ca271ed6492": "拒否",
-@@ -22599,5 +22597,31 @@
+@@ -22607,5 +22605,31 @@
    ],
    "1d39176684bf17b3": "スキルの指示を挿入できませんでした。読み取り可能な完全なローカルスキルファイルを選択してください。",
    "215ec8bfe5df602c": "スキルの指示をまだこのメッセージに挿入しています。",
@@ -7878,10 +7878,10 @@ index 6e4cf6fbf3..beab24c853 100644
 +  "4f2eea92d1368cf3": "編集"
  }
 diff --git a/apps/web/src/i18n/translations/ko.json b/apps/web/src/i18n/translations/ko.json
-index 182014109d..399bc8651e 100644
+index b9ffcc827e..b2919917a7 100644
 --- a/apps/web/src/i18n/translations/ko.json
 +++ b/apps/web/src/i18n/translations/ko.json
-@@ -9049,8 +9049,6 @@
+@@ -9057,8 +9057,6 @@
    "5247616dc4bf5c38": "꺼짐",
    "d8f19562174b57a4": "옵션",
    "3fbd7249c987df12": "추론 수준",
@@ -7890,7 +7890,7 @@ index 182014109d..399bc8651e 100644
    "1ed68d1bf9db2d7a": "추론 수준 없음",
    "c4a614427d045f96": "취소",
    "b4707ca271ed6492": "거부",
-@@ -22418,5 +22416,31 @@
+@@ -22426,5 +22424,31 @@
    ],
    "1d39176684bf17b3": "스킬 지침을 삽입하지 못했습니다. 완전하고 읽을 수 있는 로컬 스킬 파일을 선택하세요.",
    "215ec8bfe5df602c": "스킬 지침을 아직 이 메시지에 삽입하는 중입니다.",
@@ -7924,10 +7924,10 @@ index 182014109d..399bc8651e 100644
 +  "4f2eea92d1368cf3": "수정됨"
  }
 diff --git a/apps/web/src/i18n/translations/pl.json b/apps/web/src/i18n/translations/pl.json
-index 65c122f64b..b2b8c94629 100644
+index 5fdc32c617..9a8be1af35 100644
 --- a/apps/web/src/i18n/translations/pl.json
 +++ b/apps/web/src/i18n/translations/pl.json
-@@ -10637,8 +10637,6 @@
+@@ -10648,8 +10648,6 @@
    "5247616dc4bf5c38": "Wyłączone",
    "d8f19562174b57a4": "Opcje",
    "3fbd7249c987df12": "Wysiłek",
@@ -7936,7 +7936,7 @@ index 65c122f64b..b2b8c94629 100644
    "1ed68d1bf9db2d7a": "Brak poziomów wysiłku",
    "c4a614427d045f96": "Anuluj",
    "b4707ca271ed6492": "Odrzuć",
-@@ -25373,5 +25371,31 @@
+@@ -25384,5 +25382,31 @@
    ],
    "1d39176684bf17b3": "Nie udało się wstawić instrukcji umiejętności. Wybierz kompletny, czytelny lokalny plik umiejętności.",
    "215ec8bfe5df602c": "Nadal trwa wstawianie instrukcji umiejętności do tej wiadomości.",
@@ -7970,10 +7970,10 @@ index 65c122f64b..b2b8c94629 100644
 +  "4f2eea92d1368cf3": "Edytowano"
  }
 diff --git a/apps/web/src/i18n/translations/pt-BR.json b/apps/web/src/i18n/translations/pt-BR.json
-index 3e29d39b3e..ed4cc03f95 100644
+index 83e4a42160..7c422fc0f0 100644
 --- a/apps/web/src/i18n/translations/pt-BR.json
 +++ b/apps/web/src/i18n/translations/pt-BR.json
-@@ -9693,8 +9693,6 @@
+@@ -9702,8 +9702,6 @@
    "5247616dc4bf5c38": "Desativado",
    "d8f19562174b57a4": "Opções",
    "3fbd7249c987df12": "Esforço",
@@ -7982,7 +7982,7 @@ index 3e29d39b3e..ed4cc03f95 100644
    "1ed68d1bf9db2d7a": "Nenhum nível de esforço",
    "c4a614427d045f96": "Cancelar",
    "b4707ca271ed6492": "Recusar",
-@@ -23681,5 +23679,31 @@
+@@ -23690,5 +23688,31 @@
    ],
    "1d39176684bf17b3": "Não foi possível inserir as instruções da habilidade. Escolha um arquivo de habilidade local completo e legível.",
    "215ec8bfe5df602c": "Ainda inserindo as instruções da habilidade nesta mensagem.",
@@ -8016,10 +8016,10 @@ index 3e29d39b3e..ed4cc03f95 100644
 +  "4f2eea92d1368cf3": "Editado"
  }
 diff --git a/apps/web/src/i18n/translations/ru.json b/apps/web/src/i18n/translations/ru.json
-index a1043d3647..6496cb581b 100644
+index e99bc9f7d3..d34b768a2d 100644
 --- a/apps/web/src/i18n/translations/ru.json
 +++ b/apps/web/src/i18n/translations/ru.json
-@@ -10555,8 +10555,6 @@
+@@ -10566,8 +10566,6 @@
    "5247616dc4bf5c38": "Выкл.",
    "d8f19562174b57a4": "Параметры",
    "3fbd7249c987df12": "Усилие",
@@ -8028,7 +8028,7 @@ index a1043d3647..6496cb581b 100644
    "1ed68d1bf9db2d7a": "Нет уровней усилия",
    "c4a614427d045f96": "Отменить",
    "b4707ca271ed6492": "Отклонить",
-@@ -25213,5 +25211,31 @@
+@@ -25224,5 +25222,31 @@
    ],
    "1d39176684bf17b3": "Не удалось вставить инструкции навыка. Выберите полный локальный файл навыка, доступный для чтения.",
    "215ec8bfe5df602c": "Инструкции навыка ещё вставляются в сообщение.",
@@ -8062,10 +8062,10 @@ index a1043d3647..6496cb581b 100644
 +  "4f2eea92d1368cf3": "Изменено"
  }
 diff --git a/apps/web/src/i18n/translations/sv.json b/apps/web/src/i18n/translations/sv.json
-index 5c2e81f066..657059d221 100644
+index 13fac5663b..56825123a4 100644
 --- a/apps/web/src/i18n/translations/sv.json
 +++ b/apps/web/src/i18n/translations/sv.json
-@@ -9609,8 +9609,6 @@
+@@ -9618,8 +9618,6 @@
    "5247616dc4bf5c38": "Av",
    "d8f19562174b57a4": "Alternativ",
    "3fbd7249c987df12": "Ansträngning",
@@ -8074,7 +8074,7 @@ index 5c2e81f066..657059d221 100644
    "1ed68d1bf9db2d7a": "Inga ansträngningsnivåer",
    "c4a614427d045f96": "Avbryt",
    "b4707ca271ed6492": "Avböj",
-@@ -23509,5 +23507,31 @@
+@@ -23518,5 +23516,31 @@
    ],
    "1d39176684bf17b3": "Det gick inte att infoga färdighetens instruktioner. Välj en fullständig, läsbar lokal färdighetsfil.",
    "215ec8bfe5df602c": "Infogar fortfarande färdighetens instruktioner i det här meddelandet.",
@@ -8108,10 +8108,10 @@ index 5c2e81f066..657059d221 100644
 +  "4f2eea92d1368cf3": "Redigerad"
  }
 diff --git a/apps/web/src/i18n/translations/zh.json b/apps/web/src/i18n/translations/zh.json
-index e1442352a5..d08873507e 100644
+index 57c66034d0..09d838fd1e 100644
 --- a/apps/web/src/i18n/translations/zh.json
 +++ b/apps/web/src/i18n/translations/zh.json
-@@ -8849,8 +8849,6 @@
+@@ -8857,8 +8857,6 @@
    "5247616dc4bf5c38": "关闭",
    "d8f19562174b57a4": "选项",
    "3fbd7249c987df12": "推理强度",
@@ -8120,7 +8120,7 @@ index e1442352a5..d08873507e 100644
    "1ed68d1bf9db2d7a": "没有可选的推理强度",
    "c4a614427d045f96": "取消",
    "b4707ca271ed6492": "拒绝",
-@@ -22041,5 +22039,31 @@
+@@ -22049,5 +22047,31 @@
    ],
    "1d39176684bf17b3": "无法插入技能说明。请选择完整且可读的本地技能文件。",
    "215ec8bfe5df602c": "仍在把技能说明插入这条消息。",
@@ -8154,10 +8154,10 @@ index e1442352a5..d08873507e 100644
 +  "4f2eea92d1368cf3": "已编辑"
  }
 diff --git a/apps/web/src/index.css b/apps/web/src/index.css
-index e0ca98ea70..0b649f710b 100644
+index 069d16c476..20b82b7014 100644
 --- a/apps/web/src/index.css
 +++ b/apps/web/src/index.css
-@@ -2744,6 +2744,11 @@ code {
+@@ -2752,6 +2752,11 @@ code {
    padding: 0.05em 0.25em;
  }
  
@@ -8184,7 +8184,7 @@ index 42dc76dcb8..a18ad0cdcc 100644
        },
        close: async () => {
 diff --git a/apps/web/src/session-logic.ts b/apps/web/src/session-logic.ts
-index d6e470b489..dc7f5e8418 100644
+index 09f2f38d28..4b557dba6c 100644
 --- a/apps/web/src/session-logic.ts
 +++ b/apps/web/src/session-logic.ts
 @@ -258,6 +258,29 @@ const TASK_LIST_LIVE_RUN_STATUSES = new Set<OrchestrationV2RunStatus>([
@@ -8217,7 +8217,7 @@ index d6e470b489..dc7f5e8418 100644
  // Snapshots do not load plans in run order, so the run ordinal decides which list is newest.
  // The server never closes a todo list when its run ends, so a step of an ended run that was
  // still running is shown as not started. A later turn can update a list an earlier run wrote;
-@@ -606,6 +629,7 @@ function projectedWorkEntry(
+@@ -607,6 +630,7 @@ function projectedWorkEntry(
  
  /** Preserve visibleTurnItems' committed order; interleave client messages by timestamp. */
  export interface TimelineEntriesInput {
@@ -8225,7 +8225,7 @@ index d6e470b489..dc7f5e8418 100644
    readonly visibleTurnItems: ReadonlyArray<OrchestrationV2ProjectedTurnItem>;
    readonly optimisticMessages: ReadonlyArray<ChatMessage>;
    readonly anchoredMessages?: ReadonlyArray<ChatMessage>;
-@@ -661,7 +685,8 @@ export function deriveTimelineEntriesFromVisibleTurnItems(
+@@ -662,7 +686,8 @@ export function deriveTimelineEntriesFromVisibleTurnItems(
    for (const row of input.visibleTurnItems) {
      const { item } = row;
      if (turnItemIsWorkspacePreparation(item) && !item.deferredWork) continue;
@@ -8235,7 +8235,7 @@ index d6e470b489..dc7f5e8418 100644
      if (turnItemIsWithdrawnReply(item)) continue;
      if (
        item.type === "user_message" &&
-@@ -1061,6 +1086,7 @@ function reuseTimelineEntries(
+@@ -1062,6 +1087,7 @@ function reuseTimelineEntries(
    const before = previous.input;
    if (
      input.visibleTurnItems.length < before.visibleTurnItems.length ||

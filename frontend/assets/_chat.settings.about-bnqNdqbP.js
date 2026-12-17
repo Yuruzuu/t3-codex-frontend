@@ -1,1 +1,0 @@
-import{t as e}from"./SettingsPanels-DxHEWp4z.js";var t=e;export{t as component};
