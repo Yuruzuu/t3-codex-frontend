@@ -125,7 +125,7 @@ index 16cc8e62c1..5feb633f88 100644
              markdown={markdown}
              cache={!props.isStreaming}
 diff --git a/apps/web/src/components/ChatView.browser.test.tsx b/apps/web/src/components/ChatView.browser.test.tsx
-index c5082b679d..25296f2820 100644
+index 4a02f70276..7e4bac4ee3 100644
 --- a/apps/web/src/components/ChatView.browser.test.tsx
 +++ b/apps/web/src/components/ChatView.browser.test.tsx
 @@ -6,7 +6,9 @@ import {
@@ -966,7 +966,7 @@ index f85ad3882e..44357e5aa2 100644
            } as CSSProperties
          }
 diff --git a/apps/web/src/components/chat/ChatComposer.tsx b/apps/web/src/components/chat/ChatComposer.tsx
-index df31a9a1d0..9450534648 100644
+index a12a9b51e5..65e3f17e2a 100644
 --- a/apps/web/src/components/chat/ChatComposer.tsx
 +++ b/apps/web/src/components/chat/ChatComposer.tsx
 @@ -107,6 +107,7 @@ import {
@@ -1025,7 +1025,7 @@ index df31a9a1d0..9450534648 100644
    const { refresh: refreshWorkspaceSnapshotOnTyping, scanning: workspaceSkillsScanning } =
      useProviderWorkspaceSnapshotRefresh({
        environmentId,
-@@ -4674,6 +4684,12 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -4676,6 +4686,12 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
        <ComposerBanner.Dock>
          <ComposerBanner.Column>
            <ComposerBannerStack items={shelfItems} />
@@ -1038,7 +1038,7 @@ index df31a9a1d0..9450534648 100644
            <ReadAloudBar />
            {showComposerTopDrawer ? (
              <ComposerBanner.Attachment>
-@@ -4725,7 +4741,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -4727,7 +4743,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
              data-chat-composer-surface="true"
              data-chat-composer-mobile-collapsed={isComposerCollapsedMobile ? "true" : "false"}
              className={cn(
@@ -1047,7 +1047,7 @@ index df31a9a1d0..9450534648 100644
                "in-data-[thread-context-over]:bg-accent/45 in-data-[thread-context-over]:ring-1 in-data-[thread-context-over]:ring-inset in-data-[thread-context-over]:ring-primary/70",
                isDragOverComposer ? "bg-accent/45 ring-1 ring-inset ring-primary/70" : null,
                projectSelectionRequired ? "opacity-75" : null,
-@@ -4826,11 +4842,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -4828,11 +4844,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                  };
                }}
                data-chat-composer-body="true"
@@ -1060,7 +1060,7 @@ index df31a9a1d0..9450534648 100644
              >
                {isStashMenuOpen && !composerMenuOpen && (
                  <ComposerCommandMenuLayer anchor={composerMenuAnchor} canOverflowTop>
-@@ -4935,7 +4947,11 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -4937,7 +4949,11 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                      buildContextClipboardFragment={buildContextClipboardFragmentStable}
                      importContextFragment={importContextFragmentStable}
                      skills={selectedProviderSkills}
@@ -1073,7 +1073,7 @@ index df31a9a1d0..9450534648 100644
                      onChange={onPromptChangeStable}
                      onCommandKeyDown={onComposerCommandKeyStable}
                      onPageScrollKeyDown={onPageScrollKeyDown}
-@@ -5059,7 +5075,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -5072,7 +5088,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                      ref={attachExpandedComposerControls}
                      data-chat-composer-controls="footer"
                      data-chat-composer-footer-controls="true"
@@ -2768,7 +2768,7 @@ index 8370d99b12..5ffc7d4606 100644
    const brandIcon = sourceControlHostIcon(host);
    const faviconUrl = brandIcon ? null : faviconUrlForOrigin(`https://${host}`);
 diff --git a/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx b/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
-index f480e0b678..13369ec35e 100644
+index dc94a0c96a..eb552c333c 100644
 --- a/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
 +++ b/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
 @@ -16,6 +16,7 @@ import {
@@ -3305,7 +3305,7 @@ index f480e0b678..13369ec35e 100644
    setup();
    const threadId = ThreadId.make("failed-lone-running-thread");
 diff --git a/apps/web/src/components/chat/MessagesTimeline.logic.ts b/apps/web/src/components/chat/MessagesTimeline.logic.ts
-index 19e7574a86..60ce210757 100644
+index 135406b6cb..4dae0f2eee 100644
 --- a/apps/web/src/components/chat/MessagesTimeline.logic.ts
 +++ b/apps/web/src/components/chat/MessagesTimeline.logic.ts
 @@ -62,6 +62,7 @@ import {
@@ -3412,7 +3412,7 @@ index 19e7574a86..60ce210757 100644
          a.suppressEmptyResponse === bm.suppressEmptyResponse &&
          a.showAssistantCopyButton === bm.showAssistantCopyButton &&
 diff --git a/apps/web/src/components/chat/MessagesTimeline.tsx b/apps/web/src/components/chat/MessagesTimeline.tsx
-index d37f21bf1a..b71aef7422 100644
+index fcac4e9f20..8d3b5a9c63 100644
 --- a/apps/web/src/components/chat/MessagesTimeline.tsx
 +++ b/apps/web/src/components/chat/MessagesTimeline.tsx
 @@ -23,7 +23,7 @@ import { AudioPreviewUnmountContext } from "../files/AudioPreview";
@@ -3520,7 +3520,7 @@ index d37f21bf1a..b71aef7422 100644
      setExpandedWorkGroupIds(paintedExpandedWorkGroupIds);
      setExpandedAttemptIds(paintedExpandedAttemptIds);
    }
-@@ -580,16 +607,34 @@ const ConversationTimeline = memo(function ConversationTimeline({
+@@ -581,16 +608,34 @@ const ConversationTimeline = memo(function ConversationTimeline({
    const normalizedFindQuery = findQuery.trim();
    const findActive = findExpanded;
  
@@ -3559,7 +3559,7 @@ index d37f21bf1a..b71aef7422 100644
      setExpandedRunIds((existing) => {
        const next = new Set(existing);
        if (next.has(runId)) {
-@@ -601,7 +646,14 @@ const ConversationTimeline = memo(function ConversationTimeline({
+@@ -602,7 +647,14 @@ const ConversationTimeline = memo(function ConversationTimeline({
      });
    };
    const onToggleWorkGroup = (groupId: string, anchorKey: string) => {
@@ -3575,7 +3575,7 @@ index d37f21bf1a..b71aef7422 100644
      setExpandedWorkGroupIds((existing) => {
        const next = new Set(existing);
        if (next.has(groupId)) {
-@@ -613,7 +665,10 @@ const ConversationTimeline = memo(function ConversationTimeline({
+@@ -614,7 +666,10 @@ const ConversationTimeline = memo(function ConversationTimeline({
      });
    };
    const onToggleAttemptFold = (attemptId: RunAttemptId) => {
@@ -3587,7 +3587,7 @@ index d37f21bf1a..b71aef7422 100644
      setExpandedAttemptIds((existing) => {
        const next = new Set(existing);
        if (next.has(attemptId)) {
-@@ -772,6 +827,11 @@ const ConversationTimeline = memo(function ConversationTimeline({
+@@ -773,6 +828,11 @@ const ConversationTimeline = memo(function ConversationTimeline({
    const pendingApprovalRequestIds = new Set(
      pendingApprovals.filter(isVisiblePendingApproval).map((approval) => approval.requestId),
    );
@@ -3599,7 +3599,7 @@ index d37f21bf1a..b71aef7422 100644
    const rawRows = useIncrementalTimelineRows(`${listIdentityKey}\0${workspaceRoot ?? ""}`, {
      timelineEntries,
      pendingApprovalRequestIds,
-@@ -780,7 +840,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
+@@ -781,7 +841,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
      expandedRunIds: visibleExpandedRunIds,
      subagentRequests,
      expandedAttemptIds: visibleExpandedAttemptIds,
@@ -3608,7 +3608,7 @@ index d37f21bf1a..b71aef7422 100644
      isWorking,
      runlessWorkActive,
      activeTurnStartedAt,
-@@ -793,7 +853,11 @@ const ConversationTimeline = memo(function ConversationTimeline({
+@@ -794,7 +854,11 @@ const ConversationTimeline = memo(function ConversationTimeline({
      toolCallVisibility,
      revealedMessageId,
    });
@@ -3621,7 +3621,7 @@ index d37f21bf1a..b71aef7422 100644
    // A long turn can page its user message out; that thread opens at the end like any other.
    const anchorLastUserMessage =
      openAtLastUserMessage &&
-@@ -1424,7 +1488,11 @@ const ConversationTimeline = memo(function ConversationTimeline({
+@@ -1425,7 +1489,11 @@ const ConversationTimeline = memo(function ConversationTimeline({
      });
    };
    const pinEndOnResize = useStableCallback((previousHeight?: number) => {
@@ -3634,7 +3634,7 @@ index d37f21bf1a..b71aef7422 100644
      const list = listRef.current;
      if (!list) return;
      const state = list.getState();
-@@ -1455,7 +1523,8 @@ const ConversationTimeline = memo(function ConversationTimeline({
+@@ -1456,7 +1524,8 @@ const ConversationTimeline = memo(function ConversationTimeline({
    );
    const handleItemSizeChanged = useStableCallback(() => {
      scheduleMinimapRefresh();
@@ -3644,7 +3644,7 @@ index d37f21bf1a..b71aef7422 100644
    });
    // The content lane only moves or changes width with the viewport, the chat
    // width setting or the canvas insets (which resize its row frame), never with
-@@ -1516,6 +1585,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
+@@ -1517,6 +1586,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
      workspaceRoot,
      windowsHost,
      skills,
@@ -3652,7 +3652,7 @@ index d37f21bf1a..b71aef7422 100644
      runs,
      activeThreadEnvironmentId,
      onRevertToTurnCount,
-@@ -1529,6 +1599,8 @@ const ConversationTimeline = memo(function ConversationTimeline({
+@@ -1530,6 +1600,8 @@ const ConversationTimeline = memo(function ConversationTimeline({
      onFileDownload,
      openPullRequest,
      onOpenToolDiff,
@@ -3661,7 +3661,7 @@ index d37f21bf1a..b71aef7422 100644
      onOpenThread,
      subagentRequests,
      renderHtmlRender,
-@@ -1538,7 +1610,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
+@@ -1539,7 +1611,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
      onToggleTurnFold,
      onToggleAttemptFold,
      onToggleWorkGroup,
@@ -3670,7 +3670,7 @@ index d37f21bf1a..b71aef7422 100644
      onCancelWorktreeSetup: onCancelWorktreeSetup ?? null,
      retryableWorkspacePreparationRunIds,
      onRetryWorkspacePreparation: onRetryWorkspacePreparation ?? null,
-@@ -1812,6 +1884,14 @@ const ConversationTimeline = memo(function ConversationTimeline({
+@@ -1813,6 +1885,14 @@ const ConversationTimeline = memo(function ConversationTimeline({
        {gapControls(item.id)}
        <div
          className="messages-timeline-row-frame"
@@ -3685,7 +3685,7 @@ index d37f21bf1a..b71aef7422 100644
          onPlayCapture={(event) => onAudioPlaybackChange(item.id, event)}
          onPauseCapture={(event) => onAudioPlaybackChange(item.id, event)}
          onEndedCapture={(event) => onAudioPlaybackChange(item.id, event)}
-@@ -1823,7 +1903,20 @@ const ConversationTimeline = memo(function ConversationTimeline({
+@@ -1824,7 +1904,20 @@ const ConversationTimeline = memo(function ConversationTimeline({
            data-timeline-root="true"
          >
            <AudioPreviewUnmountContext value={onAudioUnmount}>
@@ -3707,7 +3707,7 @@ index d37f21bf1a..b71aef7422 100644
            </AudioPreviewUnmountContext>
          </div>
        </div>
-@@ -1831,6 +1924,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
+@@ -1832,6 +1925,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
    );
    const listExtraData = {
      identity: listIdentityKey,
@@ -3715,7 +3715,7 @@ index d37f21bf1a..b71aef7422 100644
      rowCount: rows.length,
      sharedState,
      gapRowsKey,
-@@ -2130,6 +2224,53 @@ function timelineRowSpanIndices(
+@@ -2131,6 +2225,53 @@ function timelineRowSpanIndices(
    return Array.from({ length: last - first + 1 }, (_, i) => first + i);
  }
  
@@ -3769,7 +3769,7 @@ index d37f21bf1a..b71aef7422 100644
  function createTimelineKeyExtractor() {
    return (item: MessagesTimelineRow) => item.id;
  }
-@@ -2144,7 +2285,13 @@ function getItemType(item: MessagesTimelineRow) {
+@@ -2145,7 +2286,13 @@ function getItemType(item: MessagesTimelineRow) {
      : `message:${item.message.id}`;
  }
  
@@ -3784,7 +3784,7 @@ index d37f21bf1a..b71aef7422 100644
    const isExpandedToolGroup = row.kind === "work" && row.isExpandedToolGroup;
    const isWorkLogEvent =
      row.kind === "event" &&
-@@ -2197,6 +2344,7 @@ const TimelineRowContent = memo(function TimelineRowContent({ row }: { row: Time
+@@ -2198,6 +2345,7 @@ const TimelineRowContent = memo(function TimelineRowContent({ row }: { row: Time
        {isWorkLogRow ? (
          <WorkLogBlock
            continues={row.continuesWorkLog}
@@ -7497,7 +7497,7 @@ index 93f9230ef1..f595b8630c 100644
   * A replacement ending in a space swallows one space already after the range, so inserting
   * `@file ` before existing text does not leave a double space.
 diff --git a/apps/web/src/contextMenuFallback.keyboard.browser.test.ts b/apps/web/src/contextMenuFallback.keyboard.browser.test.ts
-index 06b92febec..77c994d57e 100644
+index 06b92febec..9d66213b7e 100644
 --- a/apps/web/src/contextMenuFallback.keyboard.browser.test.ts
 +++ b/apps/web/src/contextMenuFallback.keyboard.browser.test.ts
 @@ -1,4 +1,7 @@
@@ -7509,7 +7509,7 @@ index 06b92febec..77c994d57e 100644
  import {
    dismissContextMenu,
    isContextMenuOpen,
-@@ -43,6 +46,28 @@ function press(key: string, shiftKey = false) {
+@@ -43,6 +46,30 @@ function press(key: string, shiftKey = false) {
  
  const label = () => document.activeElement?.textContent;
  
@@ -7518,11 +7518,13 @@ index 06b92febec..77c994d57e 100644
 +  const showContextMenu = vi.fn();
 +  using _bridge = stubGlobal("desktopBridge", { showContextMenu });
 +  const { contextMenu } = createLocalApi();
-+  const result = contextMenu.show(items, { x: 40, y: 60 }, "mouse");
++  const result = contextMenu.show(items, { x: 40, y: 60 }, "mouse", { minWidth: 176 });
 +  await vi.waitFor(() => expect(isContextMenuOpen()).toBe(true));
 +  const menu = document.querySelector<HTMLElement>('[data-context-menu="true"]')!;
 +  expect(menu.style.left).toBe("40px");
 +  expect(menu.style.top).toBe("60px");
++  expect(getComputedStyle(menu).minWidth).toBe("176px");
++  expect(menu.getBoundingClientRect().width).toBeGreaterThanOrEqual(176);
 +  await page.getByRole("menuitem", { name: "Rename" }).click();
 +  await expect(result).resolves.toBe("rename");
 +  // Open away from the previous click so pointer hover cannot steal keyboard focus.
@@ -8170,17 +8172,17 @@ index 069d16c476..20b82b7014 100644
  .composer-rich-marker {
    color: var(--muted-foreground);
 diff --git a/apps/web/src/localApi.ts b/apps/web/src/localApi.ts
-index 42dc76dcb8..a18ad0cdcc 100644
+index 9a6950fb0b..52493fbf0a 100644
 --- a/apps/web/src/localApi.ts
 +++ b/apps/web/src/localApi.ts
-@@ -65,9 +65,6 @@ export function createLocalApi(): LocalApi {
-         source?: ContextMenuSource,
+@@ -66,9 +66,6 @@ export function createLocalApi(): LocalApi {
+         options?: { minWidth: number },
        ): Promise<T | null> => {
          const m = await getMessages();
 -        if (window.desktopBridge && window.desktopBridge.getClientPlatform() !== "darwin") {
 -          return window.desktopBridge.showContextMenu(items, position, source) as Promise<T | null>;
 -        }
-         return showContextMenuFallback(items, position, source, m);
+         return showContextMenuFallback(items, position, source, m, options?.minWidth);
        },
        close: async () => {
 diff --git a/apps/web/src/session-logic.ts b/apps/web/src/session-logic.ts
