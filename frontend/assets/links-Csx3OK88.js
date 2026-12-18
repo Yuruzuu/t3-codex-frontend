@@ -1,1 +1,0 @@
-import{hV as e}from"./ownerWindow-8WI_KPuI.js";var t=new Set([`http:`,`https:`,`mailto:`]);function n(n){let r=e(n);return r&&t.has(r.protocol)?r.href:void 0}export{n as t};

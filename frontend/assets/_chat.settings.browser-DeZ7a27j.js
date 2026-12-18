@@ -1,1 +1,0 @@
-import{t as e}from"./IntegrationsSettings-BN380Pxa.js";var t=e;export{t as component};

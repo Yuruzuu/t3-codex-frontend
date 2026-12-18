@@ -235,7 +235,7 @@ index 739632db98..ab27dbe69f 100644
    await vi.waitFor(() =>
      expect(modelSets().at(-1)).toEqual(
 diff --git a/apps/web/src/components/ChatView.tsx b/apps/web/src/components/ChatView.tsx
-index e80646c8be..121cb3a004 100644
+index 1ec210847c..d12bb4d343 100644
 --- a/apps/web/src/components/ChatView.tsx
 +++ b/apps/web/src/components/ChatView.tsx
 @@ -55,6 +55,7 @@ import { useQueuedRunEdit } from "./chat/useQueuedRunEdit";
@@ -553,7 +553,7 @@ index bc725d2211..cd0690442e 100644
    await act(async () => {
      const node = editor.view.dom.querySelector("p")?.firstChild;
 diff --git a/apps/web/src/components/ComposerPromptEditorTiptap.tsx b/apps/web/src/components/ComposerPromptEditorTiptap.tsx
-index 3a4472cbd1..d26a389058 100644
+index b374bf443d..08f1291460 100644
 --- a/apps/web/src/components/ComposerPromptEditorTiptap.tsx
 +++ b/apps/web/src/components/ComposerPromptEditorTiptap.tsx
 @@ -70,6 +70,7 @@ import {
@@ -616,7 +616,7 @@ index 3a4472cbd1..d26a389058 100644
      disabled,
      workspaceUnavailable = false,
      placeholder,
-@@ -2484,6 +2495,11 @@ function ComposerPromptEditorTiptapInner(
+@@ -2477,6 +2488,11 @@ function ComposerPromptEditorTiptapInner(
      if (replacements.length > 0) replaceSkillChips(editor, replacements);
    }, [editor, literalText, modelKeys, skills]);
  
@@ -966,7 +966,7 @@ index f85ad3882e..44357e5aa2 100644
            } as CSSProperties
          }
 diff --git a/apps/web/src/components/chat/ChatComposer.tsx b/apps/web/src/components/chat/ChatComposer.tsx
-index 2c9f110b87..7f52e96ecd 100644
+index 7f9c36bcaa..870965b9df 100644
 --- a/apps/web/src/components/chat/ChatComposer.tsx
 +++ b/apps/web/src/components/chat/ChatComposer.tsx
 @@ -114,6 +114,7 @@ import {
@@ -1011,7 +1011,7 @@ index 2c9f110b87..7f52e96ecd 100644
    permissionsShownInStrip: boolean;
  
    promptRef: React.RefObject<string>;
-@@ -1317,6 +1320,13 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -1320,6 +1323,13 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
    const selectedProviderSlashCommands = selectedProviderStatus
      ? resolveProviderSlashCommandsForCwd(selectedProviderStatus, gitCwd)
      : NO_PROVIDER_SLASH_COMMANDS;
@@ -1025,7 +1025,7 @@ index 2c9f110b87..7f52e96ecd 100644
    const { refresh: refreshWorkspaceSnapshotOnTyping, scanning: workspaceSkillsScanning } =
      useProviderWorkspaceSnapshotRefresh({
        environmentId,
-@@ -4882,6 +4892,12 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -4885,6 +4895,12 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
        <ComposerBanner.Dock>
          <ComposerBanner.Column>
            <ComposerBannerStack items={shelfItems} />
@@ -1038,7 +1038,7 @@ index 2c9f110b87..7f52e96ecd 100644
            <ReadAloudBar />
            {showComposerTopDrawer ? (
              <ComposerBanner.Attachment>
-@@ -4933,7 +4949,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -4936,7 +4952,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
              data-chat-composer-surface="true"
              data-chat-composer-mobile-collapsed={isComposerCollapsedMobile ? "true" : "false"}
              className={cn(
@@ -1047,7 +1047,7 @@ index 2c9f110b87..7f52e96ecd 100644
                "in-data-[thread-context-over]:bg-accent/45 in-data-[thread-context-over]:ring-1 in-data-[thread-context-over]:ring-inset in-data-[thread-context-over]:ring-primary/70",
                isDragOverComposer ? "bg-accent/45 ring-1 ring-inset ring-primary/70" : null,
                projectSelectionRequired ? "opacity-75" : null,
-@@ -5034,11 +5050,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -5037,11 +5053,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                  };
                }}
                data-chat-composer-body="true"
@@ -1060,7 +1060,7 @@ index 2c9f110b87..7f52e96ecd 100644
              >
                {isStashMenuOpen && !composerMenuOpen && (
                  <ComposerCommandMenuLayer anchor={composerMenuAnchor} canOverflowTop>
-@@ -5143,7 +5155,11 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -5146,7 +5158,11 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                      buildContextClipboardFragment={buildContextClipboardFragmentStable}
                      importContextFragment={importContextFragmentStable}
                      skills={selectedProviderSkills}
@@ -1073,7 +1073,7 @@ index 2c9f110b87..7f52e96ecd 100644
                      onChange={onPromptChangeStable}
                      onCommandKeyDown={onComposerCommandKeyStable}
                      onPageScrollKeyDown={onPageScrollKeyDown}
-@@ -5293,7 +5309,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -5296,7 +5312,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                      ref={attachExpandedComposerControls}
                      data-chat-composer-controls="footer"
                      data-chat-composer-footer-controls="true"
@@ -7752,7 +7752,7 @@ index 3097e9bd07..317648dce2 100644
      sameOptionalArray(left.anchoredMessages, right.anchoredMessages) &&
      sameOptionalMap(left.attachmentUrlById, right.attachmentUrlById) &&
 diff --git a/apps/web/src/i18n/translations/de.json b/apps/web/src/i18n/translations/de.json
-index 07ad46d53e..20771ed6a6 100644
+index bf3782adff..bdfe295d23 100644
 --- a/apps/web/src/i18n/translations/de.json
 +++ b/apps/web/src/i18n/translations/de.json
 @@ -9762,8 +9762,6 @@
@@ -7764,12 +7764,12 @@ index 07ad46d53e..20771ed6a6 100644
    "1ed68d1bf9db2d7a": "Keine Aufwandsstufen",
    "c4a614427d045f96": "Abbrechen",
    "b4707ca271ed6492": "Ablehnen",
-@@ -23778,5 +23776,31 @@
-   "1d39176684bf17b3": "Die Skill-Anweisungen konnten nicht eingefügt werden. Wähle eine vollständige, lesbare lokale Skill-Datei.",
-   "c626556267b04869": "Das Diktat wurde nicht gesendet. Sichere oder entferne die Schlüssel im ursprünglichen Entwurf und sende ihn erneut.",
-   "215ec8bfe5df602c": "Die Skill-Anweisungen werden noch in diese Nachricht eingefügt.",
--  "3f03e263cdc77407": "Sende erneut, sobald sie im Entwurf erscheinen."
-+  "3f03e263cdc77407": "Sende erneut, sobald sie im Entwurf erscheinen.",
+@@ -23805,5 +23803,31 @@
+   "0a29678f5952bd2d": "rechts Seite Panel Diff Änderungen Browser Größe anpassen alle jeder Threads",
+   "b782e83d7a9d58a7": "In jedem Thread dieselbe Breite für das rechte Panel verwenden. Wenn deaktiviert, behält jeder Thread seine eigene Breite.",
+   "73002d07c97d5cdf": "Gemeinsame Panelbreite auf Standard zurücksetzen",
+-  "7617d40445b3d64c": "In jedem Thread dieselbe Breite für das rechte Panel verwenden"
++  "7617d40445b3d64c": "In jedem Thread dieselbe Breite für das rechte Panel verwenden",
 +  "7c71ab431f9a1840": "Some edits to this file are unavailable.",
 +  "77897f5f1bf382cc": "No recorded diff available for this file.",
 +  "e52fea361d0c5a3b": "Um Genehmigung bitten",
@@ -7798,7 +7798,7 @@ index 07ad46d53e..20771ed6a6 100644
 +  "4f2eea92d1368cf3": "Bearbeitet"
  }
 diff --git a/apps/web/src/i18n/translations/en.json b/apps/web/src/i18n/translations/en.json
-index 6804a391e6..d7de5e97f3 100644
+index de60fd5486..df360e1357 100644
 --- a/apps/web/src/i18n/translations/en.json
 +++ b/apps/web/src/i18n/translations/en.json
 @@ -9525,8 +9525,6 @@
@@ -7810,12 +7810,12 @@ index 6804a391e6..d7de5e97f3 100644
    "1ed68d1bf9db2d7a": "No effort levels",
    "c4a614427d045f96": "Cancel",
    "b4707ca271ed6492": "Decline",
-@@ -23403,5 +23401,31 @@
-   "1d39176684bf17b3": "Couldn't insert skill instructions. Choose a complete, readable local skill file.",
-   "c626556267b04869": "Dictation wasn’t sent. Secure or remove the keys in the original draft, then send again.",
-   "215ec8bfe5df602c": "Still inserting skill instructions into this message.",
--  "3f03e263cdc77407": "Send again once they appear in the draft."
-+  "3f03e263cdc77407": "Send again once they appear in the draft.",
+@@ -23426,5 +23424,31 @@
+   "73002d07c97d5cdf": "Reset shared panel width to default",
+   "7617d40445b3d64c": "Use the same right panel width in every thread",
+   "1774ab1bf4f8947d": "Shared panel width",
+-  "0a29678f5952bd2d": "right side panel diff changes browser resize size every all threads"
++  "0a29678f5952bd2d": "right side panel diff changes browser resize size every all threads",
 +  "7c71ab431f9a1840": "Some edits to this file are unavailable.",
 +  "77897f5f1bf382cc": "No recorded diff available for this file.",
 +  "e52fea361d0c5a3b": "Ask for approval",
@@ -7844,7 +7844,7 @@ index 6804a391e6..d7de5e97f3 100644
 +  "4f2eea92d1368cf3": "Edited"
  }
 diff --git a/apps/web/src/i18n/translations/es.json b/apps/web/src/i18n/translations/es.json
-index 30237a68eb..b9d1cb32b3 100644
+index 799df5b125..6bcb6ac945 100644
 --- a/apps/web/src/i18n/translations/es.json
 +++ b/apps/web/src/i18n/translations/es.json
 @@ -9668,8 +9668,6 @@
@@ -7856,12 +7856,12 @@ index 30237a68eb..b9d1cb32b3 100644
    "1ed68d1bf9db2d7a": "Sin niveles de esfuerzo",
    "c4a614427d045f96": "Cancelar",
    "b4707ca271ed6492": "Rechazar",
-@@ -23707,5 +23705,31 @@
-   "1d39176684bf17b3": "No se pudieron insertar las instrucciones de la habilidad. Elige un archivo de habilidad local completo y legible.",
-   "c626556267b04869": "No se envió el dictado. Guarda de forma segura o elimina las claves del borrador original y vuelve a enviarlo.",
-   "215ec8bfe5df602c": "Aún se están insertando las instrucciones de la habilidad en este mensaje.",
--  "3f03e263cdc77407": "Vuelve a enviar cuando aparezcan en el borrador."
-+  "3f03e263cdc77407": "Vuelve a enviar cuando aparezcan en el borrador.",
+@@ -23734,5 +23732,31 @@
+   "0a29678f5952bd2d": "derecho lateral panel diff cambios navegador redimensionar tamaño cada todos hilos",
+   "b782e83d7a9d58a7": "Usa un mismo ancho para el panel derecho en todos los hilos. Si está desactivado, cada hilo conserva su propio ancho.",
+   "73002d07c97d5cdf": "Restablecer el ancho de panel compartido al valor predeterminado",
+-  "7617d40445b3d64c": "Usar el mismo ancho del panel derecho en todos los hilos"
++  "7617d40445b3d64c": "Usar el mismo ancho del panel derecho en todos los hilos",
 +  "7c71ab431f9a1840": "Some edits to this file are unavailable.",
 +  "77897f5f1bf382cc": "No recorded diff available for this file.",
 +  "e52fea361d0c5a3b": "Pedir aprobación",
@@ -7890,7 +7890,7 @@ index 30237a68eb..b9d1cb32b3 100644
 +  "4f2eea92d1368cf3": "Editado"
  }
 diff --git a/apps/web/src/i18n/translations/fr.json b/apps/web/src/i18n/translations/fr.json
-index 711b95d4e9..7271e11be1 100644
+index 483ce22235..dbcf60263f 100644
 --- a/apps/web/src/i18n/translations/fr.json
 +++ b/apps/web/src/i18n/translations/fr.json
 @@ -9730,8 +9730,6 @@
@@ -7902,12 +7902,12 @@ index 711b95d4e9..7271e11be1 100644
    "1ed68d1bf9db2d7a": "Aucun niveau d’effort",
    "c4a614427d045f96": "Annuler",
    "b4707ca271ed6492": "Refuser",
-@@ -23815,5 +23813,31 @@
-   "1d39176684bf17b3": "Impossible d'insérer les instructions de la compétence. Choisissez un fichier de compétence local complet et lisible.",
-   "c626556267b04869": "La dictée n’a pas été envoyée. Sécurisez ou retirez les clés du brouillon d’origine, puis renvoyez-le.",
-   "215ec8bfe5df602c": "Insertion des instructions de la compétence dans ce message en cours.",
--  "3f03e263cdc77407": "Renvoyez quand elles apparaissent dans le brouillon."
-+  "3f03e263cdc77407": "Renvoyez quand elles apparaissent dans le brouillon.",
+@@ -23842,5 +23840,31 @@
+   "0a29678f5952bd2d": "droite latéral panneau diff modifications navigateur redimensionner taille chaque tous fils",
+   "b782e83d7a9d58a7": "Utilise la même largeur de panneau de droite dans chaque fil. Si désactivé, chaque fil conserve sa propre largeur.",
+   "73002d07c97d5cdf": "Réinitialiser la largeur de panneau partagée à la valeur par défaut",
+-  "7617d40445b3d64c": "Utiliser la même largeur de panneau de droite dans chaque fil"
++  "7617d40445b3d64c": "Utiliser la même largeur de panneau de droite dans chaque fil",
 +  "7c71ab431f9a1840": "Some edits to this file are unavailable.",
 +  "77897f5f1bf382cc": "No recorded diff available for this file.",
 +  "e52fea361d0c5a3b": "Demander mon accord",
@@ -7936,7 +7936,7 @@ index 711b95d4e9..7271e11be1 100644
 +  "4f2eea92d1368cf3": "Modifié"
  }
 diff --git a/apps/web/src/i18n/translations/ja.json b/apps/web/src/i18n/translations/ja.json
-index c7dad73a03..0382f11de1 100644
+index 495defde28..440fc6cd4e 100644
 --- a/apps/web/src/i18n/translations/ja.json
 +++ b/apps/web/src/i18n/translations/ja.json
 @@ -9174,8 +9174,6 @@
@@ -7948,12 +7948,12 @@ index c7dad73a03..0382f11de1 100644
    "1ed68d1bf9db2d7a": "推論レベルはありません",
    "c4a614427d045f96": "キャンセル",
    "b4707ca271ed6492": "拒否",
-@@ -22633,5 +22631,31 @@
-   "1d39176684bf17b3": "スキルの指示を挿入できませんでした。読み取り可能な完全なローカルスキルファイルを選択してください。",
-   "c626556267b04869": "音声入力は送信されませんでした。元の下書きのキーを安全に保存するか削除してから、もう一度送信してください。",
-   "215ec8bfe5df602c": "スキルの指示をまだこのメッセージに挿入しています。",
--  "3f03e263cdc77407": "下書きに表示されたら、もう一度送信してください。"
-+  "3f03e263cdc77407": "下書きに表示されたら、もう一度送信してください。",
+@@ -22660,5 +22658,31 @@
+   "0a29678f5952bd2d": "右 サイド パネル 差分 変更 ブラウザー リサイズ サイズ すべて 各 スレッド panel width",
+   "b782e83d7a9d58a7": "すべてのスレッドで同じ右パネルの幅を使用します。オフにすると、スレッドごとに独自の幅を保持します。",
+   "73002d07c97d5cdf": "パネル幅の共有をデフォルトにリセット",
+-  "7617d40445b3d64c": "すべてのスレッドで同じ右パネルの幅を使用する"
++  "7617d40445b3d64c": "すべてのスレッドで同じ右パネルの幅を使用する",
 +  "7c71ab431f9a1840": "Some edits to this file are unavailable.",
 +  "77897f5f1bf382cc": "No recorded diff available for this file.",
 +  "e52fea361d0c5a3b": "承認を求める",
@@ -7982,7 +7982,7 @@ index c7dad73a03..0382f11de1 100644
 +  "4f2eea92d1368cf3": "編集"
  }
 diff --git a/apps/web/src/i18n/translations/ko.json b/apps/web/src/i18n/translations/ko.json
-index 7183ae2a71..c08dae757c 100644
+index b5de5f93af..0b7248436f 100644
 --- a/apps/web/src/i18n/translations/ko.json
 +++ b/apps/web/src/i18n/translations/ko.json
 @@ -9063,8 +9063,6 @@
@@ -7994,12 +7994,12 @@ index 7183ae2a71..c08dae757c 100644
    "1ed68d1bf9db2d7a": "추론 수준 없음",
    "c4a614427d045f96": "취소",
    "b4707ca271ed6492": "거부",
-@@ -22452,5 +22450,31 @@
-   "1d39176684bf17b3": "스킬 지침을 삽입하지 못했습니다. 완전하고 읽을 수 있는 로컬 스킬 파일을 선택하세요.",
-   "c626556267b04869": "받아쓰기 내용이 전송되지 않았습니다. 원래 초안에서 키를 안전하게 저장하거나 삭제한 후 다시 보내세요.",
-   "215ec8bfe5df602c": "스킬 지침을 아직 이 메시지에 삽입하는 중입니다.",
--  "3f03e263cdc77407": "초안에 표시되면 다시 보내세요."
-+  "3f03e263cdc77407": "초안에 표시되면 다시 보내세요.",
+@@ -22479,5 +22477,31 @@
+   "0a29678f5952bd2d": "오른쪽 사이드 패널 diff 변경 사항 브라우저 크기 조절 크기 모든 각 스레드 panel width",
+   "b782e83d7a9d58a7": "모든 스레드에서 동일한 오른쪽 패널 너비를 사용합니다. 끄면 각 스레드가 자체 너비를 유지합니다.",
+   "73002d07c97d5cdf": "공유 패널 너비 기본값으로 재설정",
+-  "7617d40445b3d64c": "모든 스레드에서 동일한 오른쪽 패널 너비 사용"
++  "7617d40445b3d64c": "모든 스레드에서 동일한 오른쪽 패널 너비 사용",
 +  "7c71ab431f9a1840": "Some edits to this file are unavailable.",
 +  "77897f5f1bf382cc": "No recorded diff available for this file.",
 +  "e52fea361d0c5a3b": "승인 요청",
@@ -8028,7 +8028,7 @@ index 7183ae2a71..c08dae757c 100644
 +  "4f2eea92d1368cf3": "수정됨"
  }
 diff --git a/apps/web/src/i18n/translations/pl.json b/apps/web/src/i18n/translations/pl.json
-index 37f67ddc88..216b04c1dd 100644
+index 2b9b7591e7..206f6862ec 100644
 --- a/apps/web/src/i18n/translations/pl.json
 +++ b/apps/web/src/i18n/translations/pl.json
 @@ -10654,8 +10654,6 @@
@@ -8040,12 +8040,12 @@ index 37f67ddc88..216b04c1dd 100644
    "1ed68d1bf9db2d7a": "Brak poziomów wysiłku",
    "c4a614427d045f96": "Anuluj",
    "b4707ca271ed6492": "Odrzuć",
-@@ -25410,5 +25408,31 @@
-   "1d39176684bf17b3": "Nie udało się wstawić instrukcji umiejętności. Wybierz kompletny, czytelny lokalny plik umiejętności.",
-   "c626556267b04869": "Nie wysłano podyktowanej wiadomości. Zabezpiecz lub usuń klucze w pierwotnej wersji roboczej i wyślij ponownie.",
-   "215ec8bfe5df602c": "Nadal trwa wstawianie instrukcji umiejętności do tej wiadomości.",
--  "3f03e263cdc77407": "Wyślij ponownie, gdy pojawią się w wersji roboczej."
-+  "3f03e263cdc77407": "Wyślij ponownie, gdy pojawią się w wersji roboczej.",
+@@ -25437,5 +25435,31 @@
+   "0a29678f5952bd2d": "prawy boczny panel diff zmiany przeglądarka zmiana rozmiaru rozmiar każdy wszystkie wątki",
+   "b782e83d7a9d58a7": "Używaj jednej szerokości prawego panelu w każdym wątku. Po wyłączeniu każdy wątek zachowuje własną szerokość.",
+   "73002d07c97d5cdf": "Przywróć domyślną wspólną szerokość panelu",
+-  "7617d40445b3d64c": "Używaj tej samej szerokości prawego panelu w każdym wątku"
++  "7617d40445b3d64c": "Używaj tej samej szerokości prawego panelu w każdym wątku",
 +  "7c71ab431f9a1840": "Some edits to this file are unavailable.",
 +  "77897f5f1bf382cc": "No recorded diff available for this file.",
 +  "e52fea361d0c5a3b": "Pytaj o zgodę",
@@ -8074,7 +8074,7 @@ index 37f67ddc88..216b04c1dd 100644
 +  "4f2eea92d1368cf3": "Edytowano"
  }
 diff --git a/apps/web/src/i18n/translations/pt-BR.json b/apps/web/src/i18n/translations/pt-BR.json
-index 87eb68eea7..555dc01ae3 100644
+index a57869fa29..8d7c64cde3 100644
 --- a/apps/web/src/i18n/translations/pt-BR.json
 +++ b/apps/web/src/i18n/translations/pt-BR.json
 @@ -9708,8 +9708,6 @@
@@ -8086,12 +8086,12 @@ index 87eb68eea7..555dc01ae3 100644
    "1ed68d1bf9db2d7a": "Nenhum nível de esforço",
    "c4a614427d045f96": "Cancelar",
    "b4707ca271ed6492": "Recusar",
-@@ -23716,5 +23714,31 @@
-   "1d39176684bf17b3": "Não foi possível inserir as instruções da habilidade. Escolha um arquivo de habilidade local completo e legível.",
-   "c626556267b04869": "O ditado não foi enviado. Proteja ou remova as chaves do rascunho original e envie novamente.",
-   "215ec8bfe5df602c": "Ainda inserindo as instruções da habilidade nesta mensagem.",
--  "3f03e263cdc77407": "Envie novamente quando elas aparecerem no rascunho."
-+  "3f03e263cdc77407": "Envie novamente quando elas aparecerem no rascunho.",
+@@ -23743,5 +23741,31 @@
+   "0a29678f5952bd2d": "direito lateral painel diff alterações navegador redimensionar tamanho cada todas threads",
+   "b782e83d7a9d58a7": "Usa uma única largura do painel direito em todas as threads. Quando desativado, cada thread mantém sua própria largura.",
+   "73002d07c97d5cdf": "Redefinir a largura de painel compartilhada para o padrão",
+-  "7617d40445b3d64c": "Usar a mesma largura do painel direito em todas as threads"
++  "7617d40445b3d64c": "Usar a mesma largura do painel direito em todas as threads",
 +  "7c71ab431f9a1840": "Some edits to this file are unavailable.",
 +  "77897f5f1bf382cc": "No recorded diff available for this file.",
 +  "e52fea361d0c5a3b": "Pedir aprovação",
@@ -8120,7 +8120,7 @@ index 87eb68eea7..555dc01ae3 100644
 +  "4f2eea92d1368cf3": "Editado"
  }
 diff --git a/apps/web/src/i18n/translations/ru.json b/apps/web/src/i18n/translations/ru.json
-index d3b475d842..c8cd510bb2 100644
+index 73df398f39..29c577a526 100644
 --- a/apps/web/src/i18n/translations/ru.json
 +++ b/apps/web/src/i18n/translations/ru.json
 @@ -10572,8 +10572,6 @@
@@ -8132,12 +8132,12 @@ index d3b475d842..c8cd510bb2 100644
    "1ed68d1bf9db2d7a": "Нет уровней усилия",
    "c4a614427d045f96": "Отменить",
    "b4707ca271ed6492": "Отклонить",
-@@ -25250,5 +25248,31 @@
-   "1d39176684bf17b3": "Не удалось вставить инструкции навыка. Выберите полный локальный файл навыка, доступный для чтения.",
-   "c626556267b04869": "Продиктованный текст не отправлен. Сохраните ключи из исходного черновика в защищённом виде или удалите их и повторите отправку.",
-   "215ec8bfe5df602c": "Инструкции навыка ещё вставляются в сообщение.",
--  "3f03e263cdc77407": "Отправьте снова, когда они появятся в черновике."
-+  "3f03e263cdc77407": "Отправьте снова, когда они появятся в черновике.",
+@@ -25277,5 +25275,31 @@
+   "0a29678f5952bd2d": "правая боковая панель diff изменения браузер изменение размера размер каждый все треды",
+   "b782e83d7a9d58a7": "Использовать одну ширину правой панели во всех тредах. Если выключено, каждый тред сохраняет свою ширину.",
+   "73002d07c97d5cdf": "Сбросить общую ширину панели к значению по умолчанию",
+-  "7617d40445b3d64c": "Использовать одинаковую ширину правой панели во всех тредах"
++  "7617d40445b3d64c": "Использовать одинаковую ширину правой панели во всех тредах",
 +  "7c71ab431f9a1840": "Some edits to this file are unavailable.",
 +  "77897f5f1bf382cc": "No recorded diff available for this file.",
 +  "e52fea361d0c5a3b": "Запрашивать одобрение",
@@ -8166,7 +8166,7 @@ index d3b475d842..c8cd510bb2 100644
 +  "4f2eea92d1368cf3": "Изменено"
  }
 diff --git a/apps/web/src/i18n/translations/sv.json b/apps/web/src/i18n/translations/sv.json
-index 34900fea91..874510d9ac 100644
+index b89d98301c..03c40b529a 100644
 --- a/apps/web/src/i18n/translations/sv.json
 +++ b/apps/web/src/i18n/translations/sv.json
 @@ -9624,8 +9624,6 @@
@@ -8178,12 +8178,12 @@ index 34900fea91..874510d9ac 100644
    "1ed68d1bf9db2d7a": "Inga ansträngningsnivåer",
    "c4a614427d045f96": "Avbryt",
    "b4707ca271ed6492": "Avböj",
-@@ -23544,5 +23542,31 @@
-   "1d39176684bf17b3": "Det gick inte att infoga färdighetens instruktioner. Välj en fullständig, läsbar lokal färdighetsfil.",
-   "c626556267b04869": "Dikteringen skickades inte. Spara nycklarna säkert eller ta bort dem från det ursprungliga utkastet och skicka igen.",
-   "215ec8bfe5df602c": "Infogar fortfarande färdighetens instruktioner i det här meddelandet.",
--  "3f03e263cdc77407": "Skicka igen när de visas i utkastet."
-+  "3f03e263cdc77407": "Skicka igen när de visas i utkastet.",
+@@ -23567,5 +23565,31 @@
+   "0a29678f5952bd2d": "höger sida panel diff ändringar webbläsare ändra storlek storlek varje alla trådar",
+   "b782e83d7a9d58a7": "Använd samma bredd för högerpanelen i varje tråd. När avstängt behåller varje tråd sin egen bredd.",
+   "73002d07c97d5cdf": "Återställ delad panelbredd till standard",
+-  "7617d40445b3d64c": "Använd samma bredd för högerpanelen i varje tråd"
++  "7617d40445b3d64c": "Använd samma bredd för högerpanelen i varje tråd",
 +  "7c71ab431f9a1840": "Some edits to this file are unavailable.",
 +  "77897f5f1bf382cc": "No recorded diff available for this file.",
 +  "e52fea361d0c5a3b": "Be om godkännande",
@@ -8212,7 +8212,7 @@ index 34900fea91..874510d9ac 100644
 +  "4f2eea92d1368cf3": "Redigerad"
  }
 diff --git a/apps/web/src/i18n/translations/zh.json b/apps/web/src/i18n/translations/zh.json
-index 6913847efd..e6f5e163b5 100644
+index 0fa84b00d8..2d546b7eb0 100644
 --- a/apps/web/src/i18n/translations/zh.json
 +++ b/apps/web/src/i18n/translations/zh.json
 @@ -8863,8 +8863,6 @@
@@ -8224,12 +8224,12 @@ index 6913847efd..e6f5e163b5 100644
    "1ed68d1bf9db2d7a": "没有可选的推理强度",
    "c4a614427d045f96": "取消",
    "b4707ca271ed6492": "拒绝",
-@@ -22075,5 +22073,31 @@
-   "1d39176684bf17b3": "无法插入技能说明。请选择完整且可读的本地技能文件。",
-   "c626556267b04869": "听写内容未发送。请先安全保存或移除原草稿中的密钥，然后重新发送。",
-   "215ec8bfe5df602c": "仍在把技能说明插入这条消息。",
--  "3f03e263cdc77407": "说明出现在草稿中后请再次发送。"
-+  "3f03e263cdc77407": "说明出现在草稿中后请再次发送。",
+@@ -22098,5 +22096,31 @@
+   "0a29678f5952bd2d": "右侧 侧边 面板 差异 更改 浏览器 调整大小 尺寸 每个 所有 会话 panel width",
+   "b782e83d7a9d58a7": "在所有会话中使用统一的右侧面板宽度。关闭后，每个会话会保留各自的宽度。",
+   "73002d07c97d5cdf": "重置共享面板宽度为默认值",
+-  "7617d40445b3d64c": "在所有会话中使用相同的右侧面板宽度"
++  "7617d40445b3d64c": "在所有会话中使用相同的右侧面板宽度",
 +  "7c71ab431f9a1840": "Some edits to this file are unavailable.",
 +  "77897f5f1bf382cc": "No recorded diff available for this file.",
 +  "e52fea361d0c5a3b": "请求批准",
