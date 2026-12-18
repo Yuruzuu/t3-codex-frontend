@@ -1,5 +1,5 @@
 diff --git a/apps/web/src/components/ChatMarkdown.browser.test.tsx b/apps/web/src/components/ChatMarkdown.browser.test.tsx
-index 0dd99e5200..efb32c2512 100644
+index 892d26c9f8..b193b34f0d 100644
 --- a/apps/web/src/components/ChatMarkdown.browser.test.tsx
 +++ b/apps/web/src/components/ChatMarkdown.browser.test.tsx
 @@ -512,6 +512,21 @@ function buttonsLabelled(container: HTMLElement, label: string) {
@@ -25,7 +25,7 @@ index 0dd99e5200..efb32c2512 100644
  
  it("loads a host image through the page's own route when there is no environment", async () => {
 diff --git a/apps/web/src/components/ChatMarkdown.tsx b/apps/web/src/components/ChatMarkdown.tsx
-index 933bc67c23..a78408945e 100644
+index 8a370af26e..f5ce795bae 100644
 --- a/apps/web/src/components/ChatMarkdown.tsx
 +++ b/apps/web/src/components/ChatMarkdown.tsx
 @@ -226,7 +226,7 @@ import {
@@ -235,10 +235,10 @@ index 739632db98..ab27dbe69f 100644
    await vi.waitFor(() =>
      expect(modelSets().at(-1)).toEqual(
 diff --git a/apps/web/src/components/ChatView.tsx b/apps/web/src/components/ChatView.tsx
-index 1ec210847c..d12bb4d343 100644
+index 337b6f8070..00f704a940 100644
 --- a/apps/web/src/components/ChatView.tsx
 +++ b/apps/web/src/components/ChatView.tsx
-@@ -55,6 +55,7 @@ import { useQueuedRunEdit } from "./chat/useQueuedRunEdit";
+@@ -58,6 +58,7 @@ import { useQueuedRunEdit } from "./chat/useQueuedRunEdit";
  import { recallCheckoutIsRepo, rememberCheckoutIsRepo } from "./ChatView.logic";
  import { useLogicalProjectEnvironments } from "../hooks/useLogicalProjectEnvironments";
  import { useStableCallback } from "../hooks/useStableCallback";
@@ -246,7 +246,7 @@ index 1ec210847c..d12bb4d343 100644
  import { useProjectScriptEditing } from "./chat/useProjectScriptEditing";
  import { RightPanelSurfaceContent } from "./chat/RightPanelSurfaceContent";
  import {
-@@ -199,6 +200,7 @@ import {
+@@ -204,6 +205,7 @@ import {
    derivePhase,
    deriveActiveWorkStartedAt,
    deriveCanInterruptRunningThread,
@@ -254,7 +254,7 @@ index 1ec210847c..d12bb4d343 100644
    findLatestTaskList,
    isLatestRunSettled,
    type TimelineEntry,
-@@ -318,6 +320,7 @@ import { hostEnvironmentIdAtom } from "../state/primaryEnvironment";
+@@ -323,6 +325,7 @@ import { hostEnvironmentIdAtom } from "../state/primaryEnvironment";
  import { environmentThreadDetails, threadEnvironment } from "../state/threads";
  import {
    resolveProviderMentionSkillsForCwd,
@@ -262,15 +262,15 @@ index 1ec210847c..d12bb4d343 100644
    resolveProvidersForCwd,
  } from "@t3tools/client-runtime/providerSkills";
  import { chatGitStatusAtom, NO_CHAT_GIT_STATUS_ATOM, vcsEnvironment } from "../state/vcs";
-@@ -414,6 +417,7 @@ import { useIncrementalTimelineEntries } from "../hooks/useIncrementalTimelineEn
+@@ -419,6 +422,7 @@ import { useIncrementalTimelineEntries } from "../hooks/useIncrementalTimelineEn
  import { useRightPanelSurfaceClose } from "../hooks/useRightPanelSurfaceClose";
  import { ComposerBannerStack, type ComposerBannerStackItem } from "./chat/ComposerBannerStack";
  import { modelFallbackBannerItem } from "./chat/ComposerUsageLimits";
 +import { trackTaskDrawer } from "./chat/ComposerTasks";
  import { ComposerSurface } from "./chat/ComposerSurface";
- import { resolveThreadSyncPhase } from "../threadSync";
  import { hasAvailableCompactionProvider } from "./chat/compaction.logic";
-@@ -497,6 +501,7 @@ import type { CodexArtifactTemplate } from "@t3tools/shared/codexArtifactTemplat
+ import {
+@@ -501,6 +505,7 @@ import type { CodexArtifactTemplate } from "@t3tools/shared/codexArtifactTemplat
  
  const EMPTY_FEEDBACK_SUBMISSIONS: ReadonlyArray<CodexFeedbackSubmission> = [];
  const EMPTY_PROVIDER_SKILLS: ServerProvider["skills"] = [];
@@ -278,7 +278,7 @@ index 1ec210847c..d12bb4d343 100644
  const EMPTY_TURN_ITEMS: ThreadStructure["turnItems"] = [];
  const EMPTY_RUNS: ThreadStructure["runs"] = [];
  const EMPTY_AUTO_UPDATE_ENVIRONMENTS: ReadonlyArray<EnvironmentPresentation> = [];
-@@ -1953,6 +1958,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -1957,6 +1962,7 @@ export default function ChatView(props: ChatViewProps) {
          ],
    );
    const timelineEntriesInput = {
@@ -286,7 +286,7 @@ index 1ec210847c..d12bb4d343 100644
      optimisticMessages: optimisticUserMessages,
      anchoredMessages: anchoredTimelineMessages,
      attachmentUrlById: timelineAttachmentUrlById,
-@@ -2174,6 +2180,13 @@ export default function ChatView(props: ChatViewProps) {
+@@ -2178,6 +2184,13 @@ export default function ChatView(props: ChatViewProps) {
    const hasTimelineTopBanner = Boolean(timelineThreadError) || visibleProviderStatus !== null;
    const activeProjectCwd = activeProject?.workspaceRoot ?? null;
    const activeThreadWorktreePath = activeThread?.worktreePath ?? null;
@@ -300,7 +300,7 @@ index 1ec210847c..d12bb4d343 100644
    const activeWorkspaceRoot = activeThreadWorktreePath ?? activeProjectCwd ?? undefined;
    const activeTerminalLaunchContext =
      terminalUiLaunchContext?.threadId === activeThreadId ? terminalUiLaunchContext : null;
-@@ -2418,7 +2431,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -2422,7 +2435,7 @@ export default function ChatView(props: ChatViewProps) {
      chatCanvasStore,
      (state) =>
        resolveChatCanvasModel({
@@ -309,7 +309,7 @@ index 1ec210847c..d12bb4d343 100644
          detailsCardMeasurement: state.detailsCardMeasurement,
          threadRef: detailsCardThread,
          preview: canvasPreview,
-@@ -2874,20 +2887,39 @@ export default function ChatView(props: ChatViewProps) {
+@@ -2878,20 +2891,39 @@ export default function ChatView(props: ChatViewProps) {
      if (!composerOverlayElement) return;
  
      const updateHeight = () => {
@@ -351,7 +351,7 @@ index 1ec210847c..d12bb4d343 100644
      isDraftHeroState,
      publishComposerOverlayHeightStable,
      // oxlint-disable-next-line react/exhaustive-effect-dependencies -- The scroll-to-bottom button changes the overlay's height without resizing the observed node first.
-@@ -2936,6 +2968,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -2940,6 +2972,7 @@ export default function ChatView(props: ChatViewProps) {
      keepFileSurfaceStable,
      moveRightPanelSurfacesStable,
      onOpenToolDiffStable,
@@ -359,7 +359,7 @@ index 1ec210847c..d12bb4d343 100644
      openChangesFromThreadPanelStable,
      openFileSurfaceStable,
      toggleRightPanelMaximizedStable,
-@@ -3331,6 +3364,9 @@ export default function ChatView(props: ChatViewProps) {
+@@ -3335,6 +3368,9 @@ export default function ChatView(props: ChatViewProps) {
    const timelineSkills = activeProviderStatus
      ? resolveProviderMentionSkillsForCwd(activeProviderStatus, gitCwd, retainedSkillMentions)
      : EMPTY_PROVIDER_SKILLS;
@@ -369,7 +369,7 @@ index 1ec210847c..d12bb4d343 100644
    const threadFindEnabled = isServerThread && serverConfig?.threadFind === true;
    const isThreadFindActive = useThreadFindOpen(activeThreadRef, threadFindEnabled);
    const openThreadFindStable = useStableCallback((threadRef: ScopedThreadRef) => {
-@@ -4307,6 +4343,13 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4311,6 +4347,13 @@ export default function ChatView(props: ChatViewProps) {
                    displayThreadKey={displayedTimelineKey}
                    announceTurnStatus={!isProviderSubagent}
                    onOpenToolDiff={parentPanel?.openToolDiff ?? onOpenToolDiffStable}
@@ -383,7 +383,7 @@ index 1ec210847c..d12bb4d343 100644
                    // A fork would promote the side chat.
                    {...(embedded ? {} : { onForkFromRun: onForkFromRunStable })}
                    onOpenThread={onOpenRelatedThreadStable}
-@@ -4328,6 +4371,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4332,6 +4375,7 @@ export default function ChatView(props: ChatViewProps) {
                    timestampFormat={timestampFormat}
                    workspaceRoot={activeWorkspaceRoot}
                    skills={timelineSkills}
@@ -391,7 +391,7 @@ index 1ec210847c..d12bb4d343 100644
                    anchorMessageId={timelineAnchorMessageId}
                    onAnchorReady={onTimelineAnchorReadyStable}
                    onAnchorSizeChanged={onTimelineAnchorSizeChangedStable}
-@@ -4500,6 +4544,10 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4504,6 +4548,10 @@ export default function ChatView(props: ChatViewProps) {
                                  }
                                  isPreparingWorktree={isPreparingWorktree && !sendQueuesBehindSetup}
                                  scrollToEndShown={showScrollToBottom && !isThreadFindActive}
@@ -416,7 +416,7 @@ index b15da4218f..1c34a5bccb 100644
                  data-composer-context-control
                />
 diff --git a/apps/web/src/components/ComposerPromptEditorTiptap.input.browser.test.tsx b/apps/web/src/components/ComposerPromptEditorTiptap.input.browser.test.tsx
-index bc725d2211..cd0690442e 100644
+index 33bc0dbea6..a946547323 100644
 --- a/apps/web/src/components/ComposerPromptEditorTiptap.input.browser.test.tsx
 +++ b/apps/web/src/components/ComposerPromptEditorTiptap.input.browser.test.tsx
 @@ -61,6 +61,7 @@ function Composer({
@@ -553,10 +553,10 @@ index bc725d2211..cd0690442e 100644
    await act(async () => {
      const node = editor.view.dom.querySelector("p")?.firstChild;
 diff --git a/apps/web/src/components/ComposerPromptEditorTiptap.tsx b/apps/web/src/components/ComposerPromptEditorTiptap.tsx
-index b374bf443d..08f1291460 100644
+index faa597f3e3..cdfdd3885f 100644
 --- a/apps/web/src/components/ComposerPromptEditorTiptap.tsx
 +++ b/apps/web/src/components/ComposerPromptEditorTiptap.tsx
-@@ -70,6 +70,7 @@ import {
+@@ -71,6 +71,7 @@ import {
    clampCollapsedComposerCursor,
    collapseExpandedComposerCursor,
    expandCollapsedComposerCursor,
@@ -564,7 +564,7 @@ index b374bf443d..08f1291460 100644
    pastedPathQueryLength,
  } from "~/composer-logic";
  import { useStableCallback } from "~/hooks/useStableCallback";
-@@ -173,6 +174,11 @@ import {
+@@ -180,6 +181,11 @@ import {
    type AssistantCitationOccurrence,
  } from "./chat/assistantCitationCommentDismissal";
  import { composerCodeBlockHighlight } from "./composerCodeBlockHighlight";
@@ -576,7 +576,7 @@ index b374bf443d..08f1291460 100644
  import {
    importPastedComposerText,
    type PastedComposerClipboard,
-@@ -222,6 +228,7 @@ export interface ComposerPromptEditorProps {
+@@ -229,6 +235,7 @@ export interface ComposerPromptEditorProps {
      | ((fragment: ComposerContextClipboardFragment) => ReadonlyMap<string, string>)
      | undefined;
    skills: ReadonlyArray<ServerProviderSkill>;
@@ -584,7 +584,7 @@ index b374bf443d..08f1291460 100644
    disabled: boolean;
    workspaceUnavailable?: boolean;
    placeholder: string;
-@@ -1262,6 +1269,7 @@ function createComposerExtensions(richText: boolean) {
+@@ -1269,6 +1276,7 @@ function createComposerExtensions(richText: boolean) {
      ComposerContextReferenceExtension,
      ComposerChipSelectionExtension,
      ComposerImeSelectAll,
@@ -592,7 +592,7 @@ index b374bf443d..08f1291460 100644
      ...(richText
        ? [
            ComposerMarkdownSourceExtension,
-@@ -1269,6 +1277,7 @@ function createComposerExtensions(richText: boolean) {
+@@ -1276,6 +1284,7 @@ function createComposerExtensions(richText: boolean) {
            ComposerBoldExtension,
            ComposerStrikeExtension,
            ComposerCodeExtension,
@@ -600,7 +600,7 @@ index b374bf443d..08f1291460 100644
            ComposerCodeBlockExtension.extend({
              addNodeView() {
                return ReactNodeViewRenderer(ComposerCodeBlockNodeView, {
-@@ -1343,6 +1352,7 @@ function createComposerExtensions(richText: boolean) {
+@@ -1350,6 +1359,7 @@ function createComposerExtensions(richText: boolean) {
    ];
  }
  
@@ -608,7 +608,7 @@ index b374bf443d..08f1291460 100644
  const RICH_TEXT_EXTENSIONS = createComposerExtensions(true);
  const PLAIN_TEXT_EXTENSIONS = createComposerExtensions(false);
  
-@@ -1361,6 +1371,7 @@ function ComposerPromptEditorTiptapInner(
+@@ -1368,6 +1378,7 @@ function ComposerPromptEditorTiptapInner(
      buildContextClipboardFragment,
      importContextFragment,
      skills,
@@ -616,7 +616,7 @@ index b374bf443d..08f1291460 100644
      disabled,
      workspaceUnavailable = false,
      placeholder,
-@@ -2477,6 +2488,11 @@ function ComposerPromptEditorTiptapInner(
+@@ -2484,6 +2495,11 @@ function ComposerPromptEditorTiptapInner(
      if (replacements.length > 0) replaceSkillChips(editor, replacements);
    }, [editor, literalText, modelKeys, skills]);
  
@@ -966,17 +966,17 @@ index f85ad3882e..44357e5aa2 100644
            } as CSSProperties
          }
 diff --git a/apps/web/src/components/chat/ChatComposer.tsx b/apps/web/src/components/chat/ChatComposer.tsx
-index 7f9c36bcaa..870965b9df 100644
+index 2672877c70..2d8a634b6b 100644
 --- a/apps/web/src/components/chat/ChatComposer.tsx
 +++ b/apps/web/src/components/chat/ChatComposer.tsx
-@@ -114,6 +114,7 @@ import {
+@@ -115,6 +115,7 @@ import {
    type ComposerTrigger,
    type ComposerSubmissionIntent,
    collapseExpandedComposerCursor,
 +  composerBuiltInSlashCommands,
-   composerRequiresModifier,
    composerSubmissionIntentForKey,
    composerStateAtPromptEnd,
+   detectComposerTrigger,
 @@ -167,6 +168,7 @@ import { ReadAloudBar } from "./ReadAloudBar";
  import { composerMainSurfaceClassName } from "./ComposerSurface";
  import { CollapsedComposerPromptPreview } from "./CollapsedComposerPromptPreview";
@@ -5087,7 +5087,7 @@ index 0000000000..5ebfec8b61
 +  );
 +}
 diff --git a/apps/web/src/components/chat/TimelineUserMessageRow.tsx b/apps/web/src/components/chat/TimelineUserMessageRow.tsx
-index 8182e1f7ed..a293bef84e 100644
+index 5780791292..9f83f78514 100644
 --- a/apps/web/src/components/chat/TimelineUserMessageRow.tsx
 +++ b/apps/web/src/components/chat/TimelineUserMessageRow.tsx
 @@ -38,6 +38,7 @@ import {
@@ -5098,7 +5098,7 @@ index 8182e1f7ed..a293bef84e 100644
  import {
    ArrowRightIcon,
    CalendarClockIcon,
-@@ -1581,6 +1582,7 @@ const UserMessageBody = memo(function UserMessageBody(props: {
+@@ -1579,6 +1580,7 @@ const UserMessageBody = memo(function UserMessageBody(props: {
        cwd={props.markdownCwd}
        threadRef={ctx.threadRef ?? undefined}
        skills={props.skills}
@@ -5107,16 +5107,17 @@ index 8182e1f7ed..a293bef84e 100644
        lineBreaks
        parseRawHtml={false}
 diff --git a/apps/web/src/components/chat/TimelineWorkEntryRow.tsx b/apps/web/src/components/chat/TimelineWorkEntryRow.tsx
-index 17a63ce09c..aca01122f3 100644
+index 5d75e21515..1770eebad5 100644
 --- a/apps/web/src/components/chat/TimelineWorkEntryRow.tsx
 +++ b/apps/web/src/components/chat/TimelineWorkEntryRow.tsx
-@@ -1,4 +1,5 @@
+@@ -1,5 +1,6 @@
  import { TimelinePendingApprovalRow } from "./TimelinePendingApprovalRow";
+ import { workEntryIconName } from "@t3tools/client-runtime/work-log/entry-icon";
 +import { TimelineFileEdits } from "./TimelineFileEdits";
  import { WorkLogDetails, WorkLogRow } from "./WorkLog";
  import {
    getQuestionAnswerHistory,
-@@ -28,7 +29,7 @@ import {
+@@ -29,7 +30,7 @@ import {
  } from "@t3tools/client-runtime/work-log/item-detail";
  import { claudeSkillInvocation, commandNotificationLabel } from "@t3tools/shared/toolActivity";
  import { msg, T, useGT, useMessages, Var, select, part } from "gt-react";
@@ -5125,7 +5126,7 @@ index 17a63ce09c..aca01122f3 100644
  import {
    workEntryDisplayIndicatesToolFailure,
    workEntrySignalsSevereFailure,
-@@ -43,13 +44,7 @@ import { McpSignInAction } from "./McpSignInAction";
+@@ -44,13 +45,7 @@ import { McpSignInAction } from "./McpSignInAction";
  import { useMcpServerIcon } from "./McpServerIconsContext";
  import { McpSignInCard } from "./McpSignInCard";
  import * as DateTime from "effect/DateTime";
@@ -5221,7 +5222,7 @@ index 17a63ce09c..aca01122f3 100644
    const wrapLabel = expanded && (labelOnly || (opensFileName && labelCutOff));
    const selectableLabel = wrapLabel || opensFileName;
    const commandNotice =
-@@ -649,7 +677,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
+@@ -647,7 +675,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
        viewedImage,
      );
    const expandedBody =
@@ -5230,7 +5231,7 @@ index 17a63ce09c..aca01122f3 100644
        ? plainOutput !== undefined
          ? plainOutput
          : buildToolCallExpandedBody(
-@@ -745,6 +773,8 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
+@@ -743,6 +771,8 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
            : undefined
        }
        toggle={rowToggleProps}
@@ -5239,7 +5240,7 @@ index 17a63ce09c..aca01122f3 100644
        wrapLabel={wrapLabel}
        icon={
          <span
-@@ -854,28 +884,10 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
+@@ -853,28 +883,10 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
            !toolIconAcceptsTint(entryToolIcon) ? (
              <XIcon aria-hidden className={cn("size-3 shrink-0", failedToolIconClassName)} />
            ) : null}
@@ -5269,7 +5270,7 @@ index 17a63ce09c..aca01122f3 100644
          <WorkLogDetails kind="media">
            <ChatMarkdownAssetImage
              environmentId={threadRef.environmentId}
-@@ -888,18 +900,18 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
+@@ -887,18 +899,18 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
            />
          </WorkLogDetails>
        ) : null}
@@ -5293,17 +5294,19 @@ index 17a63ce09c..aca01122f3 100644
        !labelOnly &&
        !workEntry.questionAnswer &&
 diff --git a/apps/web/src/components/chat/TimelineWorkGroupRows.tsx b/apps/web/src/components/chat/TimelineWorkGroupRows.tsx
-index c63cf35c79..d4cc871a89 100644
+index 201d488286..04b1978081 100644
 --- a/apps/web/src/components/chat/TimelineWorkGroupRows.tsx
 +++ b/apps/web/src/components/chat/TimelineWorkGroupRows.tsx
-@@ -1,5 +1,5 @@
- import { TimelinePendingApprovalRow } from "./TimelinePendingApprovalRow";
+@@ -4,7 +4,7 @@ import {
+   toolGroupSummaryIconName,
+   workEntryIconName,
+ } from "@t3tools/client-runtime/work-log/entry-icon";
 -import { WorkLogButton, WorkLogList, WorkLogRow } from "./WorkLog";
 +import { trackTraceSize, TraceChevron, WorkLogButton, WorkLogList, WorkLogRow } from "./WorkLog";
  import type { WorktreeSetupSnapshot } from "@t3tools/contracts";
  import { type ToolActivityIcon } from "@t3tools/contracts";
  import {
-@@ -20,7 +20,7 @@ import { workEntryDisplayIndicatesToolFailure } from "../../session-logic";
+@@ -25,7 +25,7 @@ import { workEntryDisplayIndicatesToolFailure } from "../../session-logic";
  import ChatMarkdown from "../ChatMarkdown";
  import { escapeAsterisksOutsideMath } from "~/markdown/wordsHast";
  import { assetMediaActionsSource } from "./ChatMarkdownMedia";
@@ -5312,7 +5315,7 @@ index c63cf35c79..d4cc871a89 100644
  import { Button } from "../ui/button";
  import { getVirtualizedScrollFadeClassName } from "../ui/scroll-area";
  import {
-@@ -129,7 +129,7 @@ function WorkingTimer({ createdAt }: { createdAt: string }) {
+@@ -128,7 +128,7 @@ function WorkingTimer({ createdAt }: { createdAt: string }) {
    );
  }
  
@@ -5321,7 +5324,7 @@ index c63cf35c79..d4cc871a89 100644
  const workGroupOverflowAllowance = 2 * groupedWorkEntryHeight;
  const workGroupOverflowAllowanceVar = "--work-group-overflow-allowance";
  
-@@ -197,6 +197,7 @@ function ExpandedWorkGroupEntries({
+@@ -196,6 +196,7 @@ function ExpandedWorkGroupEntries({
    const [restoringPosition, setRestoringPosition] = useState(initialScrollIndex !== undefined);
    const listRef = useRef<LegendListRef>(null);
    const [expandedContentHeight, setExpandedContentHeight] = useState(0);
@@ -5329,7 +5332,7 @@ index c63cf35c79..d4cc871a89 100644
    const [fades, setFades] = useState({ top: false, bottom: false, viewportHeight: 0 });
    const [appendState, setAppendState] = useState({ entries, follow: false });
    // Capture the pre-change edge once per incoming array, before new layout
-@@ -214,7 +215,7 @@ function ExpandedWorkGroupEntries({
+@@ -213,7 +214,7 @@ function ExpandedWorkGroupEntries({
    const groupView = {
      state: viewState,
      viewedImages,
@@ -5338,7 +5341,7 @@ index c63cf35c79..d4cc871a89 100644
    };
    const updateScrollFades = useStableCallback(() => {
      const element = listRef.current?.getScrollableNode();
-@@ -288,15 +289,25 @@ function ExpandedWorkGroupEntries({
+@@ -287,15 +288,25 @@ function ExpandedWorkGroupEntries({
    }, [updateScrollFades]);
  
    const renderEntry = ({ item }: { item: TimelineWorkEntry }) => (
@@ -5367,7 +5370,7 @@ index c63cf35c79..d4cc871a89 100644
        if (state?.indexByKey(entryId) === undefined) continue;
        height += Math.max(
          0,
-@@ -304,7 +315,7 @@ function ExpandedWorkGroupEntries({
+@@ -303,7 +314,7 @@ function ExpandedWorkGroupEntries({
        );
      }
      setExpandedContentHeight(height);
@@ -5376,7 +5379,7 @@ index c63cf35c79..d4cc871a89 100644
  
    // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- reads expanded row sizes from LegendList's measured state after layout
    useLayoutEffect(updateExpandedContentHeight, [entries, updateExpandedContentHeight]);
-@@ -370,7 +381,6 @@ export function WorkDisclosure({
+@@ -369,7 +380,6 @@ export function WorkDisclosure({
  }) {
    const gt = useGT();
    const count = agents?.running ?? 0;
@@ -5384,7 +5387,7 @@ index c63cf35c79..d4cc871a89 100644
    return (
      <button
        type="button"
-@@ -390,7 +400,7 @@ export function WorkDisclosure({
+@@ -389,7 +399,7 @@ export function WorkDisclosure({
            </>
          ) : null}
        </span>
@@ -5393,7 +5396,7 @@ index c63cf35c79..d4cc871a89 100644
      </button>
    );
  }
-@@ -545,6 +555,7 @@ export function ThinkingTimelineRow({ row }: { row: Extract<TimelineRow, { kind:
+@@ -544,6 +554,7 @@ export function ThinkingTimelineRow({ row }: { row: Extract<TimelineRow, { kind:
        onClick={() => ctx.onToggleWorkGroup(groupId, row.id)}
      >
        {activity}
@@ -5401,7 +5404,7 @@ index c63cf35c79..d4cc871a89 100644
      </button>
    );
  }
-@@ -693,11 +704,52 @@ export function LiveWorkEntryTimelineRow({
+@@ -692,11 +703,52 @@ export function LiveWorkEntryTimelineRow({
    if (pendingApproval) return <TimelinePendingApprovalRow approval={pendingApproval} />;
  
    const failed = workEntryDisplayIndicatesToolFailure(row.entry);
@@ -5457,7 +5460,7 @@ index c63cf35c79..d4cc871a89 100644
  
    return (
      <button
-@@ -712,65 +764,25 @@ export function LiveWorkEntryTimelineRow({
+@@ -711,65 +763,25 @@ export function LiveWorkEntryTimelineRow({
            : undefined
        }
        aria-expanded={row.expanded}
@@ -5519,7 +5522,7 @@ index c63cf35c79..d4cc871a89 100644
 -            label
 -          )
 -        }
--        iconName={workEntryIconName(row.entry, m)}
+-        iconName={workEntryIconName(row.entry)}
 -        toolIcon={row.entry.toolIcon ?? row.entry.toolSource?.icon ?? serverIcon}
 -        failed={failed}
 -        active={row.active}
@@ -5528,7 +5531,7 @@ index c63cf35c79..d4cc871a89 100644
 +      <span className="flex min-w-0 max-w-full items-center">
 +        <LiveActivityRow
 +          label={threadLabel ? <ThreadReadLabel label={threadLabel} linked={false} /> : label}
-+          iconName={workEntryIconName(row.entry, m)}
++          iconName={workEntryIconName(row.entry)}
 +          toolIcon={row.entry.toolIcon ?? row.entry.toolSource?.icon ?? serverIcon}
 +          failed={failed}
 +          active={row.active}
@@ -5538,7 +5541,7 @@ index c63cf35c79..d4cc871a89 100644
      </button>
    );
  }
-@@ -810,6 +822,7 @@ function WorkGroupHeader(props: {
+@@ -809,6 +821,7 @@ function WorkGroupHeader(props: {
    return (
      <WorkLogButton
        aria-label={props.failed ? gt`${{ label: props.label }}, tool call failed` : props.label}
@@ -7149,7 +7152,7 @@ index 135b4bf964..c531ba3133 100644
      openFileSurfaceStable,
 diff --git a/apps/web/src/components/composerLinkDecorations.ts b/apps/web/src/components/composerLinkDecorations.ts
 new file mode 100644
-index 0000000000..57829ff4a2
+index 0000000000..3e4131f82f
 --- /dev/null
 +++ b/apps/web/src/components/composerLinkDecorations.ts
 @@ -0,0 +1,73 @@
@@ -7158,7 +7161,7 @@ index 0000000000..57829ff4a2
 +import { ReactWidgetRenderer } from "@tiptap/react";
 +
 +import { type ComposerLink, findComposerLinks } from "~/composer-links";
-+import { MARKDOWN_SOURCE_MARK } from "~/composer-rich-text";
++import { MARKDOWN_SOURCE_MARK } from "@t3tools/client-runtime/composer-editor/rich-text";
 +import { MarkdownLinkFavicon } from "./chat/MarkdownExternalLink";
 +
 +// Revealed Markdown source shows inline code as backtick text without the code mark.
@@ -7559,10 +7562,10 @@ index 04f9399a72..f636366bd6 100644
    it("collapses mention chips so the next keystroke lands after the draft", () => {
      const prompt = carryDisplacedCustomAnswerIntoPrompt("", "see @AGENTS.md please");
 diff --git a/apps/web/src/composer-logic.ts b/apps/web/src/composer-logic.ts
-index cdff9f328a..3cbb11b851 100644
+index 6bff52fbe2..1f5c0e1aba 100644
 --- a/apps/web/src/composer-logic.ts
 +++ b/apps/web/src/composer-logic.ts
-@@ -261,6 +261,35 @@ export function composerStateAtPromptEnd(
+@@ -253,6 +253,35 @@ export function composerStateAtPromptEnd(
    };
  }
  
@@ -7752,7 +7755,7 @@ index 3097e9bd07..317648dce2 100644
      sameOptionalArray(left.anchoredMessages, right.anchoredMessages) &&
      sameOptionalMap(left.attachmentUrlById, right.attachmentUrlById) &&
 diff --git a/apps/web/src/i18n/translations/de.json b/apps/web/src/i18n/translations/de.json
-index bf3782adff..bdfe295d23 100644
+index e3cdfc65bb..20f3492e29 100644
 --- a/apps/web/src/i18n/translations/de.json
 +++ b/apps/web/src/i18n/translations/de.json
 @@ -9762,8 +9762,6 @@
@@ -7764,12 +7767,12 @@ index bf3782adff..bdfe295d23 100644
    "1ed68d1bf9db2d7a": "Keine Aufwandsstufen",
    "c4a614427d045f96": "Abbrechen",
    "b4707ca271ed6492": "Ablehnen",
-@@ -23805,5 +23803,31 @@
-   "0a29678f5952bd2d": "rechts Seite Panel Diff Änderungen Browser Größe anpassen alle jeder Threads",
-   "b782e83d7a9d58a7": "In jedem Thread dieselbe Breite für das rechte Panel verwenden. Wenn deaktiviert, behält jeder Thread seine eigene Breite.",
-   "73002d07c97d5cdf": "Gemeinsame Panelbreite auf Standard zurücksetzen",
--  "7617d40445b3d64c": "In jedem Thread dieselbe Breite für das rechte Panel verwenden"
-+  "7617d40445b3d64c": "In jedem Thread dieselbe Breite für das rechte Panel verwenden",
+@@ -23839,5 +23837,31 @@
+   "db7510b9fd01d062": "Überschreibungen",
+   "4b0d04596075e4c8": "Jedes Repository verwendet das Standardkonto. Füge eine Überschreibung hinzu, um für einen Besitzer oder ein Repository eine andere Anmeldung zu verwenden.",
+   "1c62629150f90c20": "Alle Repositorys dieses Besitzers",
+-  "d474542c17ada902": "Überschreibung hinzufügen"
++  "d474542c17ada902": "Überschreibung hinzufügen",
 +  "7c71ab431f9a1840": "Some edits to this file are unavailable.",
 +  "77897f5f1bf382cc": "No recorded diff available for this file.",
 +  "e52fea361d0c5a3b": "Um Genehmigung bitten",
@@ -7798,7 +7801,7 @@ index bf3782adff..bdfe295d23 100644
 +  "4f2eea92d1368cf3": "Bearbeitet"
  }
 diff --git a/apps/web/src/i18n/translations/en.json b/apps/web/src/i18n/translations/en.json
-index de60fd5486..df360e1357 100644
+index bd5076d3d4..4dc8893a9b 100644
 --- a/apps/web/src/i18n/translations/en.json
 +++ b/apps/web/src/i18n/translations/en.json
 @@ -9525,8 +9525,6 @@
@@ -7810,12 +7813,12 @@ index de60fd5486..df360e1357 100644
    "1ed68d1bf9db2d7a": "No effort levels",
    "c4a614427d045f96": "Cancel",
    "b4707ca271ed6492": "Decline",
-@@ -23426,5 +23424,31 @@
-   "73002d07c97d5cdf": "Reset shared panel width to default",
-   "7617d40445b3d64c": "Use the same right panel width in every thread",
-   "1774ab1bf4f8947d": "Shared panel width",
--  "0a29678f5952bd2d": "right side panel diff changes browser resize size every all threads"
-+  "0a29678f5952bd2d": "right side panel diff changes browser resize size every all threads",
+@@ -23460,5 +23458,31 @@
+   "db7510b9fd01d062": "Overrides",
+   "4b0d04596075e4c8": "Every repository uses the default account. Add an override to use another login for one owner or repository.",
+   "1c62629150f90c20": "All of this owner's repositories",
+-  "d474542c17ada902": "Add override"
++  "d474542c17ada902": "Add override",
 +  "7c71ab431f9a1840": "Some edits to this file are unavailable.",
 +  "77897f5f1bf382cc": "No recorded diff available for this file.",
 +  "e52fea361d0c5a3b": "Ask for approval",
@@ -7844,7 +7847,7 @@ index de60fd5486..df360e1357 100644
 +  "4f2eea92d1368cf3": "Edited"
  }
 diff --git a/apps/web/src/i18n/translations/es.json b/apps/web/src/i18n/translations/es.json
-index 799df5b125..6bcb6ac945 100644
+index bc814a0c47..d399772cad 100644
 --- a/apps/web/src/i18n/translations/es.json
 +++ b/apps/web/src/i18n/translations/es.json
 @@ -9668,8 +9668,6 @@
@@ -7856,12 +7859,12 @@ index 799df5b125..6bcb6ac945 100644
    "1ed68d1bf9db2d7a": "Sin niveles de esfuerzo",
    "c4a614427d045f96": "Cancelar",
    "b4707ca271ed6492": "Rechazar",
-@@ -23734,5 +23732,31 @@
-   "0a29678f5952bd2d": "derecho lateral panel diff cambios navegador redimensionar tamaño cada todos hilos",
-   "b782e83d7a9d58a7": "Usa un mismo ancho para el panel derecho en todos los hilos. Si está desactivado, cada hilo conserva su propio ancho.",
-   "73002d07c97d5cdf": "Restablecer el ancho de panel compartido al valor predeterminado",
--  "7617d40445b3d64c": "Usar el mismo ancho del panel derecho en todos los hilos"
-+  "7617d40445b3d64c": "Usar el mismo ancho del panel derecho en todos los hilos",
+@@ -23768,5 +23766,31 @@
+   "db7510b9fd01d062": "Anulaciones",
+   "4b0d04596075e4c8": "Todos los repositorios usan la cuenta predeterminada. Añade una anulación para usar otro inicio de sesión en un propietario o repositorio.",
+   "1c62629150f90c20": "Todos los repositorios de este propietario",
+-  "d474542c17ada902": "Añadir anulación"
++  "d474542c17ada902": "Añadir anulación",
 +  "7c71ab431f9a1840": "Some edits to this file are unavailable.",
 +  "77897f5f1bf382cc": "No recorded diff available for this file.",
 +  "e52fea361d0c5a3b": "Pedir aprobación",
@@ -7890,7 +7893,7 @@ index 799df5b125..6bcb6ac945 100644
 +  "4f2eea92d1368cf3": "Editado"
  }
 diff --git a/apps/web/src/i18n/translations/fr.json b/apps/web/src/i18n/translations/fr.json
-index 483ce22235..dbcf60263f 100644
+index 11422dee52..9ddc7dc633 100644
 --- a/apps/web/src/i18n/translations/fr.json
 +++ b/apps/web/src/i18n/translations/fr.json
 @@ -9730,8 +9730,6 @@
@@ -7902,12 +7905,12 @@ index 483ce22235..dbcf60263f 100644
    "1ed68d1bf9db2d7a": "Aucun niveau d’effort",
    "c4a614427d045f96": "Annuler",
    "b4707ca271ed6492": "Refuser",
-@@ -23842,5 +23840,31 @@
-   "0a29678f5952bd2d": "droite latéral panneau diff modifications navigateur redimensionner taille chaque tous fils",
-   "b782e83d7a9d58a7": "Utilise la même largeur de panneau de droite dans chaque fil. Si désactivé, chaque fil conserve sa propre largeur.",
-   "73002d07c97d5cdf": "Réinitialiser la largeur de panneau partagée à la valeur par défaut",
--  "7617d40445b3d64c": "Utiliser la même largeur de panneau de droite dans chaque fil"
-+  "7617d40445b3d64c": "Utiliser la même largeur de panneau de droite dans chaque fil",
+@@ -23876,5 +23874,31 @@
+   "db7510b9fd01d062": "Remplacements",
+   "4b0d04596075e4c8": "Chaque dépôt utilise le compte par défaut. Ajoutez un remplacement pour utiliser un autre identifiant pour un propriétaire ou un dépôt.",
+   "1c62629150f90c20": "Tous les dépôts de ce propriétaire",
+-  "d474542c17ada902": "Ajouter un remplacement"
++  "d474542c17ada902": "Ajouter un remplacement",
 +  "7c71ab431f9a1840": "Some edits to this file are unavailable.",
 +  "77897f5f1bf382cc": "No recorded diff available for this file.",
 +  "e52fea361d0c5a3b": "Demander mon accord",
@@ -7936,7 +7939,7 @@ index 483ce22235..dbcf60263f 100644
 +  "4f2eea92d1368cf3": "Modifié"
  }
 diff --git a/apps/web/src/i18n/translations/ja.json b/apps/web/src/i18n/translations/ja.json
-index 495defde28..440fc6cd4e 100644
+index 4ed7365574..5628ae8e05 100644
 --- a/apps/web/src/i18n/translations/ja.json
 +++ b/apps/web/src/i18n/translations/ja.json
 @@ -9174,8 +9174,6 @@
@@ -7948,12 +7951,12 @@ index 495defde28..440fc6cd4e 100644
    "1ed68d1bf9db2d7a": "推論レベルはありません",
    "c4a614427d045f96": "キャンセル",
    "b4707ca271ed6492": "拒否",
-@@ -22660,5 +22658,31 @@
-   "0a29678f5952bd2d": "右 サイド パネル 差分 変更 ブラウザー リサイズ サイズ すべて 各 スレッド panel width",
-   "b782e83d7a9d58a7": "すべてのスレッドで同じ右パネルの幅を使用します。オフにすると、スレッドごとに独自の幅を保持します。",
-   "73002d07c97d5cdf": "パネル幅の共有をデフォルトにリセット",
--  "7617d40445b3d64c": "すべてのスレッドで同じ右パネルの幅を使用する"
-+  "7617d40445b3d64c": "すべてのスレッドで同じ右パネルの幅を使用する",
+@@ -22694,5 +22692,31 @@
+   "db7510b9fd01d062": "上書き",
+   "4b0d04596075e4c8": "すべてのリポジトリでデフォルトのアカウントを使用します。オーナーやリポジトリごとに別のログインを使うには、上書きを追加してください。",
+   "1c62629150f90c20": "このオーナーのすべてのリポジトリ",
+-  "d474542c17ada902": "上書きを追加"
++  "d474542c17ada902": "上書きを追加",
 +  "7c71ab431f9a1840": "Some edits to this file are unavailable.",
 +  "77897f5f1bf382cc": "No recorded diff available for this file.",
 +  "e52fea361d0c5a3b": "承認を求める",
@@ -7982,7 +7985,7 @@ index 495defde28..440fc6cd4e 100644
 +  "4f2eea92d1368cf3": "編集"
  }
 diff --git a/apps/web/src/i18n/translations/ko.json b/apps/web/src/i18n/translations/ko.json
-index b5de5f93af..0b7248436f 100644
+index c7314bfa4e..a05beb5e39 100644
 --- a/apps/web/src/i18n/translations/ko.json
 +++ b/apps/web/src/i18n/translations/ko.json
 @@ -9063,8 +9063,6 @@
@@ -7994,12 +7997,12 @@ index b5de5f93af..0b7248436f 100644
    "1ed68d1bf9db2d7a": "추론 수준 없음",
    "c4a614427d045f96": "취소",
    "b4707ca271ed6492": "거부",
-@@ -22479,5 +22477,31 @@
-   "0a29678f5952bd2d": "오른쪽 사이드 패널 diff 변경 사항 브라우저 크기 조절 크기 모든 각 스레드 panel width",
-   "b782e83d7a9d58a7": "모든 스레드에서 동일한 오른쪽 패널 너비를 사용합니다. 끄면 각 스레드가 자체 너비를 유지합니다.",
-   "73002d07c97d5cdf": "공유 패널 너비 기본값으로 재설정",
--  "7617d40445b3d64c": "모든 스레드에서 동일한 오른쪽 패널 너비 사용"
-+  "7617d40445b3d64c": "모든 스레드에서 동일한 오른쪽 패널 너비 사용",
+@@ -22513,5 +22511,31 @@
+   "db7510b9fd01d062": "재정의",
+   "4b0d04596075e4c8": "모든 저장소가 기본 계정을 사용합니다. 소유자나 저장소별로 다른 로그인을 사용하려면 재정의를 추가하세요.",
+   "1c62629150f90c20": "이 소유자의 모든 저장소",
+-  "d474542c17ada902": "재정의 추가"
++  "d474542c17ada902": "재정의 추가",
 +  "7c71ab431f9a1840": "Some edits to this file are unavailable.",
 +  "77897f5f1bf382cc": "No recorded diff available for this file.",
 +  "e52fea361d0c5a3b": "승인 요청",
@@ -8028,7 +8031,7 @@ index b5de5f93af..0b7248436f 100644
 +  "4f2eea92d1368cf3": "수정됨"
  }
 diff --git a/apps/web/src/i18n/translations/pl.json b/apps/web/src/i18n/translations/pl.json
-index 2b9b7591e7..206f6862ec 100644
+index 5f9db6d6a8..d783ca2af1 100644
 --- a/apps/web/src/i18n/translations/pl.json
 +++ b/apps/web/src/i18n/translations/pl.json
 @@ -10654,8 +10654,6 @@
@@ -8040,12 +8043,12 @@ index 2b9b7591e7..206f6862ec 100644
    "1ed68d1bf9db2d7a": "Brak poziomów wysiłku",
    "c4a614427d045f96": "Anuluj",
    "b4707ca271ed6492": "Odrzuć",
-@@ -25437,5 +25435,31 @@
-   "0a29678f5952bd2d": "prawy boczny panel diff zmiany przeglądarka zmiana rozmiaru rozmiar każdy wszystkie wątki",
-   "b782e83d7a9d58a7": "Używaj jednej szerokości prawego panelu w każdym wątku. Po wyłączeniu każdy wątek zachowuje własną szerokość.",
-   "73002d07c97d5cdf": "Przywróć domyślną wspólną szerokość panelu",
--  "7617d40445b3d64c": "Używaj tej samej szerokości prawego panelu w każdym wątku"
-+  "7617d40445b3d64c": "Używaj tej samej szerokości prawego panelu w każdym wątku",
+@@ -25471,5 +25469,31 @@
+   "db7510b9fd01d062": "Nadpisania",
+   "4b0d04596075e4c8": "Każde repozytorium używa konta domyślnego. Dodaj nadpisanie, aby użyć innego loginu dla właściciela lub repozytorium.",
+   "1c62629150f90c20": "Wszystkie repozytoria tego właściciela",
+-  "d474542c17ada902": "Dodaj nadpisanie"
++  "d474542c17ada902": "Dodaj nadpisanie",
 +  "7c71ab431f9a1840": "Some edits to this file are unavailable.",
 +  "77897f5f1bf382cc": "No recorded diff available for this file.",
 +  "e52fea361d0c5a3b": "Pytaj o zgodę",
@@ -8074,7 +8077,7 @@ index 2b9b7591e7..206f6862ec 100644
 +  "4f2eea92d1368cf3": "Edytowano"
  }
 diff --git a/apps/web/src/i18n/translations/pt-BR.json b/apps/web/src/i18n/translations/pt-BR.json
-index a57869fa29..8d7c64cde3 100644
+index 6adfc17e62..f80e06bcff 100644
 --- a/apps/web/src/i18n/translations/pt-BR.json
 +++ b/apps/web/src/i18n/translations/pt-BR.json
 @@ -9708,8 +9708,6 @@
@@ -8086,12 +8089,12 @@ index a57869fa29..8d7c64cde3 100644
    "1ed68d1bf9db2d7a": "Nenhum nível de esforço",
    "c4a614427d045f96": "Cancelar",
    "b4707ca271ed6492": "Recusar",
-@@ -23743,5 +23741,31 @@
-   "0a29678f5952bd2d": "direito lateral painel diff alterações navegador redimensionar tamanho cada todas threads",
-   "b782e83d7a9d58a7": "Usa uma única largura do painel direito em todas as threads. Quando desativado, cada thread mantém sua própria largura.",
-   "73002d07c97d5cdf": "Redefinir a largura de painel compartilhada para o padrão",
--  "7617d40445b3d64c": "Usar a mesma largura do painel direito em todas as threads"
-+  "7617d40445b3d64c": "Usar a mesma largura do painel direito em todas as threads",
+@@ -23777,5 +23775,31 @@
+   "db7510b9fd01d062": "Substituições",
+   "4b0d04596075e4c8": "Todos os repositórios usam a conta padrão. Adicione uma substituição para usar outro login em um proprietário ou repositório.",
+   "1c62629150f90c20": "Todos os repositórios deste proprietário",
+-  "d474542c17ada902": "Adicionar substituição"
++  "d474542c17ada902": "Adicionar substituição",
 +  "7c71ab431f9a1840": "Some edits to this file are unavailable.",
 +  "77897f5f1bf382cc": "No recorded diff available for this file.",
 +  "e52fea361d0c5a3b": "Pedir aprovação",
@@ -8120,7 +8123,7 @@ index a57869fa29..8d7c64cde3 100644
 +  "4f2eea92d1368cf3": "Editado"
  }
 diff --git a/apps/web/src/i18n/translations/ru.json b/apps/web/src/i18n/translations/ru.json
-index 73df398f39..29c577a526 100644
+index 27fe06360d..ae650a0655 100644
 --- a/apps/web/src/i18n/translations/ru.json
 +++ b/apps/web/src/i18n/translations/ru.json
 @@ -10572,8 +10572,6 @@
@@ -8132,12 +8135,12 @@ index 73df398f39..29c577a526 100644
    "1ed68d1bf9db2d7a": "Нет уровней усилия",
    "c4a614427d045f96": "Отменить",
    "b4707ca271ed6492": "Отклонить",
-@@ -25277,5 +25275,31 @@
-   "0a29678f5952bd2d": "правая боковая панель diff изменения браузер изменение размера размер каждый все треды",
-   "b782e83d7a9d58a7": "Использовать одну ширину правой панели во всех тредах. Если выключено, каждый тред сохраняет свою ширину.",
-   "73002d07c97d5cdf": "Сбросить общую ширину панели к значению по умолчанию",
--  "7617d40445b3d64c": "Использовать одинаковую ширину правой панели во всех тредах"
-+  "7617d40445b3d64c": "Использовать одинаковую ширину правой панели во всех тредах",
+@@ -25311,5 +25309,31 @@
+   "db7510b9fd01d062": "Переопределения",
+   "4b0d04596075e4c8": "Все репозитории используют аккаунт по умолчанию. Добавьте переопределение, чтобы использовать другой вход для владельца или репозитория.",
+   "1c62629150f90c20": "Все репозитории этого владельца",
+-  "d474542c17ada902": "Добавить переопределение"
++  "d474542c17ada902": "Добавить переопределение",
 +  "7c71ab431f9a1840": "Some edits to this file are unavailable.",
 +  "77897f5f1bf382cc": "No recorded diff available for this file.",
 +  "e52fea361d0c5a3b": "Запрашивать одобрение",
@@ -8166,7 +8169,7 @@ index 73df398f39..29c577a526 100644
 +  "4f2eea92d1368cf3": "Изменено"
  }
 diff --git a/apps/web/src/i18n/translations/sv.json b/apps/web/src/i18n/translations/sv.json
-index b89d98301c..03c40b529a 100644
+index ab0f62d02a..97bfa7c102 100644
 --- a/apps/web/src/i18n/translations/sv.json
 +++ b/apps/web/src/i18n/translations/sv.json
 @@ -9624,8 +9624,6 @@
@@ -8178,12 +8181,12 @@ index b89d98301c..03c40b529a 100644
    "1ed68d1bf9db2d7a": "Inga ansträngningsnivåer",
    "c4a614427d045f96": "Avbryt",
    "b4707ca271ed6492": "Avböj",
-@@ -23567,5 +23565,31 @@
-   "0a29678f5952bd2d": "höger sida panel diff ändringar webbläsare ändra storlek storlek varje alla trådar",
-   "b782e83d7a9d58a7": "Använd samma bredd för högerpanelen i varje tråd. När avstängt behåller varje tråd sin egen bredd.",
-   "73002d07c97d5cdf": "Återställ delad panelbredd till standard",
--  "7617d40445b3d64c": "Använd samma bredd för högerpanelen i varje tråd"
-+  "7617d40445b3d64c": "Använd samma bredd för högerpanelen i varje tråd",
+@@ -23601,5 +23599,31 @@
+   "db7510b9fd01d062": "Åsidosättningar",
+   "4b0d04596075e4c8": "Alla repon använder standardkontot. Lägg till en åsidosättning för att använda en annan inloggning för en ägare eller ett repo.",
+   "1c62629150f90c20": "Alla repon som ägaren har",
+-  "d474542c17ada902": "Lägg till åsidosättning"
++  "d474542c17ada902": "Lägg till åsidosättning",
 +  "7c71ab431f9a1840": "Some edits to this file are unavailable.",
 +  "77897f5f1bf382cc": "No recorded diff available for this file.",
 +  "e52fea361d0c5a3b": "Be om godkännande",
@@ -8212,7 +8215,7 @@ index b89d98301c..03c40b529a 100644
 +  "4f2eea92d1368cf3": "Redigerad"
  }
 diff --git a/apps/web/src/i18n/translations/zh.json b/apps/web/src/i18n/translations/zh.json
-index 0fa84b00d8..2d546b7eb0 100644
+index 1b440f3025..f469c624e0 100644
 --- a/apps/web/src/i18n/translations/zh.json
 +++ b/apps/web/src/i18n/translations/zh.json
 @@ -8863,8 +8863,6 @@
@@ -8224,12 +8227,12 @@ index 0fa84b00d8..2d546b7eb0 100644
    "1ed68d1bf9db2d7a": "没有可选的推理强度",
    "c4a614427d045f96": "取消",
    "b4707ca271ed6492": "拒绝",
-@@ -22098,5 +22096,31 @@
-   "0a29678f5952bd2d": "右侧 侧边 面板 差异 更改 浏览器 调整大小 尺寸 每个 所有 会话 panel width",
-   "b782e83d7a9d58a7": "在所有会话中使用统一的右侧面板宽度。关闭后，每个会话会保留各自的宽度。",
-   "73002d07c97d5cdf": "重置共享面板宽度为默认值",
--  "7617d40445b3d64c": "在所有会话中使用相同的右侧面板宽度"
-+  "7617d40445b3d64c": "在所有会话中使用相同的右侧面板宽度",
+@@ -22125,5 +22123,31 @@
+   "db7510b9fd01d062": "覆盖",
+   "4b0d04596075e4c8": "所有仓库都使用默认账户。添加覆盖即可为某个所有者或仓库使用其他登录账户。",
+   "1c62629150f90c20": "此所有者的所有仓库",
+-  "d474542c17ada902": "添加覆盖"
++  "d474542c17ada902": "添加覆盖",
 +  "7c71ab431f9a1840": "Some edits to this file are unavailable.",
 +  "77897f5f1bf382cc": "No recorded diff available for this file.",
 +  "e52fea361d0c5a3b": "请求批准",
@@ -8258,10 +8261,10 @@ index 0fa84b00d8..2d546b7eb0 100644
 +  "4f2eea92d1368cf3": "已编辑"
  }
 diff --git a/apps/web/src/index.css b/apps/web/src/index.css
-index 52edefdf40..14a0d51955 100644
+index b59b2b65d4..e5f7dd402f 100644
 --- a/apps/web/src/index.css
 +++ b/apps/web/src/index.css
-@@ -2758,6 +2758,11 @@ code {
+@@ -2760,6 +2760,11 @@ code {
    padding: 0.05em 0.25em;
  }
  
