@@ -1,0 +1,1 @@
+import{s as e}from"./SettingsPanels-BGQaY-wj.js";var t=e;export{t as component};
