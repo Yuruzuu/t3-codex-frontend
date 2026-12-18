@@ -1,1 +1,0 @@
-import{i as e}from"./SettingsPanels-DMVh4MM6.js";var t=e;export{t as component};

@@ -1,1 +1,0 @@
-import{ih as e}from"./ownerWindow-BcZ6K3Hg.js";var t=e(`circle`,[[`circle`,{cx:`12`,cy:`12`,r:`10`,key:`1mglay`}]]);export{t};
