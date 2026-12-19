@@ -1,5 +1,5 @@
 diff --git a/apps/web/src/components/ChatMarkdown.browser.test.tsx b/apps/web/src/components/ChatMarkdown.browser.test.tsx
-index c0465555b3..39ecdc4393 100644
+index f39700d01c..0eedce1d74 100644
 --- a/apps/web/src/components/ChatMarkdown.browser.test.tsx
 +++ b/apps/web/src/components/ChatMarkdown.browser.test.tsx
 @@ -512,6 +512,21 @@ function buttonsLabelled(container: HTMLElement, label: string) {
@@ -25,7 +25,7 @@ index c0465555b3..39ecdc4393 100644
  
  it("loads a host image through the page's own route when there is no environment", async () => {
 diff --git a/apps/web/src/components/ChatMarkdown.tsx b/apps/web/src/components/ChatMarkdown.tsx
-index 8a370af26e..f5ce795bae 100644
+index f99661965f..60c9d7d675 100644
 --- a/apps/web/src/components/ChatMarkdown.tsx
 +++ b/apps/web/src/components/ChatMarkdown.tsx
 @@ -226,7 +226,7 @@ import {
@@ -125,7 +125,7 @@ index 8a370af26e..f5ce795bae 100644
              markdown={markdown}
              cache={!props.isStreaming}
 diff --git a/apps/web/src/components/ChatView.browser.test.tsx b/apps/web/src/components/ChatView.browser.test.tsx
-index 018fd1a314..871df06811 100644
+index 9566bfea61..b2e3490ac5 100644
 --- a/apps/web/src/components/ChatView.browser.test.tsx
 +++ b/apps/web/src/components/ChatView.browser.test.tsx
 @@ -6,7 +6,9 @@ import {
@@ -138,7 +138,7 @@ index 018fd1a314..871df06811 100644
    WS_METHODS,
    type OrchestrationV2ThreadLaunchInput,
  } from "@t3tools/contracts";
-@@ -522,6 +524,60 @@ it("a rejected send leaves the timeline when a new draft was typed meanwhile", a
+@@ -531,6 +533,60 @@ it("a rejected send leaves the timeline when a new draft was typed meanwhile", a
    expect(editor.element().textContent).toContain("Next draft");
  });
  
@@ -7769,7 +7769,7 @@ index 3097e9bd07..317648dce2 100644
      sameOptionalArray(left.anchoredMessages, right.anchoredMessages) &&
      sameOptionalMap(left.attachmentUrlById, right.attachmentUrlById) &&
 diff --git a/apps/web/src/i18n/translations/de.json b/apps/web/src/i18n/translations/de.json
-index 90b3400d33..faeb4d75f3 100644
+index 34964e2ec9..53392ac579 100644
 --- a/apps/web/src/i18n/translations/de.json
 +++ b/apps/web/src/i18n/translations/de.json
 @@ -9764,8 +9764,6 @@
@@ -7781,7 +7781,7 @@ index 90b3400d33..faeb4d75f3 100644
    "1ed68d1bf9db2d7a": "Keine Aufwandsstufen",
    "c4a614427d045f96": "Abbrechen",
    "b4707ca271ed6492": "Ablehnen",
-@@ -23843,5 +23841,31 @@
+@@ -23842,5 +23840,31 @@
    "db7510b9fd01d062": "Überschreibungen",
    "4b0d04596075e4c8": "Jedes Repository verwendet das Standardkonto. Füge eine Überschreibung hinzu, um für einen Besitzer oder ein Repository eine andere Anmeldung zu verwenden.",
    "1c62629150f90c20": "Alle Repositorys dieses Besitzers",
@@ -7815,7 +7815,7 @@ index 90b3400d33..faeb4d75f3 100644
 +  "4f2eea92d1368cf3": "Bearbeitet"
  }
 diff --git a/apps/web/src/i18n/translations/en.json b/apps/web/src/i18n/translations/en.json
-index 18a981db44..01c2bb7422 100644
+index a89059b1c6..0bdb14a8b1 100644
 --- a/apps/web/src/i18n/translations/en.json
 +++ b/apps/web/src/i18n/translations/en.json
 @@ -9527,8 +9527,6 @@
@@ -7827,7 +7827,7 @@ index 18a981db44..01c2bb7422 100644
    "1ed68d1bf9db2d7a": "No effort levels",
    "c4a614427d045f96": "Cancel",
    "b4707ca271ed6492": "Decline",
-@@ -23464,5 +23462,31 @@
+@@ -23463,5 +23461,31 @@
    "db7510b9fd01d062": "Overrides",
    "4b0d04596075e4c8": "Every repository uses the default account. Add an override to use another login for one owner or repository.",
    "1c62629150f90c20": "All of this owner's repositories",
@@ -7861,7 +7861,7 @@ index 18a981db44..01c2bb7422 100644
 +  "4f2eea92d1368cf3": "Edited"
  }
 diff --git a/apps/web/src/i18n/translations/es.json b/apps/web/src/i18n/translations/es.json
-index 3919b48a4a..456f57a905 100644
+index f922f792d5..eeb2183981 100644
 --- a/apps/web/src/i18n/translations/es.json
 +++ b/apps/web/src/i18n/translations/es.json
 @@ -9670,8 +9670,6 @@
@@ -7873,7 +7873,7 @@ index 3919b48a4a..456f57a905 100644
    "1ed68d1bf9db2d7a": "Sin niveles de esfuerzo",
    "c4a614427d045f96": "Cancelar",
    "b4707ca271ed6492": "Rechazar",
-@@ -23772,5 +23770,31 @@
+@@ -23771,5 +23769,31 @@
    "db7510b9fd01d062": "Anulaciones",
    "4b0d04596075e4c8": "Todos los repositorios usan la cuenta predeterminada. Añade una anulación para usar otro inicio de sesión en un propietario o repositorio.",
    "1c62629150f90c20": "Todos los repositorios de este propietario",
@@ -7907,7 +7907,7 @@ index 3919b48a4a..456f57a905 100644
 +  "4f2eea92d1368cf3": "Editado"
  }
 diff --git a/apps/web/src/i18n/translations/fr.json b/apps/web/src/i18n/translations/fr.json
-index 84b902a752..cfdbc4d54e 100644
+index c5b41e4328..896aa25eeb 100644
 --- a/apps/web/src/i18n/translations/fr.json
 +++ b/apps/web/src/i18n/translations/fr.json
 @@ -9732,8 +9732,6 @@
@@ -7919,7 +7919,7 @@ index 84b902a752..cfdbc4d54e 100644
    "1ed68d1bf9db2d7a": "Aucun niveau d’effort",
    "c4a614427d045f96": "Annuler",
    "b4707ca271ed6492": "Refuser",
-@@ -23880,5 +23878,31 @@
+@@ -23879,5 +23877,31 @@
    "db7510b9fd01d062": "Remplacements",
    "4b0d04596075e4c8": "Chaque dépôt utilise le compte par défaut. Ajoutez un remplacement pour utiliser un autre identifiant pour un propriétaire ou un dépôt.",
    "1c62629150f90c20": "Tous les dépôts de ce propriétaire",
@@ -7953,7 +7953,7 @@ index 84b902a752..cfdbc4d54e 100644
 +  "4f2eea92d1368cf3": "Modifié"
  }
 diff --git a/apps/web/src/i18n/translations/ja.json b/apps/web/src/i18n/translations/ja.json
-index e7a77579f0..7afa5f27d0 100644
+index d9cad9478b..6c4b008af2 100644
 --- a/apps/web/src/i18n/translations/ja.json
 +++ b/apps/web/src/i18n/translations/ja.json
 @@ -9176,8 +9176,6 @@
@@ -7965,7 +7965,7 @@ index e7a77579f0..7afa5f27d0 100644
    "1ed68d1bf9db2d7a": "推論レベルはありません",
    "c4a614427d045f96": "キャンセル",
    "b4707ca271ed6492": "拒否",
-@@ -22698,5 +22696,31 @@
+@@ -22697,5 +22695,31 @@
    "db7510b9fd01d062": "上書き",
    "4b0d04596075e4c8": "すべてのリポジトリでデフォルトのアカウントを使用します。オーナーやリポジトリごとに別のログインを使うには、上書きを追加してください。",
    "1c62629150f90c20": "このオーナーのすべてのリポジトリ",
@@ -7999,7 +7999,7 @@ index e7a77579f0..7afa5f27d0 100644
 +  "4f2eea92d1368cf3": "編集"
  }
 diff --git a/apps/web/src/i18n/translations/ko.json b/apps/web/src/i18n/translations/ko.json
-index 0f87e4e648..01ac560081 100644
+index e262f8882a..8c836a6f60 100644
 --- a/apps/web/src/i18n/translations/ko.json
 +++ b/apps/web/src/i18n/translations/ko.json
 @@ -9065,8 +9065,6 @@
@@ -8011,7 +8011,7 @@ index 0f87e4e648..01ac560081 100644
    "1ed68d1bf9db2d7a": "추론 수준 없음",
    "c4a614427d045f96": "취소",
    "b4707ca271ed6492": "거부",
-@@ -22517,5 +22515,31 @@
+@@ -22516,5 +22514,31 @@
    "db7510b9fd01d062": "재정의",
    "4b0d04596075e4c8": "모든 저장소가 기본 계정을 사용합니다. 소유자나 저장소별로 다른 로그인을 사용하려면 재정의를 추가하세요.",
    "1c62629150f90c20": "이 소유자의 모든 저장소",
@@ -8045,7 +8045,7 @@ index 0f87e4e648..01ac560081 100644
 +  "4f2eea92d1368cf3": "수정됨"
  }
 diff --git a/apps/web/src/i18n/translations/pl.json b/apps/web/src/i18n/translations/pl.json
-index be7b6d7694..2ed29c6b20 100644
+index b73e59f554..dce9a47ede 100644
 --- a/apps/web/src/i18n/translations/pl.json
 +++ b/apps/web/src/i18n/translations/pl.json
 @@ -10656,8 +10656,6 @@
@@ -8057,7 +8057,7 @@ index be7b6d7694..2ed29c6b20 100644
    "1ed68d1bf9db2d7a": "Brak poziomów wysiłku",
    "c4a614427d045f96": "Anuluj",
    "b4707ca271ed6492": "Odrzuć",
-@@ -25475,5 +25473,31 @@
+@@ -25474,5 +25472,31 @@
    "db7510b9fd01d062": "Nadpisania",
    "4b0d04596075e4c8": "Każde repozytorium używa konta domyślnego. Dodaj nadpisanie, aby użyć innego loginu dla właściciela lub repozytorium.",
    "1c62629150f90c20": "Wszystkie repozytoria tego właściciela",
@@ -8091,7 +8091,7 @@ index be7b6d7694..2ed29c6b20 100644
 +  "4f2eea92d1368cf3": "Edytowano"
  }
 diff --git a/apps/web/src/i18n/translations/pt-BR.json b/apps/web/src/i18n/translations/pt-BR.json
-index 126eaa1d31..77f023b320 100644
+index 8efbd6f1fc..4ebfad10e7 100644
 --- a/apps/web/src/i18n/translations/pt-BR.json
 +++ b/apps/web/src/i18n/translations/pt-BR.json
 @@ -9710,8 +9710,6 @@
@@ -8103,7 +8103,7 @@ index 126eaa1d31..77f023b320 100644
    "1ed68d1bf9db2d7a": "Nenhum nível de esforço",
    "c4a614427d045f96": "Cancelar",
    "b4707ca271ed6492": "Recusar",
-@@ -23781,5 +23779,31 @@
+@@ -23780,5 +23778,31 @@
    "db7510b9fd01d062": "Substituições",
    "4b0d04596075e4c8": "Todos os repositórios usam a conta padrão. Adicione uma substituição para usar outro login em um proprietário ou repositório.",
    "1c62629150f90c20": "Todos os repositórios deste proprietário",
@@ -8137,7 +8137,7 @@ index 126eaa1d31..77f023b320 100644
 +  "4f2eea92d1368cf3": "Editado"
  }
 diff --git a/apps/web/src/i18n/translations/ru.json b/apps/web/src/i18n/translations/ru.json
-index fdb341e62b..f089ed41a8 100644
+index 6e23e9bbe1..6dc8b8686b 100644
 --- a/apps/web/src/i18n/translations/ru.json
 +++ b/apps/web/src/i18n/translations/ru.json
 @@ -10574,8 +10574,6 @@
@@ -8149,7 +8149,7 @@ index fdb341e62b..f089ed41a8 100644
    "1ed68d1bf9db2d7a": "Нет уровней усилия",
    "c4a614427d045f96": "Отменить",
    "b4707ca271ed6492": "Отклонить",
-@@ -25315,5 +25313,31 @@
+@@ -25314,5 +25312,31 @@
    "db7510b9fd01d062": "Переопределения",
    "4b0d04596075e4c8": "Все репозитории используют аккаунт по умолчанию. Добавьте переопределение, чтобы использовать другой вход для владельца или репозитория.",
    "1c62629150f90c20": "Все репозитории этого владельца",
@@ -8183,7 +8183,7 @@ index fdb341e62b..f089ed41a8 100644
 +  "4f2eea92d1368cf3": "Изменено"
  }
 diff --git a/apps/web/src/i18n/translations/sv.json b/apps/web/src/i18n/translations/sv.json
-index c3024611d1..393e6a1ada 100644
+index 1262cce2af..596523c357 100644
 --- a/apps/web/src/i18n/translations/sv.json
 +++ b/apps/web/src/i18n/translations/sv.json
 @@ -9626,8 +9626,6 @@
@@ -8195,7 +8195,7 @@ index c3024611d1..393e6a1ada 100644
    "1ed68d1bf9db2d7a": "Inga ansträngningsnivåer",
    "c4a614427d045f96": "Avbryt",
    "b4707ca271ed6492": "Avböj",
-@@ -23605,5 +23603,31 @@
+@@ -23604,5 +23602,31 @@
    "db7510b9fd01d062": "Åsidosättningar",
    "4b0d04596075e4c8": "Alla repon använder standardkontot. Lägg till en åsidosättning för att använda en annan inloggning för en ägare eller ett repo.",
    "1c62629150f90c20": "Alla repon som ägaren har",
@@ -8229,7 +8229,7 @@ index c3024611d1..393e6a1ada 100644
 +  "4f2eea92d1368cf3": "Redigerad"
  }
 diff --git a/apps/web/src/i18n/translations/zh.json b/apps/web/src/i18n/translations/zh.json
-index 5a01ff7ded..aa37bdd950 100644
+index 0894dbe5e1..0db1cff3e6 100644
 --- a/apps/web/src/i18n/translations/zh.json
 +++ b/apps/web/src/i18n/translations/zh.json
 @@ -8865,8 +8865,6 @@
@@ -8241,7 +8241,7 @@ index 5a01ff7ded..aa37bdd950 100644
    "1ed68d1bf9db2d7a": "没有可选的推理强度",
    "c4a614427d045f96": "取消",
    "b4707ca271ed6492": "拒绝",
-@@ -22129,5 +22127,31 @@
+@@ -22128,5 +22126,31 @@
    "db7510b9fd01d062": "覆盖",
    "4b0d04596075e4c8": "所有仓库都使用默认账户。添加覆盖即可为某个所有者或仓库使用其他登录账户。",
    "1c62629150f90c20": "此所有者的所有仓库",
