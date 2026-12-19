@@ -200,37 +200,56 @@ index 9566bfea61..b2e3490ac5 100644
    const history = threadWithHistory("interrupted", 1);
    const interruptedRun = { ...history.runs[0]!, status: "interrupted" as const };
 diff --git a/apps/web/src/components/ChatView.handoffCompaction.browser.test.tsx b/apps/web/src/components/ChatView.handoffCompaction.browser.test.tsx
-index 90869b9606..94eee6d5fe 100644
+index 90869b9606..707c23936c 100644
 --- a/apps/web/src/components/ChatView.handoffCompaction.browser.test.tsx
 +++ b/apps/web/src/components/ChatView.handoffCompaction.browser.test.tsx
-@@ -95,8 +95,9 @@ it("sends a Codex follow-up on a cold Claude thread without compacting first", a
+@@ -95,8 +95,10 @@ it("sends a Codex follow-up on a cold Claude thread without compacting first", a
    await expect.element(compactAndSend).toBeVisible();
  
    await page.getByRole("button", { name: "Claude Opus 4.6", exact: true }).click();
-+  await page.getByRole("button", { name: /^Select model:/ }).click();
-   // The picker lists only the active provider's models until you search.
+-  // The picker lists only the active provider's models until you search.
 -  await userEvent.type(page.getByPlaceholder("Search models..."), "GPT-5.4");
++  await page.getByRole("button", { name: /^Select model:/ }).click();
++  // With no favorites, the current provider opens and search still spans providers.
++  await expect.element(page.getByRole("option", { name: /Claude Opus 4\.6/ })).toBeVisible();
 +  await userEvent.type(page.getByPlaceholder("Select model"), "GPT-5.4");
    await page.getByRole("option", { name: "GPT-5.4", exact: false }).click();
    await expect.element(page.getByRole("button", { name: "GPT-5.4", exact: true })).toBeVisible();
    await expect.element(compactAndSend).not.toBeInTheDocument();
 diff --git a/apps/web/src/components/ChatView.modelPick.browser.test.tsx b/apps/web/src/components/ChatView.modelPick.browser.test.tsx
-index 739632db98..ab27dbe69f 100644
+index 739632db98..697597cdf7 100644
 --- a/apps/web/src/components/ChatView.modelPick.browser.test.tsx
 +++ b/apps/web/src/components/ChatView.modelPick.browser.test.tsx
-@@ -61,6 +61,7 @@ it("a model picked for an existing thread reaches the server before any message
+@@ -42,7 +42,10 @@ it("a model picked for an existing thread reaches the server before any message
+     ...threadWithHistory("thread-model-alias", 1),
+     modelSelection: { ...stored, model: "gpt-5-codex" },
+   };
+-  using _environment = installFakeEnvironment([thread, aliasThread], { acceptCommands: true });
++  using _environment = installFakeEnvironment([thread, aliasThread], {
++    acceptCommands: true,
++    settings: { favorites: [{ provider: stored.instanceId, model: "gpt-5.5" }] },
++  });
+   __setClientSettingsForTests({
+     ...DEFAULT_CLIENT_SETTINGS,
+     onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
+@@ -61,6 +64,10 @@ it("a model picked for an existing thread reaches the server before any message
      dispatchedCommands().filter((command) => command.type === "thread.model-selection.set");
  
    await page.getByRole("button", { name: "GPT-5.4", exact: true }).click();
 +  await page.getByRole("button", { name: /^Select model:/ }).click();
++  const favorites = page.getByRole("button", { name: "Favorites", exact: true });
++  await expect.element(favorites).toHaveAttribute("aria-pressed", "true");
++  expect(modelSets()).toEqual([]);
    await page.getByRole("option", { name: /GPT-5\.5/ }).click();
    await vi.waitFor(() =>
      expect(modelSets()).toEqual([
-@@ -76,6 +77,7 @@ it("a model picked for an existing thread reaches the server before any message
+@@ -76,6 +83,9 @@ it("a model picked for an existing thread reaches the server before any message
    await router.navigate({ href: `/${ENVIRONMENT_ID}/${aliasThread.id}` });
    await expect.element(page.getByText("Answer 0 for thread-model-alias.")).toBeVisible();
    await page.getByRole("button", { name: "GPT-5.4", exact: true }).click();
 +  await page.getByRole("button", { name: /^Select model:/ }).click();
++  await expect.element(favorites).toHaveAttribute("aria-pressed", "true");
++  await page.getByRole("button", { name: "Codex", exact: true }).click();
    await page.getByRole("option", { name: /GPT-5\.4/ }).click();
    await vi.waitFor(() =>
      expect(modelSets().at(-1)).toEqual(
@@ -3947,7 +3966,7 @@ index b73b343097..f2c44059bb 100644
    );
  
 diff --git a/apps/web/src/components/chat/ModelPickerContent.tsx b/apps/web/src/components/chat/ModelPickerContent.tsx
-index 47709ea80a..647cc15062 100644
+index 47709ea80a..cac0d81d3f 100644
 --- a/apps/web/src/components/chat/ModelPickerContent.tsx
 +++ b/apps/web/src/components/chat/ModelPickerContent.tsx
 @@ -27,7 +27,7 @@ import {
@@ -3972,15 +3991,44 @@ index 47709ea80a..647cc15062 100644
    /** Closes the list column, inside the popup's fixed height. */
    listFooter?: ReactNode;
    onAddProvider?: () => void;
-@@ -444,6 +445,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
+@@ -441,19 +442,34 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
+       activeEntry,
+       modelOptionsByInstance.get(props.activeInstanceId) ?? [],
+     );
++  const lockedProvider = props.lockedProvider;
++  const lockedContinuationGroupKey = props.lockedContinuationGroupKey;
++  const canOpenProviderSetup = onOpenProviderSetup !== undefined;
++
++  const entryByInstanceId = new Map(instanceEntries.map((entry) => [entry.instanceId, entry]));
++  const matchesLockedProvider = (
++    entry: Pick<ProviderInstanceEntry, "driverKind" | "continuationGroupKey">,
++  ): boolean => {
++    if (lockedProvider === null) return true;
++    if (entry.driverKind !== lockedProvider) return false;
++    if (!lockedContinuationGroupKey) return true;
++    return entry.continuationGroupKey === lockedContinuationGroupKey;
++  };
++
    const [selectedInstanceId, setSelectedInstanceId] = useState<ProviderInstanceId | "favorites">(
      () => {
        if (
-+        props.docked ||
-         props.lockedProvider !== null ||
+-        props.lockedProvider !== null ||
++        (!props.docked && lockedProvider !== null) ||
          activeInstanceHasSelectableUnavailableModel ||
          activeInstanceNeedsSetup
-@@ -504,6 +506,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
+       ) {
+         return props.activeInstanceId;
+       }
+       const hasPickableFavorite = favorites.some((favorite) => {
+-        const entry = instanceEntries.find((entry) => entry.instanceId === favorite.provider);
++        const entry = entryByInstanceId.get(favorite.provider);
+         return (
+           entry !== undefined &&
++          matchesLockedProvider(entry) &&
+           (modelOptionsByInstance.get(favorite.provider) ?? []).some(
+             (option) =>
+               option.slug === favorite.model &&
+@@ -504,6 +520,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
  
    const handleSelectInstance = (instanceId: ProviderInstanceId | "favorites") => {
      setSelectedInstanceId(instanceId);
@@ -3988,6 +4036,27 @@ index 47709ea80a..647cc15062 100644
      // Focusing the search on touch raises the on-screen keyboard on every provider tap.
      if (view.matchMedia("(pointer: coarse)").matches) return;
      view.requestAnimationFrame(() => {
+@@ -562,20 +579,6 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
+     terminalOpen: props.terminalOpen,
+     modelPickerOpen: true,
+   } as const;
+-  const lockedProvider = props.lockedProvider;
+-  const lockedContinuationGroupKey = props.lockedContinuationGroupKey;
+-  const canOpenProviderSetup = onOpenProviderSetup !== undefined;
+-
+-  const entryByInstanceId = new Map(instanceEntries.map((entry) => [entry.instanceId, entry]));
+-  const matchesLockedProvider = (
+-    entry: Pick<ProviderInstanceEntry, "driverKind" | "continuationGroupKey">,
+-  ): boolean => {
+-    if (lockedProvider === null) return true;
+-    if (entry.driverKind !== lockedProvider) return false;
+-    if (!lockedContinuationGroupKey) return true;
+-    return entry.continuationGroupKey === lockedContinuationGroupKey;
+-  };
+-
+   const selectableUnavailableInstanceIds = (() => {
+     const instanceIds = new Set<ProviderInstanceId>();
+     if (activeInstanceHasSelectableUnavailableModel) {
 @@ -702,7 +705,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
      }
      return [...available, ...disabled];

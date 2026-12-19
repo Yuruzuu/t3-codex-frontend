@@ -1,1 +1,0 @@
-import{s as e}from"./SettingsPanels-WkzLvJJM.js";var t=e;export{t as component};

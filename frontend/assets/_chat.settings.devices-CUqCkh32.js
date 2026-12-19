@@ -1,0 +1,1 @@
+import{n as e}from"./IntegrationsSettings-BJ6zOcns.js";var t=e;export{t as component};
