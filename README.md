@@ -2,23 +2,30 @@
 
 An unofficial customization of [T3 Code](https://github.com/pingdotgg/t3code) for personal use. This project is independent of T3 Tools, Inc.
 
-[**Download the ready-to-load ZIP**](https://github.com/Yuruzuu/t3-codex-frontend/releases/download/v1.16.0/t3-codex-frontend-v1.16.0.zip) · [Releases](https://github.com/Yuruzuu/t3-codex-frontend/releases)
+[**Download the ready-to-load ZIP**](https://github.com/Yuruzuu/t3-codex-frontend/releases/download/v1.17.0/t3-codex-frontend-v1.17.0.zip) · [Releases](https://github.com/Yuruzuu/t3-codex-frontend/releases)
 
 **Windows setup**
 
-1. Download `t3-codex-frontend-v1.16.0.zip` and choose **Extract All**.
-2. In T3 Code Nightly 6451 or a compatible build, press **Alt** to reveal the menu and select **View → Use Custom Frontend…**.
+1. Download `t3-codex-frontend-v1.17.0.zip` and choose **Extract All**.
+2. In T3 Code Nightly 6478 or a compatible build, press **Alt** to reveal the menu and select **View → Use Custom Frontend…**.
 3. Browse to the extracted **frontend** folder containing `index.html` and select **Trust and Use**.
 
 Keep the extracted folder in place. **View → Restore Bundled Frontend** switches back. No Node.js or build step is required.
 
-Built from [v0.1.17-nightly.20261219.6451](https://github.com/pingdotgg/t3code/tree/7d83e0cad934e53da313b1e4e410695d9706669d). The Windows desktop host has not been tested. The [Clawd Nyx theme](https://github.com/Yuruzuu/t3-themes/blob/main/Clawd/t3-clawd-nyx.json) is separate.
+Built from [v0.1.18-nightly.20261219.6478](https://github.com/pingdotgg/t3code/tree/62ee54c88f60fab81ebc4f607a10c0b00d0b5f70). The Windows desktop host has not been tested. The [Clawd Nyx theme](https://github.com/Yuruzuu/t3-themes/blob/main/Clawd/t3-clawd-nyx.json) is separate.
 
 The folder contains the web interface only. The installed desktop app supplies the server, sign-in, settings, providers, and conversations. Use a compatible desktop build and save unsent work before switching. A custom frontend runs with your desktop permissions.
 
-If you already cloned this repository, select its `frontend` directory directly. To verify the release ZIP in PowerShell, run `Get-FileHash .\t3-codex-frontend-v1.16.0.zip -Algorithm SHA256` and compare the result with [SHA256SUMS](SHA256SUMS).
+If you already cloned this repository, select its `frontend` directory directly. To verify the release ZIP in PowerShell, run `Get-FileHash .\t3-codex-frontend-v1.17.0.zip -Algorithm SHA256` and compare the result with [SHA256SUMS](SHA256SUMS).
 
 ## Included changes
+
+- Based on [Nightly 6478](https://github.com/pingdotgg/t3code/releases/tag/v0.1.18-nightly.20261219.6478), including [Nightly 6465](https://github.com/pingdotgg/t3code/releases/tag/v0.1.18-nightly.20261219.6465).
+- Click the model name in the compact effort slider to open **Favorites**. If there are no compatible favorites, the picker opens the current provider. This release includes the picker update previously available on the main branch.
+- **Fork from this response** now works directly in a side chat. The fork stays in the original project. Moving a thread to another machine keeps your unsent message.
+- The composer shows the right **Queue** or **Steer** action after a paste. Unread steering messages stay below ongoing work, and context compaction rows show token counts again.
+- The manual **Check for updates** button remains visible on an up-to-date desktop with updates enabled. The compact composer, slash-command highlighting, searchable question cards, task drawer, centered chat, pinned Thread Details, animated traces, usage tiles, per-file diffs and web menus are preserved.
+- [Complete 6451 to 6478 change list](CHANGELOG-1.17.0.md)
 
 - Based on [Nightly 6451](https://github.com/pingdotgg/t3code/releases/tag/v0.1.17-nightly.20261219.6451), the same source commit as [v0.1.17](https://github.com/pingdotgg/t3code/releases/tag/v0.1.17). This build keeps the Nightly version.
 - **Update everything** starts each server update as soon as that machine's provider updates and download are ready. Your manual **Check for updates** button remains visible when the desktop is up to date and updates are enabled.
@@ -123,16 +130,16 @@ Update the server and all connected clients before setting GitHub account overri
 
 ## Rebuild from source
 
-[frontend.patch](frontend.patch) contains the complete source changes against the pinned upstream revision, including new files and regression tests. To rebuild from this repository's root with Git and [Vite+](https://github.com/pingdotgg/t3code/blob/7d83e0cad934e53da313b1e4e410695d9706669d/docs/operations/00_development.md) installed, run the following commands.
+[frontend.patch](frontend.patch) contains the complete source changes against the pinned upstream revision, including new files and regression tests. To rebuild from this repository's root with Git and [Vite+](https://github.com/pingdotgg/t3code/blob/62ee54c88f60fab81ebc4f607a10c0b00d0b5f70/docs/operations/00_development.md) installed, run the following commands.
 
 ```sh
-git clone --depth 1 --branch v0.1.17-nightly.20261219.6451 https://github.com/pingdotgg/t3code.git t3code
+git clone --depth 1 --branch v0.1.18-nightly.20261219.6478 https://github.com/pingdotgg/t3code.git t3code
 cd t3code
 git apply --check ../frontend.patch
 git apply ../frontend.patch
 vp i
 cd apps/web
-APP_VERSION=0.1.17-nightly.20261219.6451 T3CODE_WEB_SOURCEMAP=0 vp build
+APP_VERSION=0.1.18-nightly.20261219.6478 T3CODE_WEB_SOURCEMAP=0 vp build
 ```
 
 The resulting folder is `t3code/apps/web/dist`. Leave `VITE_HTTP_URL` and `VITE_WS_URL` unset so the desktop app supplies the connection.
