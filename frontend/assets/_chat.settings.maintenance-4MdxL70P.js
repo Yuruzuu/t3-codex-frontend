@@ -1,1 +1,0 @@
-import{o as e}from"./SettingsPanels-U0eRDA_o.js";var t=e;export{t as component};
