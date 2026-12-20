@@ -125,7 +125,7 @@ index 747b7e1126..63174a236a 100644
              markdown={markdown}
              cache={!props.isStreaming}
 diff --git a/apps/web/src/components/ChatView.browser.test.tsx b/apps/web/src/components/ChatView.browser.test.tsx
-index 6bb3e18758..7347a64a50 100644
+index c85073a418..4946f8093b 100644
 --- a/apps/web/src/components/ChatView.browser.test.tsx
 +++ b/apps/web/src/components/ChatView.browser.test.tsx
 @@ -6,7 +6,9 @@ import {
@@ -138,7 +138,7 @@ index 6bb3e18758..7347a64a50 100644
    WS_METHODS,
    type OrchestrationV2ThreadLaunchInput,
  } from "@t3tools/contracts";
-@@ -531,6 +533,60 @@ it("a rejected send leaves the timeline when a new draft was typed meanwhile", a
+@@ -541,6 +543,60 @@ it("a rejected send leaves the timeline when a new draft was typed meanwhile", a
    expect(editor.element().textContent).toContain("Next draft");
  });
  
@@ -985,7 +985,7 @@ index f85ad3882e..44357e5aa2 100644
            } as CSSProperties
          }
 diff --git a/apps/web/src/components/chat/ChatComposer.tsx b/apps/web/src/components/chat/ChatComposer.tsx
-index 834b54424b..5bca6c09b8 100644
+index 75a070a3a2..ac8881d613 100644
 --- a/apps/web/src/components/chat/ChatComposer.tsx
 +++ b/apps/web/src/components/chat/ChatComposer.tsx
 @@ -116,6 +116,7 @@ import {
@@ -1030,7 +1030,7 @@ index 834b54424b..5bca6c09b8 100644
    permissionsShownInStrip: boolean;
  
    promptRef: React.RefObject<string>;
-@@ -1324,6 +1327,14 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -1339,6 +1342,14 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
    const selectedProviderSlashCommands = selectedProviderStatus
      ? resolveProviderSlashCommandsForCwd(selectedProviderStatus, gitCwd)
      : NO_PROVIDER_SLASH_COMMANDS;
@@ -1045,7 +1045,7 @@ index 834b54424b..5bca6c09b8 100644
    const { refresh: refreshWorkspaceSnapshotOnTyping, scanning: workspaceSkillsScanning } =
      useProviderWorkspaceSnapshotRefresh({
        environmentId,
-@@ -4903,6 +4914,12 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -4926,6 +4937,12 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
        <ComposerBanner.Dock>
          <ComposerBanner.Column>
            <ComposerBannerStack items={shelfItems} />
@@ -1058,7 +1058,7 @@ index 834b54424b..5bca6c09b8 100644
            <ReadAloudBar />
            {showComposerTopDrawer ? (
              <ComposerBanner.Attachment>
-@@ -4954,7 +4971,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -4977,7 +4994,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
              data-chat-composer-surface="true"
              data-chat-composer-mobile-collapsed={isComposerCollapsedMobile ? "true" : "false"}
              className={cn(
@@ -1067,7 +1067,7 @@ index 834b54424b..5bca6c09b8 100644
                "in-data-[thread-context-over]:bg-accent/45 in-data-[thread-context-over]:ring-1 in-data-[thread-context-over]:ring-inset in-data-[thread-context-over]:ring-primary/70",
                isDragOverComposer ? "bg-accent/45 ring-1 ring-inset ring-primary/70" : null,
                projectSelectionRequired ? "opacity-75" : null,
-@@ -5055,11 +5072,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -5078,11 +5095,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                  };
                }}
                data-chat-composer-body="true"
@@ -1080,7 +1080,7 @@ index 834b54424b..5bca6c09b8 100644
              >
                {isStashMenuOpen && !composerMenuOpen && (
                  <ComposerCommandMenuLayer anchor={composerMenuAnchor} canOverflowTop>
-@@ -5164,7 +5177,11 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -5189,7 +5202,11 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                      buildContextClipboardFragment={buildContextClipboardFragmentStable}
                      importContextFragment={importContextFragmentStable}
                      skills={selectedProviderSkills}
@@ -1093,7 +1093,7 @@ index 834b54424b..5bca6c09b8 100644
                      onChange={onPromptChangeStable}
                      onCommandKeyDown={onComposerCommandKeyStable}
                      onPageScrollKeyDown={onPageScrollKeyDown}
-@@ -5314,7 +5331,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -5339,7 +5356,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                      ref={attachExpandedComposerControls}
                      data-chat-composer-controls="footer"
                      data-chat-composer-footer-controls="true"
@@ -4942,10 +4942,10 @@ index 75caa62514..39f04c96b6 100644
    setup();
    const deletedSideChat = "deleted-side-chat";
 diff --git a/apps/web/src/components/chat/ThreadRelationshipsControl.tsx b/apps/web/src/components/chat/ThreadRelationshipsControl.tsx
-index ff1542d5ce..3a26d29179 100644
+index cb65c8f73d..6de51e6620 100644
 --- a/apps/web/src/components/chat/ThreadRelationshipsControl.tsx
 +++ b/apps/web/src/components/chat/ThreadRelationshipsControl.tsx
-@@ -799,6 +799,7 @@ export function ThreadRelationshipsPanel(props: {
+@@ -804,6 +804,7 @@ export const ThreadRelationshipsPanel = memo(function ThreadRelationshipsPanel(p
    const delegatedFrom = currentThread?.delegatedFrom;
    const hasProjectionSubagents = partitionProjectionSubagents(projection).eligible.length > 0;
  
@@ -4953,7 +4953,7 @@ index ff1542d5ce..3a26d29179 100644
    const lineageVisible =
      props.showLineage &&
      (related.length > 0 ||
-@@ -809,9 +810,8 @@ export function ThreadRelationshipsPanel(props: {
+@@ -814,9 +815,8 @@ export const ThreadRelationshipsPanel = memo(function ThreadRelationshipsPanel(p
        remotePrevious.length > 0 ||
        hasProjectionSubagents ||
        delegatedFrom !== undefined ||
@@ -4965,7 +4965,7 @@ index ff1542d5ce..3a26d29179 100644
    const runningSideChats = sideChats.filter(({ edge }) => edge.status === "running").length;
  
    if (!lineageVisible && !sideChatsVisible) {
-@@ -1202,6 +1202,30 @@ export function ThreadRelationshipsPanel(props: {
+@@ -1207,6 +1207,30 @@ export const ThreadRelationshipsPanel = memo(function ThreadRelationshipsPanel(p
      subagentsOpen || active.length > 0 || remoteActive.length > 0 || threadHasSubagents;
    const panelLabel = subagentsOpen ? gt`Close right panel` : gt`Open subagents in panel`;
  
@@ -4996,7 +4996,7 @@ index ff1542d5ce..3a26d29179 100644
    return (
      <TooltipProvider>
        {lineageVisible ? (
-@@ -1245,29 +1269,7 @@ export function ThreadRelationshipsPanel(props: {
+@@ -1250,29 +1274,7 @@ export const ThreadRelationshipsPanel = memo(function ThreadRelationshipsPanel(p
                      <PanelRightIcon className="size-3.5" />
                    </SharedTooltipTrigger>
                  ) : null}
@@ -5027,7 +5027,7 @@ index ff1542d5ce..3a26d29179 100644
                </div>
              ) : null
            }
-@@ -1320,6 +1322,7 @@ export function ThreadRelationshipsPanel(props: {
+@@ -1325,6 +1327,7 @@ export const ThreadRelationshipsPanel = memo(function ThreadRelationshipsPanel(p
              runningSideChats > 0 ? gt`Side chats · ${{ runningSideChats }} running` : gt`Side chats`
            }
            data-thread-side-chats-panel
@@ -7838,7 +7838,7 @@ index 3097e9bd07..317648dce2 100644
      sameOptionalArray(left.anchoredMessages, right.anchoredMessages) &&
      sameOptionalMap(left.attachmentUrlById, right.attachmentUrlById) &&
 diff --git a/apps/web/src/i18n/translations/de.json b/apps/web/src/i18n/translations/de.json
-index 0af874bc2d..0094dd55c3 100644
+index 336eb0965e..d1a04094c7 100644
 --- a/apps/web/src/i18n/translations/de.json
 +++ b/apps/web/src/i18n/translations/de.json
 @@ -9778,8 +9778,6 @@
@@ -7850,7 +7850,7 @@ index 0af874bc2d..0094dd55c3 100644
    "1ed68d1bf9db2d7a": "Keine Aufwandsstufen",
    "c4a614427d045f96": "Abbrechen",
    "b4707ca271ed6492": "Ablehnen",
-@@ -23841,5 +23839,31 @@
+@@ -23842,5 +23840,31 @@
    "1c62629150f90c20": "Alle Repositorys dieses Besitzers",
    "d474542c17ada902": "Überschreibung hinzufügen",
    "8077d6efcae6cf94": "Issues werden geladen",
@@ -7884,7 +7884,7 @@ index 0af874bc2d..0094dd55c3 100644
 +  "4f2eea92d1368cf3": "Bearbeitet"
  }
 diff --git a/apps/web/src/i18n/translations/en.json b/apps/web/src/i18n/translations/en.json
-index 54faf8fa62..23ed20abf0 100644
+index a0b5adc4e7..3d0e9544d6 100644
 --- a/apps/web/src/i18n/translations/en.json
 +++ b/apps/web/src/i18n/translations/en.json
 @@ -9541,8 +9541,6 @@
@@ -7896,7 +7896,7 @@ index 54faf8fa62..23ed20abf0 100644
    "1ed68d1bf9db2d7a": "No effort levels",
    "c4a614427d045f96": "Cancel",
    "b4707ca271ed6492": "Decline",
-@@ -23462,5 +23460,31 @@
+@@ -23463,5 +23461,31 @@
    "1c62629150f90c20": "All of this owner's repositories",
    "d474542c17ada902": "Add override",
    "8077d6efcae6cf94": "Loading issues",
@@ -7930,7 +7930,7 @@ index 54faf8fa62..23ed20abf0 100644
 +  "4f2eea92d1368cf3": "Edited"
  }
 diff --git a/apps/web/src/i18n/translations/es.json b/apps/web/src/i18n/translations/es.json
-index 6c1396b69b..9600741ca6 100644
+index 016c0028d4..84e163e4a5 100644
 --- a/apps/web/src/i18n/translations/es.json
 +++ b/apps/web/src/i18n/translations/es.json
 @@ -9684,8 +9684,6 @@
@@ -7942,7 +7942,7 @@ index 6c1396b69b..9600741ca6 100644
    "1ed68d1bf9db2d7a": "Sin niveles de esfuerzo",
    "c4a614427d045f96": "Cancelar",
    "b4707ca271ed6492": "Rechazar",
-@@ -23770,5 +23768,31 @@
+@@ -23771,5 +23769,31 @@
    "1c62629150f90c20": "Todos los repositorios de este propietario",
    "d474542c17ada902": "Añadir anulación",
    "8077d6efcae6cf94": "Cargando issues",
@@ -7976,7 +7976,7 @@ index 6c1396b69b..9600741ca6 100644
 +  "4f2eea92d1368cf3": "Editado"
  }
 diff --git a/apps/web/src/i18n/translations/fr.json b/apps/web/src/i18n/translations/fr.json
-index 409f9e905a..0c0dbf00d7 100644
+index 5504273f53..7eb2c241df 100644
 --- a/apps/web/src/i18n/translations/fr.json
 +++ b/apps/web/src/i18n/translations/fr.json
 @@ -9746,8 +9746,6 @@
@@ -7988,7 +7988,7 @@ index 409f9e905a..0c0dbf00d7 100644
    "1ed68d1bf9db2d7a": "Aucun niveau d’effort",
    "c4a614427d045f96": "Annuler",
    "b4707ca271ed6492": "Refuser",
-@@ -23878,5 +23876,31 @@
+@@ -23879,5 +23877,31 @@
    "1c62629150f90c20": "Tous les dépôts de ce propriétaire",
    "d474542c17ada902": "Ajouter un remplacement",
    "8077d6efcae6cf94": "Chargement des tickets",
@@ -8022,7 +8022,7 @@ index 409f9e905a..0c0dbf00d7 100644
 +  "4f2eea92d1368cf3": "Modifié"
  }
 diff --git a/apps/web/src/i18n/translations/ja.json b/apps/web/src/i18n/translations/ja.json
-index 02c13ef9ca..6cfd832b83 100644
+index a08eeeb925..deabfb9009 100644
 --- a/apps/web/src/i18n/translations/ja.json
 +++ b/apps/web/src/i18n/translations/ja.json
 @@ -9189,8 +9189,6 @@
@@ -8034,7 +8034,7 @@ index 02c13ef9ca..6cfd832b83 100644
    "1ed68d1bf9db2d7a": "推論レベルはありません",
    "c4a614427d045f96": "キャンセル",
    "b4707ca271ed6492": "拒否",
-@@ -22695,5 +22693,31 @@
+@@ -22696,5 +22694,31 @@
    "1c62629150f90c20": "このオーナーのすべてのリポジトリ",
    "d474542c17ada902": "上書きを追加",
    "8077d6efcae6cf94": "Issue 一覧を読み込んでいます",
@@ -8068,7 +8068,7 @@ index 02c13ef9ca..6cfd832b83 100644
 +  "4f2eea92d1368cf3": "編集"
  }
 diff --git a/apps/web/src/i18n/translations/ko.json b/apps/web/src/i18n/translations/ko.json
-index 6731b67151..50deff61e7 100644
+index 34ab96a585..39d1e38265 100644
 --- a/apps/web/src/i18n/translations/ko.json
 +++ b/apps/web/src/i18n/translations/ko.json
 @@ -9078,8 +9078,6 @@
@@ -8080,7 +8080,7 @@ index 6731b67151..50deff61e7 100644
    "1ed68d1bf9db2d7a": "추론 수준 없음",
    "c4a614427d045f96": "취소",
    "b4707ca271ed6492": "거부",
-@@ -22516,5 +22514,31 @@
+@@ -22517,5 +22515,31 @@
    "1c62629150f90c20": "이 소유자의 모든 저장소",
    "d474542c17ada902": "재정의 추가",
    "8077d6efcae6cf94": "이슈 목록 불러오는 중",
@@ -8114,7 +8114,7 @@ index 6731b67151..50deff61e7 100644
 +  "4f2eea92d1368cf3": "수정됨"
  }
 diff --git a/apps/web/src/i18n/translations/pl.json b/apps/web/src/i18n/translations/pl.json
-index 0dbcc59738..57f33106bd 100644
+index f48386937d..77da2ec8aa 100644
 --- a/apps/web/src/i18n/translations/pl.json
 +++ b/apps/web/src/i18n/translations/pl.json
 @@ -10672,8 +10672,6 @@
@@ -8126,7 +8126,7 @@ index 0dbcc59738..57f33106bd 100644
    "1ed68d1bf9db2d7a": "Brak poziomów wysiłku",
    "c4a614427d045f96": "Anuluj",
    "b4707ca271ed6492": "Odrzuć",
-@@ -25475,5 +25473,31 @@
+@@ -25476,5 +25474,31 @@
    "1c62629150f90c20": "Wszystkie repozytoria tego właściciela",
    "d474542c17ada902": "Dodaj nadpisanie",
    "8077d6efcae6cf94": "Wczytywanie zgłoszeń",
@@ -8160,7 +8160,7 @@ index 0dbcc59738..57f33106bd 100644
 +  "4f2eea92d1368cf3": "Edytowano"
  }
 diff --git a/apps/web/src/i18n/translations/pt-BR.json b/apps/web/src/i18n/translations/pt-BR.json
-index e536c47fd8..5322bd3faf 100644
+index 32341508aa..1a445fdf47 100644
 --- a/apps/web/src/i18n/translations/pt-BR.json
 +++ b/apps/web/src/i18n/translations/pt-BR.json
 @@ -9724,8 +9724,6 @@
@@ -8172,7 +8172,7 @@ index e536c47fd8..5322bd3faf 100644
    "1ed68d1bf9db2d7a": "Nenhum nível de esforço",
    "c4a614427d045f96": "Cancelar",
    "b4707ca271ed6492": "Recusar",
-@@ -23779,5 +23777,31 @@
+@@ -23780,5 +23778,31 @@
    "1c62629150f90c20": "Todos os repositórios deste proprietário",
    "d474542c17ada902": "Adicionar substituição",
    "8077d6efcae6cf94": "Carregando issues",
@@ -8206,7 +8206,7 @@ index e536c47fd8..5322bd3faf 100644
 +  "4f2eea92d1368cf3": "Editado"
  }
 diff --git a/apps/web/src/i18n/translations/ru.json b/apps/web/src/i18n/translations/ru.json
-index 8960debf68..0aedcdfb14 100644
+index 2461c8bad2..d9c42c7d54 100644
 --- a/apps/web/src/i18n/translations/ru.json
 +++ b/apps/web/src/i18n/translations/ru.json
 @@ -10590,8 +10590,6 @@
@@ -8218,7 +8218,7 @@ index 8960debf68..0aedcdfb14 100644
    "1ed68d1bf9db2d7a": "Нет уровней усилия",
    "c4a614427d045f96": "Отменить",
    "b4707ca271ed6492": "Отклонить",
-@@ -25315,5 +25313,31 @@
+@@ -25316,5 +25314,31 @@
    "1c62629150f90c20": "Все репозитории этого владельца",
    "d474542c17ada902": "Добавить переопределение",
    "8077d6efcae6cf94": "Загрузка issues",
@@ -8252,7 +8252,7 @@ index 8960debf68..0aedcdfb14 100644
 +  "4f2eea92d1368cf3": "Изменено"
  }
 diff --git a/apps/web/src/i18n/translations/sv.json b/apps/web/src/i18n/translations/sv.json
-index f7c4ec2a97..8d78ec9b4f 100644
+index 7ae11e0a43..6aa248b70b 100644
 --- a/apps/web/src/i18n/translations/sv.json
 +++ b/apps/web/src/i18n/translations/sv.json
 @@ -9640,8 +9640,6 @@
@@ -8264,7 +8264,7 @@ index f7c4ec2a97..8d78ec9b4f 100644
    "1ed68d1bf9db2d7a": "Inga ansträngningsnivåer",
    "c4a614427d045f96": "Avbryt",
    "b4707ca271ed6492": "Avböj",
-@@ -23603,5 +23601,31 @@
+@@ -23604,5 +23602,31 @@
    "1c62629150f90c20": "Alla repon som ägaren har",
    "d474542c17ada902": "Lägg till åsidosättning",
    "8077d6efcae6cf94": "Läser in ärenden",
@@ -8298,7 +8298,7 @@ index f7c4ec2a97..8d78ec9b4f 100644
 +  "4f2eea92d1368cf3": "Redigerad"
  }
 diff --git a/apps/web/src/i18n/translations/zh.json b/apps/web/src/i18n/translations/zh.json
-index 6195ab7a97..27db9a76e0 100644
+index 0eeb314534..d9e20c5e06 100644
 --- a/apps/web/src/i18n/translations/zh.json
 +++ b/apps/web/src/i18n/translations/zh.json
 @@ -8878,8 +8878,6 @@
@@ -8310,7 +8310,7 @@ index 6195ab7a97..27db9a76e0 100644
    "1ed68d1bf9db2d7a": "没有可选的推理强度",
    "c4a614427d045f96": "取消",
    "b4707ca271ed6492": "拒绝",
-@@ -22126,5 +22124,31 @@
+@@ -22127,5 +22125,31 @@
    "1c62629150f90c20": "此所有者的所有仓库",
    "d474542c17ada902": "添加覆盖",
    "8077d6efcae6cf94": "正在加载 issues",
