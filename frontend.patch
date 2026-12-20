@@ -435,10 +435,10 @@ index b15da4218f..1c34a5bccb 100644
                  data-composer-context-control
                />
 diff --git a/apps/web/src/components/ComposerPromptEditorTiptap.input.browser.test.tsx b/apps/web/src/components/ComposerPromptEditorTiptap.input.browser.test.tsx
-index 33bc0dbea6..a946547323 100644
+index 36c395b4af..fbc6cb57db 100644
 --- a/apps/web/src/components/ComposerPromptEditorTiptap.input.browser.test.tsx
 +++ b/apps/web/src/components/ComposerPromptEditorTiptap.input.browser.test.tsx
-@@ -61,6 +61,7 @@ function Composer({
+@@ -70,6 +70,7 @@ function Composer({
    value,
    richTextEnabled,
    skills,
@@ -446,7 +446,7 @@ index 33bc0dbea6..a946547323 100644
    onChange,
    onCommandKeyDown = () => false,
    importContextFragment,
-@@ -73,6 +74,7 @@ function Composer({
+@@ -82,6 +83,7 @@ function Composer({
    value: string;
    richTextEnabled: boolean;
    skills: ReadonlyArray<ServerProviderSkill>;
@@ -454,7 +454,7 @@ index 33bc0dbea6..a946547323 100644
    onChange?: ComposerPromptEditorProps["onChange"] | undefined;
    onCommandKeyDown?: ComposerPromptEditorProps["onCommandKeyDown"] | undefined;
    importContextFragment?: ComposerPromptEditorProps["importContextFragment"];
-@@ -91,6 +93,7 @@ function Composer({
+@@ -100,6 +102,7 @@ function Composer({
        richTextEnabled={richTextEnabled}
        contextRecords={new Map()}
        skills={skills}
@@ -462,7 +462,7 @@ index 33bc0dbea6..a946547323 100644
        disabled={disabled}
        placeholder={placeholder}
        placeholderSuffix={placeholderSuffix}
-@@ -112,12 +115,14 @@ function composer(
+@@ -121,12 +124,14 @@ function composer(
    skills: ReadonlyArray<ServerProviderSkill> = [],
    onChange?: ComposerPromptEditorProps["onChange"],
    onCommandKeyDown?: ComposerPromptEditorProps["onCommandKeyDown"],
@@ -477,7 +477,7 @@ index 33bc0dbea6..a946547323 100644
        onChange={onChange}
        onCommandKeyDown={onCommandKeyDown}
      />
-@@ -146,6 +151,93 @@ async function mountEditor(...props: Parameters<typeof composer>) {
+@@ -155,6 +160,93 @@ async function mountEditor(...props: Parameters<typeof composer>) {
    });
  }
  
@@ -572,7 +572,7 @@ index 33bc0dbea6..a946547323 100644
    await act(async () => {
      const node = editor.view.dom.querySelector("p")?.firstChild;
 diff --git a/apps/web/src/components/ComposerPromptEditorTiptap.tsx b/apps/web/src/components/ComposerPromptEditorTiptap.tsx
-index 3a810552cb..29e61d603c 100644
+index 04acfeed8c..7375737b5d 100644
 --- a/apps/web/src/components/ComposerPromptEditorTiptap.tsx
 +++ b/apps/web/src/components/ComposerPromptEditorTiptap.tsx
 @@ -74,6 +74,7 @@ import {
@@ -635,7 +635,7 @@ index 3a810552cb..29e61d603c 100644
      disabled,
      workspaceUnavailable = false,
      placeholder,
-@@ -2489,6 +2500,11 @@ function ComposerPromptEditorTiptapInner(
+@@ -2506,6 +2517,11 @@ function ComposerPromptEditorTiptapInner(
      if (replacements.length > 0) replaceSkillChips(editor, replacements);
    }, [editor, literalText, modelKeys, skills]);
  
@@ -741,7 +741,7 @@ index 9dd8970d36..cf658f3bf8 100644
    using context = setup("origin/orphan");
    state.diffFilesCollapsed = true;
 diff --git a/apps/web/src/components/DiffPanel.tsx b/apps/web/src/components/DiffPanel.tsx
-index 8d0631a6f3..731c4e6938 100644
+index 7da6e5573d..192a496145 100644
 --- a/apps/web/src/components/DiffPanel.tsx
 +++ b/apps/web/src/components/DiffPanel.tsx
 @@ -138,6 +138,7 @@ import { createGitDiffFileContentsLoader } from "../lib/diffFileContents";
@@ -829,9 +829,9 @@ index 8d0631a6f3..731c4e6938 100644
        ? new Set(diffFileKeys)
        : EMPTY_COLLAPSED_DIFF_FILE_KEYS;
    const storedCollapsedDiffFileKeys = useDiffPanelSessionStore((state) =>
-@@ -1091,7 +1118,11 @@ export default function DiffPanel({
-     codeViewScroll.discard();
-     updateCollapsedDiffFiles((current) => {
+@@ -1100,7 +1127,11 @@ export default function DiffPanel({
+         return current;
+       }
        const next = new Set(current);
 -      next.delete(file.fileKey);
 +      if (focusedFile) {
@@ -842,7 +842,7 @@ index 8d0631a6f3..731c4e6938 100644
        return next;
      });
      if (lazySource) requestFile(filePath);
-@@ -1956,7 +1987,21 @@ export default function DiffPanel({
+@@ -1965,7 +1996,21 @@ export default function DiffPanel({
                  <p className="mb-2 text-2xs text-error/80">{selectedPatchError}</p>
                </div>
              )}
@@ -985,10 +985,10 @@ index f85ad3882e..44357e5aa2 100644
            } as CSSProperties
          }
 diff --git a/apps/web/src/components/chat/ChatComposer.tsx b/apps/web/src/components/chat/ChatComposer.tsx
-index 75a070a3a2..ac8881d613 100644
+index 679d562bfd..4507b2a698 100644
 --- a/apps/web/src/components/chat/ChatComposer.tsx
 +++ b/apps/web/src/components/chat/ChatComposer.tsx
-@@ -116,6 +116,7 @@ import {
+@@ -120,6 +120,7 @@ import {
    type ComposerTrigger,
    type ComposerSubmissionIntent,
    collapseExpandedComposerCursor,
@@ -996,7 +996,7 @@ index 75a070a3a2..ac8881d613 100644
    composerSubmissionIntentForKey,
    composerStateAtPromptEnd,
    detectComposerTrigger,
-@@ -168,6 +169,7 @@ import { ReadAloudBar } from "./ReadAloudBar";
+@@ -172,6 +173,7 @@ import { ReadAloudBar } from "./ReadAloudBar";
  import { composerMainSurfaceClassName } from "./ComposerSurface";
  import { CollapsedComposerPromptPreview } from "./CollapsedComposerPromptPreview";
  import { ComposerBannerStack, type ComposerBannerStackItem } from "./ComposerBannerStack";
@@ -1004,7 +1004,7 @@ index 75a070a3a2..ac8881d613 100644
  import {
    attachmentsToReleaseOnUploadCapabilityLoss,
    classifyComposerAttachmentFile,
-@@ -326,7 +328,7 @@ import {
+@@ -330,7 +332,7 @@ import {
    type ComposerPromptHistoryPosition,
  } from "./composerPromptHistory";
  import { usePendingUserInputDraft } from "./usePendingThreadRequests";
@@ -1013,7 +1013,7 @@ index 75a070a3a2..ac8881d613 100644
  import {
    composerRunsDraftLocally,
    resolveComposerDispatchMode,
-@@ -526,6 +528,7 @@ export interface ChatComposerProps {
+@@ -537,6 +539,7 @@ export interface ChatComposerProps {
    isPreparingWorktree: boolean;
    canSteer: boolean;
    bannerItems: readonly ComposerBannerStackItem[];
@@ -1021,7 +1021,7 @@ index 75a070a3a2..ac8881d613 100644
    /** The Scroll to end button is showing just above the composer, where the level pill floats. */
    scrollToEndShown?: boolean;
    resumeCompactionTokens: number | null;
-@@ -574,7 +577,7 @@ export interface ChatComposerProps {
+@@ -585,7 +588,7 @@ export interface ChatComposerProps {
    pullRequestRepository: string | null;
    threadPullRequests: ReadonlyArray<ThreadPullRequestLink> | undefined;
    onComposerOverlayHeightChange: (height: number) => void;
@@ -1030,12 +1030,21 @@ index 75a070a3a2..ac8881d613 100644
    permissionsShownInStrip: boolean;
  
    promptRef: React.RefObject<string>;
-@@ -1339,6 +1342,14 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -1145,6 +1148,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+     activePendingProgress?.activeQuestion?.multiSelect === true &&
+     activePendingProgress.activeQuestion.required === true &&
+     activePendingProgress.activeQuestion.minSelections !== undefined;
++  const secretAvailable = canStorePastedSecrets && !requiresSelections;
+   const storeKey = useAtomCommand(serverEnvironment.storePastedSecret, {
+     label: "store pasted secret",
+     // Failure causes can contain the key.
+@@ -1373,6 +1377,15 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
    const selectedProviderSlashCommands = selectedProviderStatus
      ? resolveProviderSlashCommandsForCwd(selectedProviderStatus, gitCwd)
      : NO_PROVIDER_SLASH_COMMANDS;
 +  const composerSlashCommands = [
 +    ...composerBuiltInSlashCommands({
++      secretAvailable,
 +      sideChatAvailable: props.sideChatAvailable === true,
 +      forkAvailable: props.onForkLatest !== undefined,
 +      freshSessionAvailable: props.onFreshSession !== undefined,
@@ -1045,7 +1054,27 @@ index 75a070a3a2..ac8881d613 100644
    const { refresh: refreshWorkspaceSnapshotOnTyping, scanning: workspaceSkillsScanning } =
      useProviderWorkspaceSnapshotRefresh({
        environmentId,
-@@ -4926,6 +4937,12 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -1576,7 +1589,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+     sideChatAvailable: props.sideChatAvailable === true,
+     sideChatDisabledReason: props.sideChatDisabledReason ?? null,
+     forkAvailable: props.onForkLatest !== undefined,
+-    secretAvailable: canStorePastedSecrets && !requiresSelections,
++    secretAvailable,
+     freshSessionAvailable: props.onFreshSession !== undefined,
+     compactSlashCommandAvailable,
+     slashCommandAtPromptStart,
+@@ -4944,9 +4957,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+       <ComposerAttachButton
+         onOpenPicker={() => composerAttachInputRef.current?.click()}
+         onPickFolder={canPickLocalFolder ? pickComposerFolderStable : undefined}
+-        onAddSecret={
+-          canStorePastedSecrets && !requiresSelections ? () => openAddSecret() : undefined
+-        }
++        onAddSecret={secretAvailable ? () => openAddSecret() : undefined}
+       />
+     ) : null;
+   // Resolved outside the footer's JSX: inline, the prompt becomes a dependency of the whole footer and every typed character rebuilds it.
+@@ -5041,6 +5052,12 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
        <ComposerBanner.Dock>
          <ComposerBanner.Column>
            <ComposerBannerStack items={shelfItems} />
@@ -1058,7 +1087,7 @@ index 75a070a3a2..ac8881d613 100644
            <ReadAloudBar />
            {showComposerTopDrawer ? (
              <ComposerBanner.Attachment>
-@@ -4977,7 +4994,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -5092,7 +5109,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
              data-chat-composer-surface="true"
              data-chat-composer-mobile-collapsed={isComposerCollapsedMobile ? "true" : "false"}
              className={cn(
@@ -1067,7 +1096,7 @@ index 75a070a3a2..ac8881d613 100644
                "in-data-[thread-context-over]:bg-accent/45 in-data-[thread-context-over]:ring-1 in-data-[thread-context-over]:ring-inset in-data-[thread-context-over]:ring-primary/70",
                isDragOverComposer ? "bg-accent/45 ring-1 ring-inset ring-primary/70" : null,
                projectSelectionRequired ? "opacity-75" : null,
-@@ -5078,11 +5095,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -5193,11 +5210,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                  };
                }}
                data-chat-composer-body="true"
@@ -1080,7 +1109,7 @@ index 75a070a3a2..ac8881d613 100644
              >
                {isStashMenuOpen && !composerMenuOpen && (
                  <ComposerCommandMenuLayer anchor={composerMenuAnchor} canOverflowTop>
-@@ -5189,7 +5202,11 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -5304,7 +5317,11 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                      buildContextClipboardFragment={buildContextClipboardFragmentStable}
                      importContextFragment={importContextFragmentStable}
                      skills={selectedProviderSkills}
@@ -1093,7 +1122,7 @@ index 75a070a3a2..ac8881d613 100644
                      onChange={onPromptChangeStable}
                      onCommandKeyDown={onComposerCommandKeyStable}
                      onPageScrollKeyDown={onPageScrollKeyDown}
-@@ -5339,7 +5356,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -5454,7 +5471,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                      ref={attachExpandedComposerControls}
                      data-chat-composer-controls="footer"
                      data-chat-composer-footer-controls="true"
@@ -2788,7 +2817,7 @@ index 8370d99b12..5ffc7d4606 100644
    const brandIcon = sourceControlHostIcon(host);
    const faviconUrl = brandIcon ? null : faviconUrlForOrigin(`https://${host}`);
 diff --git a/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx b/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
-index 1be71bf8ac..8275a843db 100644
+index 8418036ec3..ef0858cba9 100644
 --- a/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
 +++ b/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
 @@ -16,6 +16,7 @@ import {
@@ -5158,7 +5187,7 @@ index 0000000000..5ebfec8b61
 +  );
 +}
 diff --git a/apps/web/src/components/chat/TimelineUserMessageRow.tsx b/apps/web/src/components/chat/TimelineUserMessageRow.tsx
-index e95a5b6b22..05d90ea44e 100644
+index 89fb3b34c1..511c54fb03 100644
 --- a/apps/web/src/components/chat/TimelineUserMessageRow.tsx
 +++ b/apps/web/src/components/chat/TimelineUserMessageRow.tsx
 @@ -39,6 +39,7 @@ import {
@@ -5169,7 +5198,7 @@ index e95a5b6b22..05d90ea44e 100644
  import {
    ArrowRightIcon,
    CalendarClockIcon,
-@@ -1585,6 +1586,7 @@ const UserMessageBody = memo(function UserMessageBody(props: {
+@@ -1574,6 +1575,7 @@ const UserMessageBody = memo(function UserMessageBody(props: {
        cwd={props.markdownCwd}
        threadRef={ctx.threadRef ?? undefined}
        skills={props.skills}
@@ -7596,7 +7625,7 @@ index 0000000000..f6c1cd9263
 +  return links;
 +}
 diff --git a/apps/web/src/composer-logic.test.ts b/apps/web/src/composer-logic.test.ts
-index 04f9399a72..36748c305c 100644
+index 04f9399a72..70f8bf10fc 100644
 --- a/apps/web/src/composer-logic.test.ts
 +++ b/apps/web/src/composer-logic.test.ts
 @@ -10,8 +10,10 @@ import { describe, expect, it } from "vite-plus/test";
@@ -7610,17 +7639,29 @@ index 04f9399a72..36748c305c 100644
    detectComposerTrigger,
    expandCollapsedComposerCursor,
  } from "./composer-logic";
-@@ -345,6 +347,32 @@ describe("expandCollapsedComposerCursor", () => {
+@@ -345,6 +347,44 @@ describe("expandCollapsedComposerCursor", () => {
    });
  });
  
 +describe("leadingSlashCommand", () => {
 +  const commands = [{ name: "btw" }, { name: "plugin:review" }];
 +
++  const options = {
++    sideChatAvailable: false,
++    freshSessionAvailable: false,
++    forkAvailable: false,
++    secretAvailable: false,
++  };
++
++  it("highlights /secret only when the composer can attach a secret", () => {
++    const available = composerBuiltInSlashCommands({ ...options, secretAvailable: true });
++    expect(leadingSlashCommand("/secret", available)).toBe("/secret");
++    expect(leadingSlashCommand("/secret", composerBuiltInSlashCommands(options))).toBeNull();
++  });
++
 +  it("highlights /fork only when there is a reply to fork from", () => {
-+    const options = { sideChatAvailable: false, freshSessionAvailable: false };
 +    const available = composerBuiltInSlashCommands({ ...options, forkAvailable: true });
-+    const unavailable = composerBuiltInSlashCommands({ ...options, forkAvailable: false });
++    const unavailable = composerBuiltInSlashCommands(options);
 +    expect(leadingSlashCommand("/fork", available)).toBe("/fork");
 +    expect(leadingSlashCommand("/fork", unavailable)).toBeNull();
 +  });
@@ -7644,10 +7685,10 @@ index 04f9399a72..36748c305c 100644
    it("collapses mention chips so the next keystroke lands after the draft", () => {
      const prompt = carryDisplacedCustomAnswerIntoPrompt("", "see @AGENTS.md please");
 diff --git a/apps/web/src/composer-logic.ts b/apps/web/src/composer-logic.ts
-index 74021e8d19..bfd4ef4c59 100644
+index 6776e059f4..03578a7b95 100644
 --- a/apps/web/src/composer-logic.ts
 +++ b/apps/web/src/composer-logic.ts
-@@ -253,6 +253,37 @@ export function composerStateAtPromptEnd(
+@@ -255,6 +255,39 @@ export function composerStateAtPromptEnd(
    };
  }
  
@@ -7670,12 +7711,14 @@ index 74021e8d19..bfd4ef4c59 100644
 +
 +/** The commands the composer runs itself, as its slash menu offers them. */
 +export function composerBuiltInSlashCommands(input: {
++  readonly secretAvailable: boolean;
 +  readonly sideChatAvailable: boolean;
 +  readonly forkAvailable: boolean;
 +  readonly freshSessionAvailable: boolean;
 +}): ReadonlyArray<NamedSlashCommand> {
 +  return [
 +    { name: "model" },
++    ...(input.secretAvailable ? [{ name: "secret" }] : []),
 +    ...(input.sideChatAvailable ? [{ name: "side" }, { name: "btw" }] : []),
 +    ...(input.forkAvailable ? [{ name: "fork" }] : []),
 +    ...(input.freshSessionAvailable ? [{ name: "clear" }] : []),
@@ -7839,10 +7882,10 @@ index 3097e9bd07..317648dce2 100644
      sameOptionalArray(left.anchoredMessages, right.anchoredMessages) &&
      sameOptionalMap(left.attachmentUrlById, right.attachmentUrlById) &&
 diff --git a/apps/web/src/i18n/translations/de.json b/apps/web/src/i18n/translations/de.json
-index c30637ea10..b1de97a4b8 100644
+index 08957fa728..0d18b8b023 100644
 --- a/apps/web/src/i18n/translations/de.json
 +++ b/apps/web/src/i18n/translations/de.json
-@@ -9781,8 +9781,6 @@
+@@ -9788,8 +9788,6 @@
    "5247616dc4bf5c38": "Aus",
    "d8f19562174b57a4": "Optionen",
    "3fbd7249c987df12": "Aufwand",
@@ -7851,12 +7894,12 @@ index c30637ea10..b1de97a4b8 100644
    "1ed68d1bf9db2d7a": "Keine Aufwandsstufen",
    "c4a614427d045f96": "Abbrechen",
    "b4707ca271ed6492": "Ablehnen",
-@@ -23845,5 +23843,31 @@
-   "1c62629150f90c20": "Alle Repositorys dieses Besitzers",
+@@ -23854,5 +23852,31 @@
    "d474542c17ada902": "Überschreibung hinzufügen",
    "8077d6efcae6cf94": "Issues werden geladen",
--  "cd87cdd348f8dc82": "Issues konnten nicht geladen werden"
-+  "cd87cdd348f8dc82": "Issues konnten nicht geladen werden",
+   "cd87cdd348f8dc82": "Issues konnten nicht geladen werden",
+-  "8d152cc8a5489b5d": "Wert"
++  "8d152cc8a5489b5d": "Wert",
 +  "7c71ab431f9a1840": "Some edits to this file are unavailable.",
 +  "77897f5f1bf382cc": "No recorded diff available for this file.",
 +  "e52fea361d0c5a3b": "Um Genehmigung bitten",
@@ -7885,10 +7928,10 @@ index c30637ea10..b1de97a4b8 100644
 +  "4f2eea92d1368cf3": "Bearbeitet"
  }
 diff --git a/apps/web/src/i18n/translations/en.json b/apps/web/src/i18n/translations/en.json
-index 4d0d8ef09c..a2410a944d 100644
+index 77f403715f..fdbf510c40 100644
 --- a/apps/web/src/i18n/translations/en.json
 +++ b/apps/web/src/i18n/translations/en.json
-@@ -9544,8 +9544,6 @@
+@@ -9551,8 +9551,6 @@
    "5247616dc4bf5c38": "Off",
    "d8f19562174b57a4": "Options",
    "3fbd7249c987df12": "Effort",
@@ -7897,12 +7940,12 @@ index 4d0d8ef09c..a2410a944d 100644
    "1ed68d1bf9db2d7a": "No effort levels",
    "c4a614427d045f96": "Cancel",
    "b4707ca271ed6492": "Decline",
-@@ -23466,5 +23464,31 @@
-   "1c62629150f90c20": "All of this owner's repositories",
+@@ -23475,5 +23473,31 @@
    "d474542c17ada902": "Add override",
    "8077d6efcae6cf94": "Loading issues",
--  "cd87cdd348f8dc82": "Could not load issues"
-+  "cd87cdd348f8dc82": "Could not load issues",
+   "cd87cdd348f8dc82": "Could not load issues",
+-  "8d152cc8a5489b5d": "Value"
++  "8d152cc8a5489b5d": "Value",
 +  "7c71ab431f9a1840": "Some edits to this file are unavailable.",
 +  "77897f5f1bf382cc": "No recorded diff available for this file.",
 +  "e52fea361d0c5a3b": "Ask for approval",
@@ -7931,10 +7974,10 @@ index 4d0d8ef09c..a2410a944d 100644
 +  "4f2eea92d1368cf3": "Edited"
  }
 diff --git a/apps/web/src/i18n/translations/es.json b/apps/web/src/i18n/translations/es.json
-index 5b344287b6..9b62cb2acd 100644
+index 4fb11318c0..a789f3b055 100644
 --- a/apps/web/src/i18n/translations/es.json
 +++ b/apps/web/src/i18n/translations/es.json
-@@ -9687,8 +9687,6 @@
+@@ -9694,8 +9694,6 @@
    "5247616dc4bf5c38": "Desactivado",
    "d8f19562174b57a4": "Opciones",
    "3fbd7249c987df12": "Esfuerzo",
@@ -7943,12 +7986,12 @@ index 5b344287b6..9b62cb2acd 100644
    "1ed68d1bf9db2d7a": "Sin niveles de esfuerzo",
    "c4a614427d045f96": "Cancelar",
    "b4707ca271ed6492": "Rechazar",
-@@ -23774,5 +23772,31 @@
-   "1c62629150f90c20": "Todos los repositorios de este propietario",
+@@ -23783,5 +23781,31 @@
    "d474542c17ada902": "Añadir anulación",
    "8077d6efcae6cf94": "Cargando issues",
--  "cd87cdd348f8dc82": "No se pudieron cargar las issues"
-+  "cd87cdd348f8dc82": "No se pudieron cargar las issues",
+   "cd87cdd348f8dc82": "No se pudieron cargar las issues",
+-  "8d152cc8a5489b5d": "Valor"
++  "8d152cc8a5489b5d": "Valor",
 +  "7c71ab431f9a1840": "Some edits to this file are unavailable.",
 +  "77897f5f1bf382cc": "No recorded diff available for this file.",
 +  "e52fea361d0c5a3b": "Pedir aprobación",
@@ -7977,10 +8020,10 @@ index 5b344287b6..9b62cb2acd 100644
 +  "4f2eea92d1368cf3": "Editado"
  }
 diff --git a/apps/web/src/i18n/translations/fr.json b/apps/web/src/i18n/translations/fr.json
-index 491f33e53a..9274dbee35 100644
+index 820405cf83..3abf850631 100644
 --- a/apps/web/src/i18n/translations/fr.json
 +++ b/apps/web/src/i18n/translations/fr.json
-@@ -9749,8 +9749,6 @@
+@@ -9756,8 +9756,6 @@
    "5247616dc4bf5c38": "Désactivé",
    "d8f19562174b57a4": "Options",
    "3fbd7249c987df12": "Effort",
@@ -7989,12 +8032,12 @@ index 491f33e53a..9274dbee35 100644
    "1ed68d1bf9db2d7a": "Aucun niveau d’effort",
    "c4a614427d045f96": "Annuler",
    "b4707ca271ed6492": "Refuser",
-@@ -23882,5 +23880,31 @@
-   "1c62629150f90c20": "Tous les dépôts de ce propriétaire",
+@@ -23891,5 +23889,31 @@
    "d474542c17ada902": "Ajouter un remplacement",
    "8077d6efcae6cf94": "Chargement des tickets",
--  "cd87cdd348f8dc82": "Impossible de charger les tickets"
-+  "cd87cdd348f8dc82": "Impossible de charger les tickets",
+   "cd87cdd348f8dc82": "Impossible de charger les tickets",
+-  "8d152cc8a5489b5d": "Valeur"
++  "8d152cc8a5489b5d": "Valeur",
 +  "7c71ab431f9a1840": "Some edits to this file are unavailable.",
 +  "77897f5f1bf382cc": "No recorded diff available for this file.",
 +  "e52fea361d0c5a3b": "Demander mon accord",
@@ -8023,10 +8066,10 @@ index 491f33e53a..9274dbee35 100644
 +  "4f2eea92d1368cf3": "Modifié"
  }
 diff --git a/apps/web/src/i18n/translations/ja.json b/apps/web/src/i18n/translations/ja.json
-index 8e7a65cfc2..a3069887ca 100644
+index 1daa949d58..fadbf0d5a6 100644
 --- a/apps/web/src/i18n/translations/ja.json
 +++ b/apps/web/src/i18n/translations/ja.json
-@@ -9192,8 +9192,6 @@
+@@ -9199,8 +9199,6 @@
    "5247616dc4bf5c38": "オフ",
    "d8f19562174b57a4": "オプション",
    "3fbd7249c987df12": "推論レベル",
@@ -8035,12 +8078,12 @@ index 8e7a65cfc2..a3069887ca 100644
    "1ed68d1bf9db2d7a": "推論レベルはありません",
    "c4a614427d045f96": "キャンセル",
    "b4707ca271ed6492": "拒否",
-@@ -22699,5 +22697,31 @@
-   "1c62629150f90c20": "このオーナーのすべてのリポジトリ",
+@@ -22708,5 +22706,31 @@
    "d474542c17ada902": "上書きを追加",
    "8077d6efcae6cf94": "Issue 一覧を読み込んでいます",
--  "cd87cdd348f8dc82": "Issue 一覧を読み込めませんでした"
-+  "cd87cdd348f8dc82": "Issue 一覧を読み込めませんでした",
+   "cd87cdd348f8dc82": "Issue 一覧を読み込めませんでした",
+-  "8d152cc8a5489b5d": "値"
++  "8d152cc8a5489b5d": "値",
 +  "7c71ab431f9a1840": "Some edits to this file are unavailable.",
 +  "77897f5f1bf382cc": "No recorded diff available for this file.",
 +  "e52fea361d0c5a3b": "承認を求める",
@@ -8069,10 +8112,10 @@ index 8e7a65cfc2..a3069887ca 100644
 +  "4f2eea92d1368cf3": "編集"
  }
 diff --git a/apps/web/src/i18n/translations/ko.json b/apps/web/src/i18n/translations/ko.json
-index 3bc674b8aa..e9c6783fe5 100644
+index 21c6d199b8..6fc987c5bd 100644
 --- a/apps/web/src/i18n/translations/ko.json
 +++ b/apps/web/src/i18n/translations/ko.json
-@@ -9081,8 +9081,6 @@
+@@ -9088,8 +9088,6 @@
    "5247616dc4bf5c38": "꺼짐",
    "d8f19562174b57a4": "옵션",
    "3fbd7249c987df12": "추론 수준",
@@ -8081,12 +8124,12 @@ index 3bc674b8aa..e9c6783fe5 100644
    "1ed68d1bf9db2d7a": "추론 수준 없음",
    "c4a614427d045f96": "취소",
    "b4707ca271ed6492": "거부",
-@@ -22520,5 +22518,31 @@
-   "1c62629150f90c20": "이 소유자의 모든 저장소",
+@@ -22529,5 +22527,31 @@
    "d474542c17ada902": "재정의 추가",
    "8077d6efcae6cf94": "이슈 목록 불러오는 중",
--  "cd87cdd348f8dc82": "이슈 목록을 불러올 수 없습니다"
-+  "cd87cdd348f8dc82": "이슈 목록을 불러올 수 없습니다",
+   "cd87cdd348f8dc82": "이슈 목록을 불러올 수 없습니다",
+-  "8d152cc8a5489b5d": "값"
++  "8d152cc8a5489b5d": "값",
 +  "7c71ab431f9a1840": "Some edits to this file are unavailable.",
 +  "77897f5f1bf382cc": "No recorded diff available for this file.",
 +  "e52fea361d0c5a3b": "승인 요청",
@@ -8115,10 +8158,10 @@ index 3bc674b8aa..e9c6783fe5 100644
 +  "4f2eea92d1368cf3": "수정됨"
  }
 diff --git a/apps/web/src/i18n/translations/pl.json b/apps/web/src/i18n/translations/pl.json
-index e1d218ea54..60c6320963 100644
+index 7aa8b1b70e..8c886af172 100644
 --- a/apps/web/src/i18n/translations/pl.json
 +++ b/apps/web/src/i18n/translations/pl.json
-@@ -10675,8 +10675,6 @@
+@@ -10682,8 +10682,6 @@
    "5247616dc4bf5c38": "Wyłączone",
    "d8f19562174b57a4": "Opcje",
    "3fbd7249c987df12": "Wysiłek",
@@ -8127,12 +8170,12 @@ index e1d218ea54..60c6320963 100644
    "1ed68d1bf9db2d7a": "Brak poziomów wysiłku",
    "c4a614427d045f96": "Anuluj",
    "b4707ca271ed6492": "Odrzuć",
-@@ -25479,5 +25477,31 @@
-   "1c62629150f90c20": "Wszystkie repozytoria tego właściciela",
+@@ -25488,5 +25486,31 @@
    "d474542c17ada902": "Dodaj nadpisanie",
    "8077d6efcae6cf94": "Wczytywanie zgłoszeń",
--  "cd87cdd348f8dc82": "Nie udało się wczytać zgłoszeń"
-+  "cd87cdd348f8dc82": "Nie udało się wczytać zgłoszeń",
+   "cd87cdd348f8dc82": "Nie udało się wczytać zgłoszeń",
+-  "8d152cc8a5489b5d": "Wartość"
++  "8d152cc8a5489b5d": "Wartość",
 +  "7c71ab431f9a1840": "Some edits to this file are unavailable.",
 +  "77897f5f1bf382cc": "No recorded diff available for this file.",
 +  "e52fea361d0c5a3b": "Pytaj o zgodę",
@@ -8161,10 +8204,10 @@ index e1d218ea54..60c6320963 100644
 +  "4f2eea92d1368cf3": "Edytowano"
  }
 diff --git a/apps/web/src/i18n/translations/pt-BR.json b/apps/web/src/i18n/translations/pt-BR.json
-index 0bb2d96efa..8246b06eb9 100644
+index 30f24ef80b..028f0f1a08 100644
 --- a/apps/web/src/i18n/translations/pt-BR.json
 +++ b/apps/web/src/i18n/translations/pt-BR.json
-@@ -9727,8 +9727,6 @@
+@@ -9734,8 +9734,6 @@
    "5247616dc4bf5c38": "Desativado",
    "d8f19562174b57a4": "Opções",
    "3fbd7249c987df12": "Esforço",
@@ -8173,12 +8216,12 @@ index 0bb2d96efa..8246b06eb9 100644
    "1ed68d1bf9db2d7a": "Nenhum nível de esforço",
    "c4a614427d045f96": "Cancelar",
    "b4707ca271ed6492": "Recusar",
-@@ -23783,5 +23781,31 @@
-   "1c62629150f90c20": "Todos os repositórios deste proprietário",
+@@ -23792,5 +23790,31 @@
    "d474542c17ada902": "Adicionar substituição",
    "8077d6efcae6cf94": "Carregando issues",
--  "cd87cdd348f8dc82": "Não foi possível carregar as issues"
-+  "cd87cdd348f8dc82": "Não foi possível carregar as issues",
+   "cd87cdd348f8dc82": "Não foi possível carregar as issues",
+-  "8d152cc8a5489b5d": "Valor"
++  "8d152cc8a5489b5d": "Valor",
 +  "7c71ab431f9a1840": "Some edits to this file are unavailable.",
 +  "77897f5f1bf382cc": "No recorded diff available for this file.",
 +  "e52fea361d0c5a3b": "Pedir aprovação",
@@ -8207,10 +8250,10 @@ index 0bb2d96efa..8246b06eb9 100644
 +  "4f2eea92d1368cf3": "Editado"
  }
 diff --git a/apps/web/src/i18n/translations/ru.json b/apps/web/src/i18n/translations/ru.json
-index 40cefa6149..b7b5a27dd2 100644
+index e0da13c3a6..5055b6e2f1 100644
 --- a/apps/web/src/i18n/translations/ru.json
 +++ b/apps/web/src/i18n/translations/ru.json
-@@ -10593,8 +10593,6 @@
+@@ -10600,8 +10600,6 @@
    "5247616dc4bf5c38": "Выкл.",
    "d8f19562174b57a4": "Параметры",
    "3fbd7249c987df12": "Усилие",
@@ -8219,12 +8262,12 @@ index 40cefa6149..b7b5a27dd2 100644
    "1ed68d1bf9db2d7a": "Нет уровней усилия",
    "c4a614427d045f96": "Отменить",
    "b4707ca271ed6492": "Отклонить",
-@@ -25319,5 +25317,31 @@
-   "1c62629150f90c20": "Все репозитории этого владельца",
+@@ -25328,5 +25326,31 @@
    "d474542c17ada902": "Добавить переопределение",
    "8077d6efcae6cf94": "Загрузка issues",
--  "cd87cdd348f8dc82": "Не удалось загрузить issues"
-+  "cd87cdd348f8dc82": "Не удалось загрузить issues",
+   "cd87cdd348f8dc82": "Не удалось загрузить issues",
+-  "8d152cc8a5489b5d": "Значение"
++  "8d152cc8a5489b5d": "Значение",
 +  "7c71ab431f9a1840": "Some edits to this file are unavailable.",
 +  "77897f5f1bf382cc": "No recorded diff available for this file.",
 +  "e52fea361d0c5a3b": "Запрашивать одобрение",
@@ -8253,10 +8296,10 @@ index 40cefa6149..b7b5a27dd2 100644
 +  "4f2eea92d1368cf3": "Изменено"
  }
 diff --git a/apps/web/src/i18n/translations/sv.json b/apps/web/src/i18n/translations/sv.json
-index 2c64e1e009..edc4d8f97f 100644
+index 97dfc97df5..3211179ea7 100644
 --- a/apps/web/src/i18n/translations/sv.json
 +++ b/apps/web/src/i18n/translations/sv.json
-@@ -9643,8 +9643,6 @@
+@@ -9650,8 +9650,6 @@
    "5247616dc4bf5c38": "Av",
    "d8f19562174b57a4": "Alternativ",
    "3fbd7249c987df12": "Ansträngning",
@@ -8265,12 +8308,12 @@ index 2c64e1e009..edc4d8f97f 100644
    "1ed68d1bf9db2d7a": "Inga ansträngningsnivåer",
    "c4a614427d045f96": "Avbryt",
    "b4707ca271ed6492": "Avböj",
-@@ -23607,5 +23605,31 @@
-   "1c62629150f90c20": "Alla repon som ägaren har",
+@@ -23616,5 +23614,31 @@
    "d474542c17ada902": "Lägg till åsidosättning",
    "8077d6efcae6cf94": "Läser in ärenden",
--  "cd87cdd348f8dc82": "Kunde inte läsa in ärenden"
-+  "cd87cdd348f8dc82": "Kunde inte läsa in ärenden",
+   "cd87cdd348f8dc82": "Kunde inte läsa in ärenden",
+-  "8d152cc8a5489b5d": "Värde"
++  "8d152cc8a5489b5d": "Värde",
 +  "7c71ab431f9a1840": "Some edits to this file are unavailable.",
 +  "77897f5f1bf382cc": "No recorded diff available for this file.",
 +  "e52fea361d0c5a3b": "Be om godkännande",
@@ -8299,10 +8342,10 @@ index 2c64e1e009..edc4d8f97f 100644
 +  "4f2eea92d1368cf3": "Redigerad"
  }
 diff --git a/apps/web/src/i18n/translations/zh.json b/apps/web/src/i18n/translations/zh.json
-index 0a23a91757..9528e2456f 100644
+index cd5e3ed9d5..cc0de5c258 100644
 --- a/apps/web/src/i18n/translations/zh.json
 +++ b/apps/web/src/i18n/translations/zh.json
-@@ -8881,8 +8881,6 @@
+@@ -8888,8 +8888,6 @@
    "5247616dc4bf5c38": "关闭",
    "d8f19562174b57a4": "选项",
    "3fbd7249c987df12": "推理强度",
@@ -8311,12 +8354,12 @@ index 0a23a91757..9528e2456f 100644
    "1ed68d1bf9db2d7a": "没有可选的推理强度",
    "c4a614427d045f96": "取消",
    "b4707ca271ed6492": "拒绝",
-@@ -22130,5 +22128,31 @@
-   "1c62629150f90c20": "此所有者的所有仓库",
+@@ -22139,5 +22137,31 @@
    "d474542c17ada902": "添加覆盖",
    "8077d6efcae6cf94": "正在加载 issues",
--  "cd87cdd348f8dc82": "无法加载 issues"
-+  "cd87cdd348f8dc82": "无法加载 issues",
+   "cd87cdd348f8dc82": "无法加载 issues",
+-  "8d152cc8a5489b5d": "值"
++  "8d152cc8a5489b5d": "值",
 +  "7c71ab431f9a1840": "Some edits to this file are unavailable.",
 +  "77897f5f1bf382cc": "No recorded diff available for this file.",
 +  "e52fea361d0c5a3b": "请求批准",
