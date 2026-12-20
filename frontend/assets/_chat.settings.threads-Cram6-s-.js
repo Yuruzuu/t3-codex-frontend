@@ -1,0 +1,1 @@
+import{s as e}from"./SettingsPanels-DlaHDLl9.js";var t=e;export{t as component};

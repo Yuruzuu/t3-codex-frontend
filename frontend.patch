@@ -1,5 +1,5 @@
 diff --git a/apps/web/src/components/ChatMarkdown.browser.test.tsx b/apps/web/src/components/ChatMarkdown.browser.test.tsx
-index 8d0b2741a5..6ff04a776a 100644
+index 7a47c9b38a..e652c24902 100644
 --- a/apps/web/src/components/ChatMarkdown.browser.test.tsx
 +++ b/apps/web/src/components/ChatMarkdown.browser.test.tsx
 @@ -533,6 +533,21 @@ function buttonsLabelled(container: HTMLElement, label: string) {
@@ -25,7 +25,7 @@ index 8d0b2741a5..6ff04a776a 100644
  
  it("loads a host image through the page's own route when there is no environment", async () => {
 diff --git a/apps/web/src/components/ChatMarkdown.tsx b/apps/web/src/components/ChatMarkdown.tsx
-index bf17705333..6ff0795de7 100644
+index 747b7e1126..63174a236a 100644
 --- a/apps/web/src/components/ChatMarkdown.tsx
 +++ b/apps/web/src/components/ChatMarkdown.tsx
 @@ -226,7 +226,7 @@ import {
@@ -37,7 +37,7 @@ index bf17705333..6ff0795de7 100644
  import { matchInlineSkills } from "@t3tools/shared/inlineSkills";
  import { collectComposerModelMentions } from "@t3tools/client-runtime/composer-model-mentions";
  import { splitMarkdownStreamBlocks, type MarkdownStreamBlocks } from "./chat/markdownStreamBlocks";
-@@ -281,6 +281,7 @@ interface ChatMarkdownProps {
+@@ -283,6 +283,7 @@ interface ChatMarkdownProps {
    /** Identifies a reply to keep its blocks on completion and avoid replaying the fade on remount. */
    streamingId?: string | undefined;
    skills?: ReadonlyArray<ProviderMentionSkill>;
@@ -45,7 +45,7 @@ index bf17705333..6ff0795de7 100644
    className?: string;
    lineBreaks?: boolean;
    parseRawHtml?: boolean;
-@@ -2511,14 +2512,37 @@ function markdownIslandOptions(state: ChatMarkdownComponentState): MarkdownIslan
+@@ -2498,14 +2499,37 @@ function markdownIslandOptions(state: ChatMarkdownComponentState): MarkdownIslan
    return options;
  }
  
@@ -83,7 +83,7 @@ index bf17705333..6ff0795de7 100644
    markdown: MarkdownParseOptions;
    /** The text will not change again; streamed text would only fill the cache with prefixes. */
    cache: boolean;
-@@ -2533,7 +2557,10 @@ const MarkdownSource = memo(function MarkdownSource({
+@@ -2520,7 +2544,10 @@ const MarkdownSource = memo(function MarkdownSource({
    return (
      <ChatMarkdownTextContext value={text}>
        {islandState
@@ -95,7 +95,7 @@ index bf17705333..6ff0795de7 100644
          : render.element(entry)}
      </ChatMarkdownTextContext>
    );
-@@ -2579,6 +2606,7 @@ function getFinishedMarkdownElements(
+@@ -2566,6 +2593,7 @@ function getFinishedMarkdownElements(
  
  function ChatMarkdown({
    text,
@@ -103,7 +103,7 @@ index bf17705333..6ff0795de7 100644
    className,
    inline = false,
    lineBreaks = false,
-@@ -2605,7 +2633,11 @@ function ChatMarkdown({
+@@ -2592,7 +2620,11 @@ function ChatMarkdown({
    // Streaming re-renders only the last block; offsets for task edits, and extensions that read
    // the whole message, need the whole text.
    const canSplitStreamingBlocks =
@@ -116,7 +116,7 @@ index bf17705333..6ff0795de7 100644
    const streamingBlocks = canSplitStreamingBlocks ? splitMarkdownStreamBlocks(text) : null;
    const { componentState, handleCopy, markdownRef, localMediaPreview, closeLocalMediaPreview } =
      useChatMarkdownState(
-@@ -2634,6 +2666,7 @@ function ChatMarkdown({
+@@ -2621,6 +2653,7 @@ function ChatMarkdown({
            <MarkdownSource
              key={0}
              text={text}
@@ -125,7 +125,7 @@ index bf17705333..6ff0795de7 100644
              markdown={markdown}
              cache={!props.isStreaming}
 diff --git a/apps/web/src/components/ChatView.browser.test.tsx b/apps/web/src/components/ChatView.browser.test.tsx
-index 9566bfea61..b2e3490ac5 100644
+index 6bb3e18758..7347a64a50 100644
 --- a/apps/web/src/components/ChatView.browser.test.tsx
 +++ b/apps/web/src/components/ChatView.browser.test.tsx
 @@ -6,7 +6,9 @@ import {
@@ -254,7 +254,7 @@ index 739632db98..697597cdf7 100644
    await vi.waitFor(() =>
      expect(modelSets().at(-1)).toEqual(
 diff --git a/apps/web/src/components/ChatView.tsx b/apps/web/src/components/ChatView.tsx
-index a4d4f745b4..7757a27fa1 100644
+index 07fdf0d4be..24e275e8cc 100644
 --- a/apps/web/src/components/ChatView.tsx
 +++ b/apps/web/src/components/ChatView.tsx
 @@ -58,6 +58,7 @@ import { useQueuedRunEdit } from "./chat/useQueuedRunEdit";
@@ -388,7 +388,7 @@ index a4d4f745b4..7757a27fa1 100644
    const threadFindEnabled = isServerThread && serverConfig?.threadFind === true;
    const isThreadFindActive = useThreadFindOpen(activeThreadRef, threadFindEnabled);
    const openThreadFindStable = useStableCallback((threadRef: ScopedThreadRef) => {
-@@ -4357,6 +4393,13 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4358,6 +4394,13 @@ export default function ChatView(props: ChatViewProps) {
                    displayThreadKey={displayedTimelineKey}
                    announceTurnStatus={!isProviderSubagent}
                    onOpenToolDiff={parentPanel?.openToolDiff ?? onOpenToolDiffStable}
@@ -399,10 +399,10 @@ index a4d4f745b4..7757a27fa1 100644
 +                      ? previousTurnCount
 +                      : null
 +                  }
-                   {...(!embedded || sideThreadKind === "side-chat"
-                     ? { onForkFromRun: onForkFromRunStable }
-                     : {})}
-@@ -4379,6 +4422,7 @@ export default function ChatView(props: ChatViewProps) {
+                   {...(canForkInView ? { onForkFromRun: onForkFromRunStable } : {})}
+                   onOpenThread={onOpenRelatedThreadStable}
+                   subagentRequests={subagentRequests}
+@@ -4378,6 +4421,7 @@ export default function ChatView(props: ChatViewProps) {
                    timestampFormat={timestampFormat}
                    workspaceRoot={activeWorkspaceRoot}
                    skills={timelineSkills}
@@ -410,7 +410,7 @@ index a4d4f745b4..7757a27fa1 100644
                    anchorMessageId={timelineAnchorMessageId}
                    onAnchorReady={onTimelineAnchorReadyStable}
                    onAnchorSizeChanged={onTimelineAnchorSizeChangedStable}
-@@ -4551,6 +4595,10 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4550,6 +4594,10 @@ export default function ChatView(props: ChatViewProps) {
                                  }
                                  isPreparingWorktree={isPreparingWorktree && !sendQueuesBehindSetup}
                                  scrollToEndShown={showScrollToBottom && !isThreadFindActive}
@@ -572,10 +572,10 @@ index 33bc0dbea6..a946547323 100644
    await act(async () => {
      const node = editor.view.dom.querySelector("p")?.firstChild;
 diff --git a/apps/web/src/components/ComposerPromptEditorTiptap.tsx b/apps/web/src/components/ComposerPromptEditorTiptap.tsx
-index faa597f3e3..cdfdd3885f 100644
+index 3a810552cb..29e61d603c 100644
 --- a/apps/web/src/components/ComposerPromptEditorTiptap.tsx
 +++ b/apps/web/src/components/ComposerPromptEditorTiptap.tsx
-@@ -71,6 +71,7 @@ import {
+@@ -74,6 +74,7 @@ import {
    clampCollapsedComposerCursor,
    collapseExpandedComposerCursor,
    expandCollapsedComposerCursor,
@@ -583,7 +583,7 @@ index faa597f3e3..cdfdd3885f 100644
    pastedPathQueryLength,
  } from "~/composer-logic";
  import { useStableCallback } from "~/hooks/useStableCallback";
-@@ -180,6 +181,11 @@ import {
+@@ -183,6 +184,11 @@ import {
    type AssistantCitationOccurrence,
  } from "./chat/assistantCitationCommentDismissal";
  import { composerCodeBlockHighlight } from "./composerCodeBlockHighlight";
@@ -595,7 +595,7 @@ index faa597f3e3..cdfdd3885f 100644
  import {
    importPastedComposerText,
    type PastedComposerClipboard,
-@@ -229,6 +235,7 @@ export interface ComposerPromptEditorProps {
+@@ -232,6 +238,7 @@ export interface ComposerPromptEditorProps {
      | ((fragment: ComposerContextClipboardFragment) => ReadonlyMap<string, string>)
      | undefined;
    skills: ReadonlyArray<ServerProviderSkill>;
@@ -603,7 +603,7 @@ index faa597f3e3..cdfdd3885f 100644
    disabled: boolean;
    workspaceUnavailable?: boolean;
    placeholder: string;
-@@ -1269,6 +1276,7 @@ function createComposerExtensions(richText: boolean) {
+@@ -1274,6 +1281,7 @@ function createComposerExtensions(richText: boolean) {
      ComposerContextReferenceExtension,
      ComposerChipSelectionExtension,
      ComposerImeSelectAll,
@@ -611,7 +611,7 @@ index faa597f3e3..cdfdd3885f 100644
      ...(richText
        ? [
            ComposerMarkdownSourceExtension,
-@@ -1276,6 +1284,7 @@ function createComposerExtensions(richText: boolean) {
+@@ -1281,6 +1289,7 @@ function createComposerExtensions(richText: boolean) {
            ComposerBoldExtension,
            ComposerStrikeExtension,
            ComposerCodeExtension,
@@ -619,7 +619,7 @@ index faa597f3e3..cdfdd3885f 100644
            ComposerCodeBlockExtension.extend({
              addNodeView() {
                return ReactNodeViewRenderer(ComposerCodeBlockNodeView, {
-@@ -1350,6 +1359,7 @@ function createComposerExtensions(richText: boolean) {
+@@ -1355,6 +1364,7 @@ function createComposerExtensions(richText: boolean) {
    ];
  }
  
@@ -627,7 +627,7 @@ index faa597f3e3..cdfdd3885f 100644
  const RICH_TEXT_EXTENSIONS = createComposerExtensions(true);
  const PLAIN_TEXT_EXTENSIONS = createComposerExtensions(false);
  
-@@ -1368,6 +1378,7 @@ function ComposerPromptEditorTiptapInner(
+@@ -1373,6 +1383,7 @@ function ComposerPromptEditorTiptapInner(
      buildContextClipboardFragment,
      importContextFragment,
      skills,
@@ -635,7 +635,7 @@ index faa597f3e3..cdfdd3885f 100644
      disabled,
      workspaceUnavailable = false,
      placeholder,
-@@ -2484,6 +2495,11 @@ function ComposerPromptEditorTiptapInner(
+@@ -2489,6 +2500,11 @@ function ComposerPromptEditorTiptapInner(
      if (replacements.length > 0) replaceSkillChips(editor, replacements);
    }, [editor, literalText, modelKeys, skills]);
  
@@ -648,7 +648,7 @@ index faa597f3e3..cdfdd3885f 100644
    useLayoutEffect(() => {
      if (editor) return preserveReadingPosition(editor.view.dom);
 diff --git a/apps/web/src/components/DiffPanel.browser.test.tsx b/apps/web/src/components/DiffPanel.browser.test.tsx
-index 2b9128863a..b80d58e72b 100644
+index 9dd8970d36..cf658f3bf8 100644
 --- a/apps/web/src/components/DiffPanel.browser.test.tsx
 +++ b/apps/web/src/components/DiffPanel.browser.test.tsx
 @@ -26,6 +26,7 @@ import { page, userEvent } from "vite-plus/test/browser";
@@ -741,7 +741,7 @@ index 2b9128863a..b80d58e72b 100644
    using context = setup("origin/orphan");
    state.diffFilesCollapsed = true;
 diff --git a/apps/web/src/components/DiffPanel.tsx b/apps/web/src/components/DiffPanel.tsx
-index 18848cab5f..accc7fa969 100644
+index 7b2ca49f84..0e09e05473 100644
 --- a/apps/web/src/components/DiffPanel.tsx
 +++ b/apps/web/src/components/DiffPanel.tsx
 @@ -138,6 +138,7 @@ import { createGitDiffFileContentsLoader } from "../lib/diffFileContents";
@@ -752,7 +752,7 @@ index 18848cab5f..accc7fa969 100644
  import { DiffFileLoadingBoundary } from "./diffs/DiffFileLoadingBoundary";
  import { DiffFileStatus } from "./diffs/DiffFileStatus";
  import { projectCommitUrl } from "@t3tools/client-runtime/change-request-links";
-@@ -550,9 +551,16 @@ export default function DiffPanel({
+@@ -551,9 +552,16 @@ export default function DiffPanel({
      diffSelection.kind === "branch" || diffSelection.kind === "commit"
        ? diffSelection.baseRef
        : null;
@@ -771,7 +771,7 @@ index 18848cab5f..accc7fa969 100644
    const selectedTurn =
      selectedRunId === null
        ? undefined
-@@ -567,7 +575,7 @@ export default function DiffPanel({
+@@ -568,7 +576,7 @@ export default function DiffPanel({
          ? `commit:${selectedCommitSha}`
          : selectedGitScope;
    const collapseScopeKey = panelThreadRef
@@ -780,7 +780,7 @@ index 18848cab5f..accc7fa969 100644
      : null;
    const codeViewMountKey = collapseScopeKey ?? reviewSectionId;
    const selectedCheckpointRange =
-@@ -836,7 +844,7 @@ export default function DiffPanel({
+@@ -837,7 +845,7 @@ export default function DiffPanel({
      selectedGitSource.files?.length
        ? selectedGitSource
        : null;
@@ -789,7 +789,7 @@ index 18848cab5f..accc7fa969 100644
      shownSections.length > 0
        ? getRenderablePatchSections(
            shownSections,
-@@ -858,9 +866,28 @@ export default function DiffPanel({
+@@ -859,9 +867,28 @@ export default function DiffPanel({
        ? (toolCallItem.changes?.length ?? 0)
        : 0;
    const omittedToolCallFiles =
@@ -820,7 +820,7 @@ index 18848cab5f..accc7fa969 100644
    const fileStats = new Map(lazySource?.files?.map((file) => [file.path, file]));
    const sourceLineStat =
      isGitSelection && selectedGitSource?.files
-@@ -1019,7 +1046,7 @@ export default function DiffPanel({
+@@ -1020,7 +1047,7 @@ export default function DiffPanel({
    const shownFileEntries = renderableFileEntries.filter(({ fileDiff }) => isFileShown(fileDiff));
    const shownFileKeys = shownFileEntries.map((file) => file.fileKey);
    const defaultCollapsedDiffFileKeys =
@@ -829,7 +829,7 @@ index 18848cab5f..accc7fa969 100644
        ? new Set(diffFileKeys)
        : EMPTY_COLLAPSED_DIFF_FILE_KEYS;
    const storedCollapsedDiffFileKeys = useDiffPanelSessionStore((state) =>
-@@ -1090,7 +1117,11 @@ export default function DiffPanel({
+@@ -1091,7 +1118,11 @@ export default function DiffPanel({
      codeViewScroll.discard();
      updateCollapsedDiffFiles((current) => {
        const next = new Set(current);
@@ -842,7 +842,7 @@ index 18848cab5f..accc7fa969 100644
        return next;
      });
      if (lazySource) requestFile(filePath);
-@@ -1953,7 +1984,21 @@ export default function DiffPanel({
+@@ -1956,7 +1987,21 @@ export default function DiffPanel({
                  <p className="mb-2 text-2xs text-error/80">{selectedPatchError}</p>
                </div>
              )}
@@ -2788,7 +2788,7 @@ index 8370d99b12..5ffc7d4606 100644
    const brandIcon = sourceControlHostIcon(host);
    const faviconUrl = brandIcon ? null : faviconUrlForOrigin(`https://${host}`);
 diff --git a/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx b/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
-index d2d45c8e61..f2d7e21f26 100644
+index 770511ed28..554f8d2037 100644
 --- a/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
 +++ b/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
 @@ -16,6 +16,7 @@ import {
@@ -3258,7 +3258,7 @@ index d2d45c8e61..f2d7e21f26 100644
    it("shows empty answers to a question in the row and its details", async () => {
      setup();
      await using screen = await renderTimeline(
-@@ -2311,6 +2733,51 @@ describe("MessagesTimeline thread find", () => {
+@@ -2324,6 +2746,51 @@ describe("MessagesTimeline thread find", () => {
    });
  });
  
@@ -3310,7 +3310,7 @@ index d2d45c8e61..f2d7e21f26 100644
  describe("compact reasoning math", () => {
    it.each([
      [
-@@ -2661,6 +3128,53 @@ it("keeps concurrent approvals actionable outside collapsed work and restores se
+@@ -2674,6 +3141,53 @@ it("keeps concurrent approvals actionable outside collapsed work and restores se
    await expect.element(screen.getByText("Open the current tab", { exact: true })).toBeVisible();
  });
  
@@ -5157,10 +5157,10 @@ index 0000000000..5ebfec8b61
 +  );
 +}
 diff --git a/apps/web/src/components/chat/TimelineUserMessageRow.tsx b/apps/web/src/components/chat/TimelineUserMessageRow.tsx
-index 5780791292..9f83f78514 100644
+index 292f7e10e7..d18cbeb3b6 100644
 --- a/apps/web/src/components/chat/TimelineUserMessageRow.tsx
 +++ b/apps/web/src/components/chat/TimelineUserMessageRow.tsx
-@@ -38,6 +38,7 @@ import {
+@@ -39,6 +39,7 @@ import {
    isVideoAttachment,
  } from "../../types";
  import ChatMarkdown from "../ChatMarkdown";
@@ -5168,7 +5168,7 @@ index 5780791292..9f83f78514 100644
  import {
    ArrowRightIcon,
    CalendarClockIcon,
-@@ -1579,6 +1580,7 @@ const UserMessageBody = memo(function UserMessageBody(props: {
+@@ -1584,6 +1585,7 @@ const UserMessageBody = memo(function UserMessageBody(props: {
        cwd={props.markdownCwd}
        threadRef={ctx.threadRef ?? undefined}
        skills={props.skills}
@@ -7729,7 +7729,7 @@ index 06b92febec..9d66213b7e 100644
    using fixture = setup();
    const result = showContextMenuFallback(items);
 diff --git a/apps/web/src/diffPanelStore.ts b/apps/web/src/diffPanelStore.ts
-index 945972c0b3..3fda229500 100644
+index a5990a0442..91ca567fa1 100644
 --- a/apps/web/src/diffPanelStore.ts
 +++ b/apps/web/src/diffPanelStore.ts
 @@ -14,14 +14,19 @@ import { createJSONStorage, persist } from "zustand/middleware";
@@ -7814,7 +7814,7 @@ index 945972c0b3..3fda229500 100644
                  revealRequestId: previous?.kind === "turn" ? previous.revealRequestId + 1 : 1,
                  // A requested file may sit outside the repository the view was narrowed to.
                  ...(requestedPath === null &&
-@@ -225,7 +246,9 @@ export const useDiffPanelStore = create<DiffPanelStoreState>()(
+@@ -223,7 +244,9 @@ export const useDiffPanelStore = create<DiffPanelStoreState>()(
          set({
            byThreadKey: {
              ...state.byThreadKey,
@@ -7838,10 +7838,10 @@ index 3097e9bd07..317648dce2 100644
      sameOptionalArray(left.anchoredMessages, right.anchoredMessages) &&
      sameOptionalMap(left.attachmentUrlById, right.attachmentUrlById) &&
 diff --git a/apps/web/src/i18n/translations/de.json b/apps/web/src/i18n/translations/de.json
-index f9cde1bd2c..2eb08e1bc1 100644
+index 0af874bc2d..0094dd55c3 100644
 --- a/apps/web/src/i18n/translations/de.json
 +++ b/apps/web/src/i18n/translations/de.json
-@@ -9765,8 +9765,6 @@
+@@ -9778,8 +9778,6 @@
    "5247616dc4bf5c38": "Aus",
    "d8f19562174b57a4": "Optionen",
    "3fbd7249c987df12": "Aufwand",
@@ -7850,12 +7850,12 @@ index f9cde1bd2c..2eb08e1bc1 100644
    "1ed68d1bf9db2d7a": "Keine Aufwandsstufen",
    "c4a614427d045f96": "Abbrechen",
    "b4707ca271ed6492": "Ablehnen",
-@@ -23827,5 +23825,31 @@
-   "4b0d04596075e4c8": "Jedes Repository verwendet das Standardkonto. Füge eine Überschreibung hinzu, um für einen Besitzer oder ein Repository eine andere Anmeldung zu verwenden.",
+@@ -23841,5 +23839,31 @@
    "1c62629150f90c20": "Alle Repositorys dieses Besitzers",
    "d474542c17ada902": "Überschreibung hinzufügen",
--  "8077d6efcae6cf94": "Issues werden geladen"
-+  "8077d6efcae6cf94": "Issues werden geladen",
+   "8077d6efcae6cf94": "Issues werden geladen",
+-  "cd87cdd348f8dc82": "Issues konnten nicht geladen werden"
++  "cd87cdd348f8dc82": "Issues konnten nicht geladen werden",
 +  "7c71ab431f9a1840": "Some edits to this file are unavailable.",
 +  "77897f5f1bf382cc": "No recorded diff available for this file.",
 +  "e52fea361d0c5a3b": "Um Genehmigung bitten",
@@ -7884,10 +7884,10 @@ index f9cde1bd2c..2eb08e1bc1 100644
 +  "4f2eea92d1368cf3": "Bearbeitet"
  }
 diff --git a/apps/web/src/i18n/translations/en.json b/apps/web/src/i18n/translations/en.json
-index 7121c53ab9..c07ff1f588 100644
+index 54faf8fa62..23ed20abf0 100644
 --- a/apps/web/src/i18n/translations/en.json
 +++ b/apps/web/src/i18n/translations/en.json
-@@ -9528,8 +9528,6 @@
+@@ -9541,8 +9541,6 @@
    "5247616dc4bf5c38": "Off",
    "d8f19562174b57a4": "Options",
    "3fbd7249c987df12": "Effort",
@@ -7896,12 +7896,12 @@ index 7121c53ab9..c07ff1f588 100644
    "1ed68d1bf9db2d7a": "No effort levels",
    "c4a614427d045f96": "Cancel",
    "b4707ca271ed6492": "Decline",
-@@ -23448,5 +23446,31 @@
-   "4b0d04596075e4c8": "Every repository uses the default account. Add an override to use another login for one owner or repository.",
+@@ -23462,5 +23460,31 @@
    "1c62629150f90c20": "All of this owner's repositories",
    "d474542c17ada902": "Add override",
--  "8077d6efcae6cf94": "Loading issues"
-+  "8077d6efcae6cf94": "Loading issues",
+   "8077d6efcae6cf94": "Loading issues",
+-  "cd87cdd348f8dc82": "Could not load issues"
++  "cd87cdd348f8dc82": "Could not load issues",
 +  "7c71ab431f9a1840": "Some edits to this file are unavailable.",
 +  "77897f5f1bf382cc": "No recorded diff available for this file.",
 +  "e52fea361d0c5a3b": "Ask for approval",
@@ -7930,10 +7930,10 @@ index 7121c53ab9..c07ff1f588 100644
 +  "4f2eea92d1368cf3": "Edited"
  }
 diff --git a/apps/web/src/i18n/translations/es.json b/apps/web/src/i18n/translations/es.json
-index 13b19ad2ec..b36adf4ab9 100644
+index 6c1396b69b..9600741ca6 100644
 --- a/apps/web/src/i18n/translations/es.json
 +++ b/apps/web/src/i18n/translations/es.json
-@@ -9671,8 +9671,6 @@
+@@ -9684,8 +9684,6 @@
    "5247616dc4bf5c38": "Desactivado",
    "d8f19562174b57a4": "Opciones",
    "3fbd7249c987df12": "Esfuerzo",
@@ -7942,12 +7942,12 @@ index 13b19ad2ec..b36adf4ab9 100644
    "1ed68d1bf9db2d7a": "Sin niveles de esfuerzo",
    "c4a614427d045f96": "Cancelar",
    "b4707ca271ed6492": "Rechazar",
-@@ -23756,5 +23754,31 @@
-   "4b0d04596075e4c8": "Todos los repositorios usan la cuenta predeterminada. Añade una anulación para usar otro inicio de sesión en un propietario o repositorio.",
+@@ -23770,5 +23768,31 @@
    "1c62629150f90c20": "Todos los repositorios de este propietario",
    "d474542c17ada902": "Añadir anulación",
--  "8077d6efcae6cf94": "Cargando issues"
-+  "8077d6efcae6cf94": "Cargando issues",
+   "8077d6efcae6cf94": "Cargando issues",
+-  "cd87cdd348f8dc82": "No se pudieron cargar las issues"
++  "cd87cdd348f8dc82": "No se pudieron cargar las issues",
 +  "7c71ab431f9a1840": "Some edits to this file are unavailable.",
 +  "77897f5f1bf382cc": "No recorded diff available for this file.",
 +  "e52fea361d0c5a3b": "Pedir aprobación",
@@ -7976,10 +7976,10 @@ index 13b19ad2ec..b36adf4ab9 100644
 +  "4f2eea92d1368cf3": "Editado"
  }
 diff --git a/apps/web/src/i18n/translations/fr.json b/apps/web/src/i18n/translations/fr.json
-index 4283399903..305329a967 100644
+index 409f9e905a..0c0dbf00d7 100644
 --- a/apps/web/src/i18n/translations/fr.json
 +++ b/apps/web/src/i18n/translations/fr.json
-@@ -9733,8 +9733,6 @@
+@@ -9746,8 +9746,6 @@
    "5247616dc4bf5c38": "Désactivé",
    "d8f19562174b57a4": "Options",
    "3fbd7249c987df12": "Effort",
@@ -7988,12 +7988,12 @@ index 4283399903..305329a967 100644
    "1ed68d1bf9db2d7a": "Aucun niveau d’effort",
    "c4a614427d045f96": "Annuler",
    "b4707ca271ed6492": "Refuser",
-@@ -23864,5 +23862,31 @@
-   "4b0d04596075e4c8": "Chaque dépôt utilise le compte par défaut. Ajoutez un remplacement pour utiliser un autre identifiant pour un propriétaire ou un dépôt.",
+@@ -23878,5 +23876,31 @@
    "1c62629150f90c20": "Tous les dépôts de ce propriétaire",
    "d474542c17ada902": "Ajouter un remplacement",
--  "8077d6efcae6cf94": "Chargement des tickets"
-+  "8077d6efcae6cf94": "Chargement des tickets",
+   "8077d6efcae6cf94": "Chargement des tickets",
+-  "cd87cdd348f8dc82": "Impossible de charger les tickets"
++  "cd87cdd348f8dc82": "Impossible de charger les tickets",
 +  "7c71ab431f9a1840": "Some edits to this file are unavailable.",
 +  "77897f5f1bf382cc": "No recorded diff available for this file.",
 +  "e52fea361d0c5a3b": "Demander mon accord",
@@ -8022,10 +8022,10 @@ index 4283399903..305329a967 100644
 +  "4f2eea92d1368cf3": "Modifié"
  }
 diff --git a/apps/web/src/i18n/translations/ja.json b/apps/web/src/i18n/translations/ja.json
-index f17b88a620..4ef44db8a7 100644
+index 02c13ef9ca..6cfd832b83 100644
 --- a/apps/web/src/i18n/translations/ja.json
 +++ b/apps/web/src/i18n/translations/ja.json
-@@ -9177,8 +9177,6 @@
+@@ -9189,8 +9189,6 @@
    "5247616dc4bf5c38": "オフ",
    "d8f19562174b57a4": "オプション",
    "3fbd7249c987df12": "推論レベル",
@@ -8034,12 +8034,12 @@ index f17b88a620..4ef44db8a7 100644
    "1ed68d1bf9db2d7a": "推論レベルはありません",
    "c4a614427d045f96": "キャンセル",
    "b4707ca271ed6492": "拒否",
-@@ -22682,5 +22680,31 @@
-   "4b0d04596075e4c8": "すべてのリポジトリでデフォルトのアカウントを使用します。オーナーやリポジトリごとに別のログインを使うには、上書きを追加してください。",
+@@ -22695,5 +22693,31 @@
    "1c62629150f90c20": "このオーナーのすべてのリポジトリ",
    "d474542c17ada902": "上書きを追加",
--  "8077d6efcae6cf94": "Issue 一覧を読み込んでいます"
-+  "8077d6efcae6cf94": "Issue 一覧を読み込んでいます",
+   "8077d6efcae6cf94": "Issue 一覧を読み込んでいます",
+-  "cd87cdd348f8dc82": "Issue 一覧を読み込めませんでした"
++  "cd87cdd348f8dc82": "Issue 一覧を読み込めませんでした",
 +  "7c71ab431f9a1840": "Some edits to this file are unavailable.",
 +  "77897f5f1bf382cc": "No recorded diff available for this file.",
 +  "e52fea361d0c5a3b": "承認を求める",
@@ -8068,10 +8068,10 @@ index f17b88a620..4ef44db8a7 100644
 +  "4f2eea92d1368cf3": "編集"
  }
 diff --git a/apps/web/src/i18n/translations/ko.json b/apps/web/src/i18n/translations/ko.json
-index bdb60dc11f..ec078426f1 100644
+index 6731b67151..50deff61e7 100644
 --- a/apps/web/src/i18n/translations/ko.json
 +++ b/apps/web/src/i18n/translations/ko.json
-@@ -9066,8 +9066,6 @@
+@@ -9078,8 +9078,6 @@
    "5247616dc4bf5c38": "꺼짐",
    "d8f19562174b57a4": "옵션",
    "3fbd7249c987df12": "추론 수준",
@@ -8080,12 +8080,12 @@ index bdb60dc11f..ec078426f1 100644
    "1ed68d1bf9db2d7a": "추론 수준 없음",
    "c4a614427d045f96": "취소",
    "b4707ca271ed6492": "거부",
-@@ -22503,5 +22501,31 @@
-   "4b0d04596075e4c8": "모든 저장소가 기본 계정을 사용합니다. 소유자나 저장소별로 다른 로그인을 사용하려면 재정의를 추가하세요.",
+@@ -22516,5 +22514,31 @@
    "1c62629150f90c20": "이 소유자의 모든 저장소",
    "d474542c17ada902": "재정의 추가",
--  "8077d6efcae6cf94": "이슈 목록 불러오는 중"
-+  "8077d6efcae6cf94": "이슈 목록 불러오는 중",
+   "8077d6efcae6cf94": "이슈 목록 불러오는 중",
+-  "cd87cdd348f8dc82": "이슈 목록을 불러올 수 없습니다"
++  "cd87cdd348f8dc82": "이슈 목록을 불러올 수 없습니다",
 +  "7c71ab431f9a1840": "Some edits to this file are unavailable.",
 +  "77897f5f1bf382cc": "No recorded diff available for this file.",
 +  "e52fea361d0c5a3b": "승인 요청",
@@ -8114,10 +8114,10 @@ index bdb60dc11f..ec078426f1 100644
 +  "4f2eea92d1368cf3": "수정됨"
  }
 diff --git a/apps/web/src/i18n/translations/pl.json b/apps/web/src/i18n/translations/pl.json
-index 5958d501fd..95b17a08b3 100644
+index 0dbcc59738..57f33106bd 100644
 --- a/apps/web/src/i18n/translations/pl.json
 +++ b/apps/web/src/i18n/translations/pl.json
-@@ -10657,8 +10657,6 @@
+@@ -10672,8 +10672,6 @@
    "5247616dc4bf5c38": "Wyłączone",
    "d8f19562174b57a4": "Opcje",
    "3fbd7249c987df12": "Wysiłek",
@@ -8126,12 +8126,12 @@ index 5958d501fd..95b17a08b3 100644
    "1ed68d1bf9db2d7a": "Brak poziomów wysiłku",
    "c4a614427d045f96": "Anuluj",
    "b4707ca271ed6492": "Odrzuć",
-@@ -25459,5 +25457,31 @@
-   "4b0d04596075e4c8": "Każde repozytorium używa konta domyślnego. Dodaj nadpisanie, aby użyć innego loginu dla właściciela lub repozytorium.",
+@@ -25475,5 +25473,31 @@
    "1c62629150f90c20": "Wszystkie repozytoria tego właściciela",
    "d474542c17ada902": "Dodaj nadpisanie",
--  "8077d6efcae6cf94": "Wczytywanie zgłoszeń"
-+  "8077d6efcae6cf94": "Wczytywanie zgłoszeń",
+   "8077d6efcae6cf94": "Wczytywanie zgłoszeń",
+-  "cd87cdd348f8dc82": "Nie udało się wczytać zgłoszeń"
++  "cd87cdd348f8dc82": "Nie udało się wczytać zgłoszeń",
 +  "7c71ab431f9a1840": "Some edits to this file are unavailable.",
 +  "77897f5f1bf382cc": "No recorded diff available for this file.",
 +  "e52fea361d0c5a3b": "Pytaj o zgodę",
@@ -8160,10 +8160,10 @@ index 5958d501fd..95b17a08b3 100644
 +  "4f2eea92d1368cf3": "Edytowano"
  }
 diff --git a/apps/web/src/i18n/translations/pt-BR.json b/apps/web/src/i18n/translations/pt-BR.json
-index 13cb836270..be302d4492 100644
+index e536c47fd8..5322bd3faf 100644
 --- a/apps/web/src/i18n/translations/pt-BR.json
 +++ b/apps/web/src/i18n/translations/pt-BR.json
-@@ -9711,8 +9711,6 @@
+@@ -9724,8 +9724,6 @@
    "5247616dc4bf5c38": "Desativado",
    "d8f19562174b57a4": "Opções",
    "3fbd7249c987df12": "Esforço",
@@ -8172,12 +8172,12 @@ index 13cb836270..be302d4492 100644
    "1ed68d1bf9db2d7a": "Nenhum nível de esforço",
    "c4a614427d045f96": "Cancelar",
    "b4707ca271ed6492": "Recusar",
-@@ -23765,5 +23763,31 @@
-   "4b0d04596075e4c8": "Todos os repositórios usam a conta padrão. Adicione uma substituição para usar outro login em um proprietário ou repositório.",
+@@ -23779,5 +23777,31 @@
    "1c62629150f90c20": "Todos os repositórios deste proprietário",
    "d474542c17ada902": "Adicionar substituição",
--  "8077d6efcae6cf94": "Carregando issues"
-+  "8077d6efcae6cf94": "Carregando issues",
+   "8077d6efcae6cf94": "Carregando issues",
+-  "cd87cdd348f8dc82": "Não foi possível carregar as issues"
++  "cd87cdd348f8dc82": "Não foi possível carregar as issues",
 +  "7c71ab431f9a1840": "Some edits to this file are unavailable.",
 +  "77897f5f1bf382cc": "No recorded diff available for this file.",
 +  "e52fea361d0c5a3b": "Pedir aprovação",
@@ -8206,10 +8206,10 @@ index 13cb836270..be302d4492 100644
 +  "4f2eea92d1368cf3": "Editado"
  }
 diff --git a/apps/web/src/i18n/translations/ru.json b/apps/web/src/i18n/translations/ru.json
-index 7ec5257abd..5278be0bd6 100644
+index 8960debf68..0aedcdfb14 100644
 --- a/apps/web/src/i18n/translations/ru.json
 +++ b/apps/web/src/i18n/translations/ru.json
-@@ -10575,8 +10575,6 @@
+@@ -10590,8 +10590,6 @@
    "5247616dc4bf5c38": "Выкл.",
    "d8f19562174b57a4": "Параметры",
    "3fbd7249c987df12": "Усилие",
@@ -8218,12 +8218,12 @@ index 7ec5257abd..5278be0bd6 100644
    "1ed68d1bf9db2d7a": "Нет уровней усилия",
    "c4a614427d045f96": "Отменить",
    "b4707ca271ed6492": "Отклонить",
-@@ -25299,5 +25297,31 @@
-   "4b0d04596075e4c8": "Все репозитории используют аккаунт по умолчанию. Добавьте переопределение, чтобы использовать другой вход для владельца или репозитория.",
+@@ -25315,5 +25313,31 @@
    "1c62629150f90c20": "Все репозитории этого владельца",
    "d474542c17ada902": "Добавить переопределение",
--  "8077d6efcae6cf94": "Загрузка issues"
-+  "8077d6efcae6cf94": "Загрузка issues",
+   "8077d6efcae6cf94": "Загрузка issues",
+-  "cd87cdd348f8dc82": "Не удалось загрузить issues"
++  "cd87cdd348f8dc82": "Не удалось загрузить issues",
 +  "7c71ab431f9a1840": "Some edits to this file are unavailable.",
 +  "77897f5f1bf382cc": "No recorded diff available for this file.",
 +  "e52fea361d0c5a3b": "Запрашивать одобрение",
@@ -8252,10 +8252,10 @@ index 7ec5257abd..5278be0bd6 100644
 +  "4f2eea92d1368cf3": "Изменено"
  }
 diff --git a/apps/web/src/i18n/translations/sv.json b/apps/web/src/i18n/translations/sv.json
-index 9c8791cb6a..8e58b8d10f 100644
+index f7c4ec2a97..8d78ec9b4f 100644
 --- a/apps/web/src/i18n/translations/sv.json
 +++ b/apps/web/src/i18n/translations/sv.json
-@@ -9627,8 +9627,6 @@
+@@ -9640,8 +9640,6 @@
    "5247616dc4bf5c38": "Av",
    "d8f19562174b57a4": "Alternativ",
    "3fbd7249c987df12": "Ansträngning",
@@ -8264,12 +8264,12 @@ index 9c8791cb6a..8e58b8d10f 100644
    "1ed68d1bf9db2d7a": "Inga ansträngningsnivåer",
    "c4a614427d045f96": "Avbryt",
    "b4707ca271ed6492": "Avböj",
-@@ -23589,5 +23587,31 @@
-   "4b0d04596075e4c8": "Alla repon använder standardkontot. Lägg till en åsidosättning för att använda en annan inloggning för en ägare eller ett repo.",
+@@ -23603,5 +23601,31 @@
    "1c62629150f90c20": "Alla repon som ägaren har",
    "d474542c17ada902": "Lägg till åsidosättning",
--  "8077d6efcae6cf94": "Läser in ärenden"
-+  "8077d6efcae6cf94": "Läser in ärenden",
+   "8077d6efcae6cf94": "Läser in ärenden",
+-  "cd87cdd348f8dc82": "Kunde inte läsa in ärenden"
++  "cd87cdd348f8dc82": "Kunde inte läsa in ärenden",
 +  "7c71ab431f9a1840": "Some edits to this file are unavailable.",
 +  "77897f5f1bf382cc": "No recorded diff available for this file.",
 +  "e52fea361d0c5a3b": "Be om godkännande",
@@ -8298,10 +8298,10 @@ index 9c8791cb6a..8e58b8d10f 100644
 +  "4f2eea92d1368cf3": "Redigerad"
  }
 diff --git a/apps/web/src/i18n/translations/zh.json b/apps/web/src/i18n/translations/zh.json
-index 42d2844445..9a89d565a0 100644
+index 6195ab7a97..27db9a76e0 100644
 --- a/apps/web/src/i18n/translations/zh.json
 +++ b/apps/web/src/i18n/translations/zh.json
-@@ -8866,8 +8866,6 @@
+@@ -8878,8 +8878,6 @@
    "5247616dc4bf5c38": "关闭",
    "d8f19562174b57a4": "选项",
    "3fbd7249c987df12": "推理强度",
@@ -8310,12 +8310,12 @@ index 42d2844445..9a89d565a0 100644
    "1ed68d1bf9db2d7a": "没有可选的推理强度",
    "c4a614427d045f96": "取消",
    "b4707ca271ed6492": "拒绝",
-@@ -22113,5 +22111,31 @@
-   "4b0d04596075e4c8": "所有仓库都使用默认账户。添加覆盖即可为某个所有者或仓库使用其他登录账户。",
+@@ -22126,5 +22124,31 @@
    "1c62629150f90c20": "此所有者的所有仓库",
    "d474542c17ada902": "添加覆盖",
--  "8077d6efcae6cf94": "正在加载 issues"
-+  "8077d6efcae6cf94": "正在加载 issues",
+   "8077d6efcae6cf94": "正在加载 issues",
+-  "cd87cdd348f8dc82": "无法加载 issues"
++  "cd87cdd348f8dc82": "无法加载 issues",
 +  "7c71ab431f9a1840": "Some edits to this file are unavailable.",
 +  "77897f5f1bf382cc": "No recorded diff available for this file.",
 +  "e52fea361d0c5a3b": "请求批准",

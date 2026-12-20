@@ -1,1 +1,0 @@
-import{n as e}from"./IntegrationsSettings-9EM4WVbt.js";var t=e;export{t as component};

@@ -1,1 +1,0 @@
-import{ih as e}from"./ownerWindow-CC2uZ5bx.js";var t=e(`minus`,[[`path`,{d:`M5 12h14`,key:`1ays0h`}]]);export{t};
