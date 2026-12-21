@@ -1,8 +1,8 @@
 diff --git a/apps/web/src/components/ChatMarkdown.browser.test.tsx b/apps/web/src/components/ChatMarkdown.browser.test.tsx
-index b56e6e5b57..e14067412c 100644
+index e3989399ef..bea613b565 100644
 --- a/apps/web/src/components/ChatMarkdown.browser.test.tsx
 +++ b/apps/web/src/components/ChatMarkdown.browser.test.tsx
-@@ -572,6 +572,21 @@ function buttonsLabelled(container: HTMLElement, label: string) {
+@@ -599,6 +599,21 @@ function buttonsLabelled(container: HTMLElement, label: string) {
    );
  }
  
@@ -125,7 +125,7 @@ index f9a500eb62..5ce6feb1fb 100644
              markdown={markdown}
              cache={!props.isStreaming}
 diff --git a/apps/web/src/components/ChatView.browser.test.tsx b/apps/web/src/components/ChatView.browser.test.tsx
-index 38db24ffaa..0a95ecc4a0 100644
+index 8a9e37d2f5..2141483c32 100644
 --- a/apps/web/src/components/ChatView.browser.test.tsx
 +++ b/apps/web/src/components/ChatView.browser.test.tsx
 @@ -6,7 +6,9 @@ import {
@@ -741,7 +741,7 @@ index 9dd8970d36..cf658f3bf8 100644
    using context = setup("origin/orphan");
    state.diffFilesCollapsed = true;
 diff --git a/apps/web/src/components/DiffPanel.tsx b/apps/web/src/components/DiffPanel.tsx
-index 8696f77615..7cb5155cd8 100644
+index a50df059f7..8b7f843f3a 100644
 --- a/apps/web/src/components/DiffPanel.tsx
 +++ b/apps/web/src/components/DiffPanel.tsx
 @@ -139,6 +139,7 @@ import { createGitDiffFileContentsLoader } from "../lib/diffFileContents";
@@ -2817,7 +2817,7 @@ index 8370d99b12..5ffc7d4606 100644
    const brandIcon = sourceControlHostIcon(host);
    const faviconUrl = brandIcon ? null : faviconUrlForOrigin(`https://${host}`);
 diff --git a/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx b/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
-index 8418036ec3..ef0858cba9 100644
+index 8418036ec3..3189fb8149 100644
 --- a/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
 +++ b/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
 @@ -16,6 +16,7 @@ import {
@@ -3287,7 +3287,7 @@ index 8418036ec3..ef0858cba9 100644
    it("shows empty answers to a question in the row and its details", async () => {
      setup();
      await using screen = await renderTimeline(
-@@ -2327,6 +2749,51 @@ describe("MessagesTimeline thread find", () => {
+@@ -2327,6 +2749,52 @@ describe("MessagesTimeline thread find", () => {
    });
  });
  
@@ -3297,7 +3297,7 @@ index 8418036ec3..ef0858cba9 100644
 +  const timeline = (entries: Entry[]) => (
 +    <MessagesTimeline {...props} isWorking runningRunId={runId} timelineEntries={entries} />
 +  );
-+  const summary = "Refining service dependencies";
++  const summary = "مراجعة تبعيات الخدمة";
 +  const reasoning = (detail: string) =>
 +    work("reasoning", {
 +      runId,
@@ -3314,6 +3314,7 @@ index 8418036ec3..ef0858cba9 100644
 +  expect(live().textContent).toContain("Thinking");
 +  await screen.rerender(timeline([entry]));
 +  await vi.waitFor(() => expect(live().textContent).toBe(summary));
++  expect(live().querySelector('[dir="rtl"]')?.textContent).toBe(summary);
 +  await click(screen.button(summary));
 +  await vi.waitFor(() => expect(screen.text()).toContain("Checking the dependency graph."));
 +  expect(live().textContent).toBe("Thinking");
@@ -3333,13 +3334,13 @@ index 8418036ec3..ef0858cba9 100644
 +    ]),
 +  );
 +  await vi.waitFor(() => expect(live().textContent).toContain("vitest"));
-+  expect(live().textContent).toContain(summary);
++  expect(live().querySelector('[dir="rtl"]')?.textContent).toBe(summary);
 +});
 +
  describe("compact reasoning math", () => {
    it.each([
      [
-@@ -2677,6 +3144,53 @@ it("keeps concurrent approvals actionable outside collapsed work and restores se
+@@ -2677,6 +3145,53 @@ it("keeps concurrent approvals actionable outside collapsed work and restores se
    await expect.element(screen.getByText("Open the current tab", { exact: true })).toBeVisible();
  });
  
@@ -5207,7 +5208,7 @@ index 89fb3b34c1..511c54fb03 100644
        lineBreaks
        parseRawHtml={false}
 diff --git a/apps/web/src/components/chat/TimelineWorkEntryRow.tsx b/apps/web/src/components/chat/TimelineWorkEntryRow.tsx
-index 5d75e21515..1770eebad5 100644
+index cd657f0391..535f8c85c6 100644
 --- a/apps/web/src/components/chat/TimelineWorkEntryRow.tsx
 +++ b/apps/web/src/components/chat/TimelineWorkEntryRow.tsx
 @@ -1,5 +1,6 @@
@@ -5241,7 +5242,7 @@ index 5d75e21515..1770eebad5 100644
  import type { SideThreadOpenIntent } from "@t3tools/client-runtime/side-thread";
  import { Button, InlineButton } from "../ui/button";
  import { useSideThreadTrigger } from "../../hooks/useSideThreadTrigger";
-@@ -355,7 +350,22 @@ type WorkEntryRowProps = {
+@@ -356,7 +351,22 @@ type WorkEntryRowProps = {
  };
  
  export const SimpleWorkEntryRow = memo(function SimpleWorkEntryRow(props: WorkEntryRowProps) {
@@ -5265,7 +5266,7 @@ index 5d75e21515..1770eebad5 100644
    const childThreadId =
      item?.type === "notification" ? notificationChildThreadId(item.source) : undefined;
    if (item?.type !== "notification" || childThreadId === undefined) {
-@@ -433,16 +443,27 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
+@@ -434,16 +444,27 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
    const expandedEntries =
      groupView?.state.expandedEntries ?? ctx.workGroupViewState.expandedEntries;
    const [expanded, setExpanded] = useState(() => expandedEntries.has(workEntry.id));
@@ -5295,7 +5296,7 @@ index 5d75e21515..1770eebad5 100644
      setExpanded(next);
      syncLayout();
    };
-@@ -460,15 +481,22 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
+@@ -463,15 +484,22 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
    const labelOnly = item !== undefined && inspectorRepeatsLabel(item, previewText);
    // An opened edit row wraps a cut-off file name, since its panel no longer repeats the path.
    const opensFileName = expanded && item?.type === "file_change";
@@ -5322,7 +5323,7 @@ index 5d75e21515..1770eebad5 100644
    const wrapLabel = expanded && (labelOnly || (opensFileName && labelCutOff));
    const selectableLabel = wrapLabel || opensFileName;
    const commandNotice =
-@@ -647,7 +675,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
+@@ -650,7 +678,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
        viewedImage,
      );
    const expandedBody =
@@ -5331,7 +5332,7 @@ index 5d75e21515..1770eebad5 100644
        ? plainOutput !== undefined
          ? plainOutput
          : buildToolCallExpandedBody(
-@@ -743,6 +771,8 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
+@@ -746,6 +774,8 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
            : undefined
        }
        toggle={rowToggleProps}
@@ -5340,7 +5341,7 @@ index 5d75e21515..1770eebad5 100644
        wrapLabel={wrapLabel}
        icon={
          <span
-@@ -853,28 +883,10 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
+@@ -857,28 +887,10 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
            !toolIconAcceptsTint(entryToolIcon) ? (
              <XIcon aria-hidden className={cn("size-3 shrink-0", failedToolIconClassName)} />
            ) : null}
@@ -5370,7 +5371,7 @@ index 5d75e21515..1770eebad5 100644
          <WorkLogDetails kind="media">
            <ChatMarkdownAssetImage
              environmentId={threadRef.environmentId}
-@@ -887,18 +899,18 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
+@@ -891,18 +903,18 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
            />
          </WorkLogDetails>
        ) : null}
@@ -5394,7 +5395,7 @@ index 5d75e21515..1770eebad5 100644
        !labelOnly &&
        !workEntry.questionAnswer &&
 diff --git a/apps/web/src/components/chat/TimelineWorkGroupRows.tsx b/apps/web/src/components/chat/TimelineWorkGroupRows.tsx
-index d148b0ef74..53814bfdfb 100644
+index 32dfd14fa7..33adac2e0a 100644
 --- a/apps/web/src/components/chat/TimelineWorkGroupRows.tsx
 +++ b/apps/web/src/components/chat/TimelineWorkGroupRows.tsx
 @@ -4,7 +4,7 @@ import {
@@ -5415,7 +5416,20 @@ index d148b0ef74..53814bfdfb 100644
  import { Button } from "../ui/button";
  import { getVirtualizedScrollFadeClassName } from "../ui/scroll-area";
  import {
-@@ -128,7 +128,7 @@ function WorkingTimer({ createdAt }: { createdAt: string }) {
+@@ -63,11 +63,7 @@ import {
+   ReasoningTraceContent,
+   SimpleWorkEntryRow,
+ } from "./TimelineWorkEntryRow";
+-import {
+-  sliceThoughtPreviewSource,
+-  thoughtPreviewDirection,
+-  thoughtPreviewMarkdown,
+-} from "./TimelineWorkEntryRow.logic";
++import { sliceThoughtPreviewSource, thoughtPreviewMarkdown } from "./TimelineWorkEntryRow.logic";
+ import { formatWorkingTimerNow } from "./TimelineWorkGroupRows.logic";
+ import { useMcpServerIcon } from "./McpServerIconsContext";
+ 
+@@ -133,7 +129,7 @@ function WorkingTimer({ createdAt }: { createdAt: string }) {
    );
  }
  
@@ -5424,7 +5438,7 @@ index d148b0ef74..53814bfdfb 100644
  const workGroupOverflowAllowance = 2 * groupedWorkEntryHeight;
  const workGroupOverflowAllowanceVar = "--work-group-overflow-allowance";
  
-@@ -196,6 +196,7 @@ function ExpandedWorkGroupEntries({
+@@ -201,6 +197,7 @@ function ExpandedWorkGroupEntries({
    const [restoringPosition, setRestoringPosition] = useState(initialScrollIndex !== undefined);
    const listRef = useRef<LegendListRef>(null);
    const [expandedContentHeight, setExpandedContentHeight] = useState(0);
@@ -5432,7 +5446,7 @@ index d148b0ef74..53814bfdfb 100644
    const [fades, setFades] = useState({ top: false, bottom: false, viewportHeight: 0 });
    const [appendState, setAppendState] = useState({ entries, follow: false });
    // Capture the pre-change edge once per incoming array, before new layout
-@@ -213,7 +214,7 @@ function ExpandedWorkGroupEntries({
+@@ -218,7 +215,7 @@ function ExpandedWorkGroupEntries({
    const groupView = {
      state: viewState,
      viewedImages,
@@ -5441,7 +5455,7 @@ index d148b0ef74..53814bfdfb 100644
    };
    const updateScrollFades = useStableCallback(() => {
      const element = listRef.current?.getScrollableNode();
-@@ -287,15 +288,25 @@ function ExpandedWorkGroupEntries({
+@@ -292,15 +289,25 @@ function ExpandedWorkGroupEntries({
    }, [updateScrollFades]);
  
    const renderEntry = ({ item }: { item: TimelineWorkEntry }) => (
@@ -5470,7 +5484,7 @@ index d148b0ef74..53814bfdfb 100644
        if (state?.indexByKey(entryId) === undefined) continue;
        height += Math.max(
          0,
-@@ -303,7 +314,7 @@ function ExpandedWorkGroupEntries({
+@@ -308,7 +315,7 @@ function ExpandedWorkGroupEntries({
        );
      }
      setExpandedContentHeight(height);
@@ -5479,7 +5493,7 @@ index d148b0ef74..53814bfdfb 100644
  
    // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- reads expanded row sizes from LegendList's measured state after layout
    useLayoutEffect(updateExpandedContentHeight, [entries, updateExpandedContentHeight]);
-@@ -369,7 +380,6 @@ export function WorkDisclosure({
+@@ -374,7 +381,6 @@ export function WorkDisclosure({
  }) {
    const gt = useGT();
    const count = agents?.running ?? 0;
@@ -5487,7 +5501,7 @@ index d148b0ef74..53814bfdfb 100644
    return (
      <button
        type="button"
-@@ -389,7 +399,7 @@ export function WorkDisclosure({
+@@ -394,7 +400,7 @@ export function WorkDisclosure({
            </>
          ) : null}
        </span>
@@ -5496,7 +5510,7 @@ index d148b0ef74..53814bfdfb 100644
      </button>
    );
  }
-@@ -544,6 +554,7 @@ export function ThinkingTimelineRow({ row }: { row: Extract<TimelineRow, { kind:
+@@ -550,6 +556,7 @@ export function ThinkingTimelineRow({ row }: { row: Extract<TimelineRow, { kind:
        onClick={() => ctx.onToggleWorkGroup(groupId, row.id)}
      >
        {activity}
@@ -5504,7 +5518,7 @@ index d148b0ef74..53814bfdfb 100644
      </button>
    );
  }
-@@ -692,11 +703,52 @@ export function LiveWorkEntryTimelineRow({
+@@ -706,15 +713,55 @@ export function LiveWorkEntryTimelineRow({
    if (pendingApproval) return <TimelinePendingApprovalRow approval={pendingApproval} />;
  
    const failed = workEntryDisplayIndicatesToolFailure(row.entry);
@@ -5517,6 +5531,10 @@ index d148b0ef74..53814bfdfb 100644
 +      ? liveThoughtLine(sliceThoughtPreviewSource(thought.detail ?? ""))
        : "";
 -  const thoughtIsStatus = thoughtLine !== "" && row.entry === row.thought;
+-  const thoughtPreview =
+-    !thoughtIsStatus && row.entry.itemType === "reasoning"
+-      ? sliceThoughtPreviewSource(row.entry.detail ?? label)
+-      : null;
 +  const thoughtIcon = (
 +    <span className="flex size-4 items-center justify-center text-icon-muted">
 +      <ToolActivityIconView
@@ -5549,7 +5567,10 @@ index d148b0ef74..53814bfdfb 100644
 +        onClick={toggle}
 +        icon={thoughtIcon}
 +        label={
-+          <span className={cn("line-clamp-4", row.active && "live-tool-shine")}>
++          <span
++            className={cn("line-clamp-4 w-fit text-start", row.active && "live-tool-shine")}
++            dir={thoughtLine ? textDirection(thoughtLine) : undefined}
++          >
 +            {thoughtPreview ?? (row.active ? gt`Thinking` : gt`Thought`)}
 +          </span>
 +        }
@@ -5560,7 +5581,7 @@ index d148b0ef74..53814bfdfb 100644
  
    return (
      <button
-@@ -711,65 +763,25 @@ export function LiveWorkEntryTimelineRow({
+@@ -729,66 +776,29 @@ export function LiveWorkEntryTimelineRow({
            : undefined
        }
        aria-expanded={row.expanded}
@@ -5580,8 +5601,9 @@ index d148b0ef74..53814bfdfb 100644
 -              />
 -            </span>
 -          }
--          label={
--            <span className="line-clamp-4">
++          icon={thoughtIcon}
+           label={
+             <span className="line-clamp-4 w-fit text-start" dir={textDirection(thoughtLine)}>
 -              <ChatMarkdown
 -                inline
 -                text={escapeAsterisksOutsideMath(thoughtLine)}
@@ -5589,10 +5611,9 @@ index d148b0ef74..53814bfdfb 100644
 -                parseRawHtml={false}
 -                extensions={thoughtPreviewMarkdown(gt`Thought`, "text")}
 -              />
--            </span>
--          }
-+          icon={thoughtIcon}
-+          label={<span className="line-clamp-4">{thoughtPreview}</span>}
++              {thoughtPreview}
+             </span>
+           }
            wrapLabel
          />
 -      ) : null}
@@ -5604,10 +5625,10 @@ index d148b0ef74..53814bfdfb 100644
 -            ) : (
 -              gt`Thought`
 -            )
--          ) : row.entry.itemType === "reasoning" ? (
+-          ) : thoughtPreview !== null ? (
 -            <ChatMarkdown
 -              inline
--              text={sliceThoughtPreviewSource(row.entry.detail ?? label)}
+-              text={thoughtPreview}
 -              cwd={ctx.markdownCwd}
 -              parseRawHtml={false}
 -              extensions={
@@ -5622,6 +5643,7 @@ index d148b0ef74..53814bfdfb 100644
 -            label
 -          )
 -        }
+-        dir={thoughtPreview === null ? undefined : thoughtPreviewDirection(thoughtPreview)}
 -        iconName={workEntryIconName(row.entry)}
 -        toolIcon={row.entry.toolIcon ?? row.entry.toolSource?.icon ?? serverIcon}
 -        failed={failed}
@@ -5641,7 +5663,7 @@ index d148b0ef74..53814bfdfb 100644
      </button>
    );
  }
-@@ -809,6 +821,7 @@ function WorkGroupHeader(props: {
+@@ -828,6 +838,7 @@ function WorkGroupHeader(props: {
    return (
      <WorkLogButton
        aria-label={props.failed ? gt`${{ label: props.label }}, tool call failed` : props.label}
@@ -7882,7 +7904,7 @@ index 3097e9bd07..317648dce2 100644
      sameOptionalArray(left.anchoredMessages, right.anchoredMessages) &&
      sameOptionalMap(left.attachmentUrlById, right.attachmentUrlById) &&
 diff --git a/apps/web/src/i18n/translations/de.json b/apps/web/src/i18n/translations/de.json
-index 60c1091f30..5c750bcfc3 100644
+index 793033f24b..7e40f5257a 100644
 --- a/apps/web/src/i18n/translations/de.json
 +++ b/apps/web/src/i18n/translations/de.json
 @@ -9790,8 +9790,6 @@
@@ -7894,7 +7916,7 @@ index 60c1091f30..5c750bcfc3 100644
    "1ed68d1bf9db2d7a": "Keine Aufwandsstufen",
    "c4a614427d045f96": "Abbrechen",
    "b4707ca271ed6492": "Ablehnen",
-@@ -23995,5 +23993,31 @@
+@@ -23997,5 +23995,31 @@
    "c92bbabf1eecd3d7": "Beitrittsanfragen für T3 Connect",
    "af82430ae1f4707a": "Benachrichtigen, wenn eine Maschine beitreten möchte. Wenn du die Benachrichtigung schließt oder die Anfrage ablehnst, erhältst du 24 Stunden lang keine neuen Benachrichtigungen.",
    "01a419e11bbdf6df": "Maschine hinzufügen",
@@ -7928,7 +7950,7 @@ index 60c1091f30..5c750bcfc3 100644
 +  "4f2eea92d1368cf3": "Bearbeitet"
  }
 diff --git a/apps/web/src/i18n/translations/en.json b/apps/web/src/i18n/translations/en.json
-index 87036cc3b3..b0480d9493 100644
+index 21f894bfcb..7bd5eec5bd 100644
 --- a/apps/web/src/i18n/translations/en.json
 +++ b/apps/web/src/i18n/translations/en.json
 @@ -9553,8 +9553,6 @@
@@ -7940,7 +7962,7 @@ index 87036cc3b3..b0480d9493 100644
    "1ed68d1bf9db2d7a": "No effort levels",
    "c4a614427d045f96": "Cancel",
    "b4707ca271ed6492": "Decline",
-@@ -23616,5 +23614,31 @@
+@@ -23618,5 +23616,31 @@
    "c92bbabf1eecd3d7": "T3 Connect join requests",
    "af82430ae1f4707a": "Show a notification when a machine asks to join. Dismissing or rejecting a request silences new notifications for 24 hours.",
    "01a419e11bbdf6df": "Add machine",
@@ -7974,7 +7996,7 @@ index 87036cc3b3..b0480d9493 100644
 +  "4f2eea92d1368cf3": "Edited"
  }
 diff --git a/apps/web/src/i18n/translations/es.json b/apps/web/src/i18n/translations/es.json
-index 90f411f48b..3100910789 100644
+index fe9e63e4fa..12630c91f2 100644
 --- a/apps/web/src/i18n/translations/es.json
 +++ b/apps/web/src/i18n/translations/es.json
 @@ -9696,8 +9696,6 @@
@@ -7986,7 +8008,7 @@ index 90f411f48b..3100910789 100644
    "1ed68d1bf9db2d7a": "Sin niveles de esfuerzo",
    "c4a614427d045f96": "Cancelar",
    "b4707ca271ed6492": "Rechazar",
-@@ -23924,5 +23922,31 @@
+@@ -23926,5 +23924,31 @@
    "c92bbabf1eecd3d7": "Solicitudes de acceso a T3 Connect",
    "af82430ae1f4707a": "Recibe una notificación cuando una máquina solicite unirse. Si descartas la notificación o rechazas la solicitud, se silenciarán las notificaciones durante 24 horas.",
    "01a419e11bbdf6df": "Añadir máquina",
@@ -8020,7 +8042,7 @@ index 90f411f48b..3100910789 100644
 +  "4f2eea92d1368cf3": "Editado"
  }
 diff --git a/apps/web/src/i18n/translations/fr.json b/apps/web/src/i18n/translations/fr.json
-index 21d67cfeaf..38be7a47c2 100644
+index d05d1b1899..9f896b3604 100644
 --- a/apps/web/src/i18n/translations/fr.json
 +++ b/apps/web/src/i18n/translations/fr.json
 @@ -9758,8 +9758,6 @@
@@ -8032,7 +8054,7 @@ index 21d67cfeaf..38be7a47c2 100644
    "1ed68d1bf9db2d7a": "Aucun niveau d’effort",
    "c4a614427d045f96": "Annuler",
    "b4707ca271ed6492": "Refuser",
-@@ -24032,5 +24030,31 @@
+@@ -24034,5 +24032,31 @@
    "c92bbabf1eecd3d7": "Demandes d’accès à T3 Connect",
    "af82430ae1f4707a": "Afficher une notification lorsqu’une machine demande à rejoindre T3 Connect. Fermer la notification ou refuser la demande suspend les notifications pendant 24 heures.",
    "01a419e11bbdf6df": "Ajouter une machine",
@@ -8066,7 +8088,7 @@ index 21d67cfeaf..38be7a47c2 100644
 +  "4f2eea92d1368cf3": "Modifié"
  }
 diff --git a/apps/web/src/i18n/translations/ja.json b/apps/web/src/i18n/translations/ja.json
-index 4be4a47dbf..2b92be7e41 100644
+index d1818c8e5a..0d6cefae0e 100644
 --- a/apps/web/src/i18n/translations/ja.json
 +++ b/apps/web/src/i18n/translations/ja.json
 @@ -9201,8 +9201,6 @@
@@ -8078,7 +8100,7 @@ index 4be4a47dbf..2b92be7e41 100644
    "1ed68d1bf9db2d7a": "推論レベルはありません",
    "c4a614427d045f96": "キャンセル",
    "b4707ca271ed6492": "拒否",
-@@ -22843,5 +22841,31 @@
+@@ -22845,5 +22843,31 @@
    "c92bbabf1eecd3d7": "T3 Connect への参加リクエスト",
    "af82430ae1f4707a": "マシンから参加リクエストが届いたときに通知します。通知を閉じるかリクエストを拒否すると、24 時間は新しい通知が表示されません。",
    "01a419e11bbdf6df": "マシンを追加",
@@ -8112,7 +8134,7 @@ index 4be4a47dbf..2b92be7e41 100644
 +  "4f2eea92d1368cf3": "編集"
  }
 diff --git a/apps/web/src/i18n/translations/ko.json b/apps/web/src/i18n/translations/ko.json
-index fe62c3a901..8c64e731c7 100644
+index 82497121c3..a31e3563d1 100644
 --- a/apps/web/src/i18n/translations/ko.json
 +++ b/apps/web/src/i18n/translations/ko.json
 @@ -9090,8 +9090,6 @@
@@ -8124,7 +8146,7 @@ index fe62c3a901..8c64e731c7 100644
    "1ed68d1bf9db2d7a": "추론 수준 없음",
    "c4a614427d045f96": "취소",
    "b4707ca271ed6492": "거부",
-@@ -22664,5 +22662,31 @@
+@@ -22666,5 +22664,31 @@
    "c92bbabf1eecd3d7": "T3 Connect 참여 요청",
    "af82430ae1f4707a": "기기가 참여를 요청하면 알림을 표시합니다. 알림을 닫거나 요청을 거부하면 24시간 동안 새 알림이 표시되지 않습니다.",
    "01a419e11bbdf6df": "기기 추가",
@@ -8158,7 +8180,7 @@ index fe62c3a901..8c64e731c7 100644
 +  "4f2eea92d1368cf3": "수정됨"
  }
 diff --git a/apps/web/src/i18n/translations/pl.json b/apps/web/src/i18n/translations/pl.json
-index 685da5810d..e57eceba87 100644
+index 911a409f16..ca327e9403 100644
 --- a/apps/web/src/i18n/translations/pl.json
 +++ b/apps/web/src/i18n/translations/pl.json
 @@ -10684,8 +10684,6 @@
@@ -8170,7 +8192,7 @@ index 685da5810d..e57eceba87 100644
    "1ed68d1bf9db2d7a": "Brak poziomów wysiłku",
    "c4a614427d045f96": "Anuluj",
    "b4707ca271ed6492": "Odrzuć",
-@@ -25637,5 +25635,31 @@
+@@ -25639,5 +25637,31 @@
    "c92bbabf1eecd3d7": "Prośby o dołączenie do T3 Connect",
    "af82430ae1f4707a": "Wyświetl powiadomienie, gdy maszyna poprosi o dołączenie. Zamknięcie powiadomienia lub odrzucenie prośby wycisza nowe powiadomienia na 24 godziny.",
    "01a419e11bbdf6df": "Dodaj maszynę",
@@ -8204,7 +8226,7 @@ index 685da5810d..e57eceba87 100644
 +  "4f2eea92d1368cf3": "Edytowano"
  }
 diff --git a/apps/web/src/i18n/translations/pt-BR.json b/apps/web/src/i18n/translations/pt-BR.json
-index 98c353a11a..126ae7b07a 100644
+index 417f1c9681..3b550c5cf3 100644
 --- a/apps/web/src/i18n/translations/pt-BR.json
 +++ b/apps/web/src/i18n/translations/pt-BR.json
 @@ -9736,8 +9736,6 @@
@@ -8216,7 +8238,7 @@ index 98c353a11a..126ae7b07a 100644
    "1ed68d1bf9db2d7a": "Nenhum nível de esforço",
    "c4a614427d045f96": "Cancelar",
    "b4707ca271ed6492": "Recusar",
-@@ -23933,5 +23931,31 @@
+@@ -23935,5 +23933,31 @@
    "c92bbabf1eecd3d7": "Solicitações de entrada no T3 Connect",
    "af82430ae1f4707a": "Mostrar uma notificação quando uma máquina solicitar acesso. Dispensar a notificação ou rejeitar a solicitação silencia novas notificações por 24 horas.",
    "01a419e11bbdf6df": "Adicionar máquina",
@@ -8250,7 +8272,7 @@ index 98c353a11a..126ae7b07a 100644
 +  "4f2eea92d1368cf3": "Editado"
  }
 diff --git a/apps/web/src/i18n/translations/ru.json b/apps/web/src/i18n/translations/ru.json
-index 2661378849..ef2f2a9d66 100644
+index fb909aa4c6..c912b39974 100644
 --- a/apps/web/src/i18n/translations/ru.json
 +++ b/apps/web/src/i18n/translations/ru.json
 @@ -10602,8 +10602,6 @@
@@ -8262,7 +8284,7 @@ index 2661378849..ef2f2a9d66 100644
    "1ed68d1bf9db2d7a": "Нет уровней усилия",
    "c4a614427d045f96": "Отменить",
    "b4707ca271ed6492": "Отклонить",
-@@ -25480,5 +25478,31 @@
+@@ -25482,5 +25480,31 @@
    "c92bbabf1eecd3d7": "Запросы на подключение к T3 Connect",
    "af82430ae1f4707a": "Показывать уведомление, когда машина запрашивает подключение. Если закрыть уведомление или отклонить запрос, новые уведомления не будут появляться в течение 24 часов.",
    "01a419e11bbdf6df": "Добавить машину",
@@ -8296,7 +8318,7 @@ index 2661378849..ef2f2a9d66 100644
 +  "4f2eea92d1368cf3": "Изменено"
  }
 diff --git a/apps/web/src/i18n/translations/sv.json b/apps/web/src/i18n/translations/sv.json
-index 582787de5e..16bdcfa126 100644
+index 579cf09292..279b47375d 100644
 --- a/apps/web/src/i18n/translations/sv.json
 +++ b/apps/web/src/i18n/translations/sv.json
 @@ -9652,8 +9652,6 @@
@@ -8308,7 +8330,7 @@ index 582787de5e..16bdcfa126 100644
    "1ed68d1bf9db2d7a": "Inga ansträngningsnivåer",
    "c4a614427d045f96": "Avbryt",
    "b4707ca271ed6492": "Avböj",
-@@ -23757,5 +23755,31 @@
+@@ -23759,5 +23757,31 @@
    "c92bbabf1eecd3d7": "Förfrågningar om att gå med i T3 Connect",
    "af82430ae1f4707a": "Visa en avisering när en maskin vill ansluta. Om du stänger aviseringen eller avslår förfrågan tystas nya aviseringar i 24 timmar.",
    "01a419e11bbdf6df": "Lägg till maskin",
@@ -8342,7 +8364,7 @@ index 582787de5e..16bdcfa126 100644
 +  "4f2eea92d1368cf3": "Redigerad"
  }
 diff --git a/apps/web/src/i18n/translations/zh.json b/apps/web/src/i18n/translations/zh.json
-index 2269572691..adf8dae989 100644
+index d09fdb8d74..dd75099c19 100644
 --- a/apps/web/src/i18n/translations/zh.json
 +++ b/apps/web/src/i18n/translations/zh.json
 @@ -8890,8 +8890,6 @@
@@ -8354,7 +8376,7 @@ index 2269572691..adf8dae989 100644
    "1ed68d1bf9db2d7a": "没有可选的推理强度",
    "c4a614427d045f96": "取消",
    "b4707ca271ed6492": "拒绝",
-@@ -22272,5 +22270,31 @@
+@@ -22274,5 +22272,31 @@
    "c92bbabf1eecd3d7": "T3 Connect 加入请求",
    "af82430ae1f4707a": "当计算机请求加入时显示通知。关闭通知或拒绝请求后，24 小时内不再显示新通知。",
    "01a419e11bbdf6df": "添加计算机",
@@ -8388,10 +8410,10 @@ index 2269572691..adf8dae989 100644
 +  "4f2eea92d1368cf3": "已编辑"
  }
 diff --git a/apps/web/src/index.css b/apps/web/src/index.css
-index ef4e76fd53..254e32144a 100644
+index f5d33893a3..ba05326a36 100644
 --- a/apps/web/src/index.css
 +++ b/apps/web/src/index.css
-@@ -2773,6 +2773,11 @@ code {
+@@ -2780,6 +2780,11 @@ code {
    padding: 0.05em 0.25em;
  }
  
