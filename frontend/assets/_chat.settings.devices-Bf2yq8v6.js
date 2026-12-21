@@ -1,0 +1,1 @@
+import{n as e}from"./IntegrationsSettings-e505GKky.js";var t=e;export{t as component};

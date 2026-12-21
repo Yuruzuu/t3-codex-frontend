@@ -1,5 +1,5 @@
 diff --git a/apps/web/src/components/ChatMarkdown.browser.test.tsx b/apps/web/src/components/ChatMarkdown.browser.test.tsx
-index 6badb9bac7..1dce9ae9b5 100644
+index b56e6e5b57..e14067412c 100644
 --- a/apps/web/src/components/ChatMarkdown.browser.test.tsx
 +++ b/apps/web/src/components/ChatMarkdown.browser.test.tsx
 @@ -572,6 +572,21 @@ function buttonsLabelled(container: HTMLElement, label: string) {
@@ -25,7 +25,7 @@ index 6badb9bac7..1dce9ae9b5 100644
  
  it("loads a host image through the page's own route when there is no environment", async () => {
 diff --git a/apps/web/src/components/ChatMarkdown.tsx b/apps/web/src/components/ChatMarkdown.tsx
-index 7d0f6855bc..fd891238c0 100644
+index f9a500eb62..5ce6feb1fb 100644
 --- a/apps/web/src/components/ChatMarkdown.tsx
 +++ b/apps/web/src/components/ChatMarkdown.tsx
 @@ -227,7 +227,7 @@ import {
@@ -36,8 +36,8 @@ index 7d0f6855bc..fd891238c0 100644
 +import type { Element as HastElement, Root as HastRoot } from "hast";
  import { matchInlineSkills } from "@t3tools/shared/inlineSkills";
  import { collectComposerModelMentions } from "@t3tools/client-runtime/composer-model-mentions";
- import { splitMarkdownStreamBlocks, type MarkdownStreamBlocks } from "./chat/markdownStreamBlocks";
-@@ -284,6 +284,7 @@ interface ChatMarkdownProps {
+ import {
+@@ -287,6 +287,7 @@ interface ChatMarkdownProps {
    /** Identifies a reply to keep its blocks on completion and avoid replaying the fade on remount. */
    streamingId?: string | undefined;
    skills?: ReadonlyArray<ProviderMentionSkill>;
@@ -45,7 +45,7 @@ index 7d0f6855bc..fd891238c0 100644
    className?: string;
    lineBreaks?: boolean;
    parseRawHtml?: boolean;
-@@ -2502,14 +2503,37 @@ function markdownIslandOptions(state: ChatMarkdownComponentState): MarkdownIslan
+@@ -2481,14 +2482,37 @@ function markdownIslandOptions(state: ChatMarkdownComponentState): MarkdownIslan
    return options;
  }
  
@@ -83,7 +83,7 @@ index 7d0f6855bc..fd891238c0 100644
    markdown: MarkdownParseOptions;
    /** The text will not change again; streamed text would only fill the cache with prefixes. */
    cache: boolean;
-@@ -2524,7 +2548,10 @@ const MarkdownSource = memo(function MarkdownSource({
+@@ -2503,7 +2527,10 @@ const MarkdownSource = memo(function MarkdownSource({
    return (
      <ChatMarkdownTextContext value={text}>
        {islandState
@@ -95,7 +95,7 @@ index 7d0f6855bc..fd891238c0 100644
          : render.element(entry)}
      </ChatMarkdownTextContext>
    );
-@@ -2570,6 +2597,7 @@ function getFinishedMarkdownElements(
+@@ -2549,6 +2576,7 @@ function getFinishedMarkdownElements(
  
  function ChatMarkdown({
    text,
@@ -103,7 +103,7 @@ index 7d0f6855bc..fd891238c0 100644
    className,
    inline = false,
    lineBreaks = false,
-@@ -2596,7 +2624,11 @@ function ChatMarkdown({
+@@ -2575,7 +2603,11 @@ function ChatMarkdown({
    // Streaming re-renders only the last block; offsets for task edits, and extensions that read
    // the whole message, need the whole text.
    const canSplitStreamingBlocks =
@@ -116,7 +116,7 @@ index 7d0f6855bc..fd891238c0 100644
    const streamingBlocks = canSplitStreamingBlocks ? splitMarkdownStreamBlocks(text) : null;
    const { componentState, handleCopy, markdownRef, localMediaPreview, closeLocalMediaPreview } =
      useChatMarkdownState(
-@@ -2625,6 +2657,7 @@ function ChatMarkdown({
+@@ -2604,6 +2636,7 @@ function ChatMarkdown({
            <MarkdownSource
              key={0}
              text={text}
@@ -125,7 +125,7 @@ index 7d0f6855bc..fd891238c0 100644
              markdown={markdown}
              cache={!props.isStreaming}
 diff --git a/apps/web/src/components/ChatView.browser.test.tsx b/apps/web/src/components/ChatView.browser.test.tsx
-index 9ee82f5d7c..6b55cd6ef6 100644
+index 38db24ffaa..0a95ecc4a0 100644
 --- a/apps/web/src/components/ChatView.browser.test.tsx
 +++ b/apps/web/src/components/ChatView.browser.test.tsx
 @@ -6,7 +6,9 @@ import {
@@ -985,7 +985,7 @@ index f85ad3882e..44357e5aa2 100644
            } as CSSProperties
          }
 diff --git a/apps/web/src/components/chat/ChatComposer.tsx b/apps/web/src/components/chat/ChatComposer.tsx
-index 679d562bfd..4507b2a698 100644
+index 4e2aab80a4..768408ee00 100644
 --- a/apps/web/src/components/chat/ChatComposer.tsx
 +++ b/apps/web/src/components/chat/ChatComposer.tsx
 @@ -120,6 +120,7 @@ import {
@@ -1063,7 +1063,7 @@ index 679d562bfd..4507b2a698 100644
      freshSessionAvailable: props.onFreshSession !== undefined,
      compactSlashCommandAvailable,
      slashCommandAtPromptStart,
-@@ -4944,9 +4957,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -4953,9 +4966,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
        <ComposerAttachButton
          onOpenPicker={() => composerAttachInputRef.current?.click()}
          onPickFolder={canPickLocalFolder ? pickComposerFolderStable : undefined}
@@ -1074,7 +1074,7 @@ index 679d562bfd..4507b2a698 100644
        />
      ) : null;
    // Resolved outside the footer's JSX: inline, the prompt becomes a dependency of the whole footer and every typed character rebuilds it.
-@@ -5041,6 +5052,12 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -5050,6 +5061,12 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
        <ComposerBanner.Dock>
          <ComposerBanner.Column>
            <ComposerBannerStack items={shelfItems} />
@@ -1087,7 +1087,7 @@ index 679d562bfd..4507b2a698 100644
            <ReadAloudBar />
            {showComposerTopDrawer ? (
              <ComposerBanner.Attachment>
-@@ -5092,7 +5109,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -5101,7 +5118,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
              data-chat-composer-surface="true"
              data-chat-composer-mobile-collapsed={isComposerCollapsedMobile ? "true" : "false"}
              className={cn(
@@ -1096,7 +1096,7 @@ index 679d562bfd..4507b2a698 100644
                "in-data-[thread-context-over]:bg-accent/45 in-data-[thread-context-over]:ring-1 in-data-[thread-context-over]:ring-inset in-data-[thread-context-over]:ring-primary/70",
                isDragOverComposer ? "bg-accent/45 ring-1 ring-inset ring-primary/70" : null,
                projectSelectionRequired ? "opacity-75" : null,
-@@ -5193,11 +5210,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -5202,11 +5219,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                  };
                }}
                data-chat-composer-body="true"
@@ -1109,7 +1109,7 @@ index 679d562bfd..4507b2a698 100644
              >
                {isStashMenuOpen && !composerMenuOpen && (
                  <ComposerCommandMenuLayer anchor={composerMenuAnchor} canOverflowTop>
-@@ -5304,7 +5317,11 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -5313,7 +5326,11 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                      buildContextClipboardFragment={buildContextClipboardFragmentStable}
                      importContextFragment={importContextFragmentStable}
                      skills={selectedProviderSkills}
@@ -1122,7 +1122,7 @@ index 679d562bfd..4507b2a698 100644
                      onChange={onPromptChangeStable}
                      onCommandKeyDown={onComposerCommandKeyStable}
                      onPageScrollKeyDown={onPageScrollKeyDown}
-@@ -5454,7 +5471,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -5463,7 +5480,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                      ref={attachExpandedComposerControls}
                      data-chat-composer-controls="footer"
                      data-chat-composer-footer-controls="true"
@@ -3501,7 +3501,7 @@ index bddf934462..ffcb85dc1a 100644
          a.suppressEmptyResponse === bm.suppressEmptyResponse &&
          a.showAssistantCopyButton === bm.showAssistantCopyButton &&
 diff --git a/apps/web/src/components/chat/MessagesTimeline.tsx b/apps/web/src/components/chat/MessagesTimeline.tsx
-index ad0e9696fe..c4c132f594 100644
+index 274de57d7d..5da8a4c42e 100644
 --- a/apps/web/src/components/chat/MessagesTimeline.tsx
 +++ b/apps/web/src/components/chat/MessagesTimeline.tsx
 @@ -24,7 +24,7 @@ import { AudioPreviewUnmountContext } from "../files/AudioPreview";
@@ -3572,7 +3572,7 @@ index ad0e9696fe..c4c132f594 100644
    runs: runsProp,
    anchorMessageId,
    onAnchorReady,
-@@ -525,9 +533,26 @@ const ConversationTimeline = memo(function ConversationTimeline({
+@@ -529,9 +537,26 @@ const ConversationTimeline = memo(function ConversationTimeline({
    const [expandedRunIds, setExpandedRunIds] = useState<ReadonlySet<RunId>>(
      () => listState.rememberedPosition?.disclosures?.runs ?? new Set(),
    );
@@ -3599,7 +3599,7 @@ index ad0e9696fe..c4c132f594 100644
    const [expandedAttemptIds, setExpandedAttemptIds] = useState<ReadonlySet<RunAttemptId>>(
      () => listState.rememberedPosition?.disclosures?.attempts ?? new Set(),
    );
-@@ -569,7 +594,9 @@ const ConversationTimeline = memo(function ConversationTimeline({
+@@ -573,7 +598,9 @@ const ConversationTimeline = memo(function ConversationTimeline({
      paintedExpandedRunIds = rememberedPosition?.disclosures?.runs ?? new Set();
      paintedExpandedWorkGroupIds = rememberedPosition?.disclosures?.workGroups ?? new Set();
      paintedExpandedAttemptIds = rememberedPosition?.disclosures?.attempts ?? new Set();
@@ -3609,7 +3609,7 @@ index ad0e9696fe..c4c132f594 100644
      setExpandedWorkGroupIds(paintedExpandedWorkGroupIds);
      setExpandedAttemptIds(paintedExpandedAttemptIds);
    }
-@@ -580,16 +607,34 @@ const ConversationTimeline = memo(function ConversationTimeline({
+@@ -584,16 +611,34 @@ const ConversationTimeline = memo(function ConversationTimeline({
    const normalizedFindQuery = findQuery.trim();
    const findActive = findExpanded;
  
@@ -3648,7 +3648,7 @@ index ad0e9696fe..c4c132f594 100644
      setExpandedRunIds((existing) => {
        const next = new Set(existing);
        if (next.has(runId)) {
-@@ -601,7 +646,14 @@ const ConversationTimeline = memo(function ConversationTimeline({
+@@ -605,7 +650,14 @@ const ConversationTimeline = memo(function ConversationTimeline({
      });
    };
    const onToggleWorkGroup = (groupId: string, anchorKey: string) => {
@@ -3664,7 +3664,7 @@ index ad0e9696fe..c4c132f594 100644
      setExpandedWorkGroupIds((existing) => {
        const next = new Set(existing);
        if (next.has(groupId)) {
-@@ -613,7 +665,10 @@ const ConversationTimeline = memo(function ConversationTimeline({
+@@ -617,7 +669,10 @@ const ConversationTimeline = memo(function ConversationTimeline({
      });
    };
    const onToggleAttemptFold = (attemptId: RunAttemptId) => {
@@ -3676,7 +3676,7 @@ index ad0e9696fe..c4c132f594 100644
      setExpandedAttemptIds((existing) => {
        const next = new Set(existing);
        if (next.has(attemptId)) {
-@@ -772,6 +827,11 @@ const ConversationTimeline = memo(function ConversationTimeline({
+@@ -776,6 +831,11 @@ const ConversationTimeline = memo(function ConversationTimeline({
    const pendingApprovalRequestIds = new Set(
      pendingApprovals.filter(isVisiblePendingApproval).map((approval) => approval.requestId),
    );
@@ -3688,7 +3688,7 @@ index ad0e9696fe..c4c132f594 100644
    const rawRows = useIncrementalTimelineRows(`${listIdentityKey}\0${workspaceRoot ?? ""}`, {
      timelineEntries,
      pendingApprovalRequestIds,
-@@ -780,7 +840,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
+@@ -784,7 +844,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
      expandedRunIds: visibleExpandedRunIds,
      subagentRequests,
      expandedAttemptIds: visibleExpandedAttemptIds,
@@ -3697,7 +3697,7 @@ index ad0e9696fe..c4c132f594 100644
      isWorking,
      runlessWorkActive,
      activeTurnStartedAt,
-@@ -793,7 +853,11 @@ const ConversationTimeline = memo(function ConversationTimeline({
+@@ -797,7 +857,11 @@ const ConversationTimeline = memo(function ConversationTimeline({
      toolCallVisibility,
      revealedMessageId,
    });
@@ -3710,7 +3710,7 @@ index ad0e9696fe..c4c132f594 100644
    // A long turn can page its user message out; that thread opens at the end like any other.
    const anchorLastUserMessage =
      openAtLastUserMessage &&
-@@ -1425,7 +1489,11 @@ const ConversationTimeline = memo(function ConversationTimeline({
+@@ -1429,7 +1493,11 @@ const ConversationTimeline = memo(function ConversationTimeline({
      });
    };
    const pinEndOnResize = useStableCallback((previousHeight?: number) => {
@@ -3723,7 +3723,7 @@ index ad0e9696fe..c4c132f594 100644
      const list = listRef.current;
      if (!list) return;
      const state = list.getState();
-@@ -1456,7 +1524,8 @@ const ConversationTimeline = memo(function ConversationTimeline({
+@@ -1460,7 +1528,8 @@ const ConversationTimeline = memo(function ConversationTimeline({
    );
    const handleItemSizeChanged = useStableCallback(() => {
      scheduleMinimapRefresh();
@@ -3733,15 +3733,15 @@ index ad0e9696fe..c4c132f594 100644
    });
    // The content lane only moves or changes width with the viewport, the chat
    // width setting or the canvas insets (which resize its row frame), never with
-@@ -1518,6 +1587,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
-     workspaceRoot,
+@@ -1523,6 +1592,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
      windowsHost,
+     windowsDrivePaths,
      skills,
 +    slashCommands,
      runs,
      activeThreadEnvironmentId,
      onRevertToTurnCount,
-@@ -1531,6 +1601,8 @@ const ConversationTimeline = memo(function ConversationTimeline({
+@@ -1536,6 +1606,8 @@ const ConversationTimeline = memo(function ConversationTimeline({
      onFileDownload,
      openPullRequest,
      onOpenToolDiff,
@@ -3750,7 +3750,7 @@ index ad0e9696fe..c4c132f594 100644
      onOpenThread,
      subagentRequests,
      renderHtmlRender,
-@@ -1540,7 +1612,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
+@@ -1545,7 +1617,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
      onToggleTurnFold,
      onToggleAttemptFold,
      onToggleWorkGroup,
@@ -3759,7 +3759,7 @@ index ad0e9696fe..c4c132f594 100644
      onCancelWorktreeSetup: onCancelWorktreeSetup ?? null,
      retryableWorkspacePreparationRunIds,
      onRetryWorkspacePreparation: onRetryWorkspacePreparation ?? null,
-@@ -1816,6 +1888,14 @@ const ConversationTimeline = memo(function ConversationTimeline({
+@@ -1821,6 +1893,14 @@ const ConversationTimeline = memo(function ConversationTimeline({
        {gapControls(item.id)}
        <div
          className="messages-timeline-row-frame"
@@ -3774,7 +3774,7 @@ index ad0e9696fe..c4c132f594 100644
          onPlayCapture={(event) => onAudioPlaybackChange(item.id, event)}
          onPauseCapture={(event) => onAudioPlaybackChange(item.id, event)}
          onEndedCapture={(event) => onAudioPlaybackChange(item.id, event)}
-@@ -1827,7 +1907,20 @@ const ConversationTimeline = memo(function ConversationTimeline({
+@@ -1832,7 +1912,20 @@ const ConversationTimeline = memo(function ConversationTimeline({
            data-timeline-root="true"
          >
            <AudioPreviewUnmountContext value={onAudioUnmount}>
@@ -3796,7 +3796,7 @@ index ad0e9696fe..c4c132f594 100644
            </AudioPreviewUnmountContext>
          </div>
        </div>
-@@ -1835,6 +1928,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
+@@ -1840,6 +1933,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
    );
    const listExtraData = {
      identity: listIdentityKey,
@@ -3804,7 +3804,7 @@ index ad0e9696fe..c4c132f594 100644
      rowCount: rows.length,
      sharedState,
      gapRowsKey,
-@@ -2131,6 +2225,53 @@ function timelineRowSpanIndices(
+@@ -2136,6 +2230,53 @@ function timelineRowSpanIndices(
    return Array.from({ length: last - first + 1 }, (_, i) => first + i);
  }
  
@@ -3858,7 +3858,7 @@ index ad0e9696fe..c4c132f594 100644
  function createTimelineKeyExtractor() {
    return (item: MessagesTimelineRow) => item.id;
  }
-@@ -2145,7 +2286,13 @@ function getItemType(item: MessagesTimelineRow) {
+@@ -2150,7 +2291,13 @@ function getItemType(item: MessagesTimelineRow) {
      : `message:${item.message.id}`;
  }
  
@@ -3873,7 +3873,7 @@ index ad0e9696fe..c4c132f594 100644
    const isExpandedToolGroup = row.kind === "work" && row.isExpandedToolGroup;
    const isWorkLogEvent =
      row.kind === "event" &&
-@@ -2198,6 +2345,7 @@ const TimelineRowContent = memo(function TimelineRowContent({ row }: { row: Time
+@@ -2203,6 +2350,7 @@ const TimelineRowContent = memo(function TimelineRowContent({ row }: { row: Time
        {isWorkLogRow ? (
          <WorkLogBlock
            continues={row.continuesWorkLog}
@@ -5066,7 +5066,7 @@ index fe639d772d..7753851043 100644
            <ThreadLineageGroup
              key={`${scopedThreadKey(ref)}:side-chats`}
 diff --git a/apps/web/src/components/chat/TimelineAssistantRows.tsx b/apps/web/src/components/chat/TimelineAssistantRows.tsx
-index 55cc559ded..e20a3c1824 100644
+index 16b27a21a3..834f6ea438 100644
 --- a/apps/web/src/components/chat/TimelineAssistantRows.tsx
 +++ b/apps/web/src/components/chat/TimelineAssistantRows.tsx
 @@ -25,6 +25,7 @@ import { HtmlRenderFrame } from "./HtmlRenderFrame";
@@ -7103,7 +7103,7 @@ index 2fc2453a4d..7a25b06abd 100644
      y,
      height,
 diff --git a/apps/web/src/components/chat/timelineRowContext.ts b/apps/web/src/components/chat/timelineRowContext.ts
-index f050f0517b..bb7a8ae359 100644
+index 8d9e95c42c..6cb8f6d70a 100644
 --- a/apps/web/src/components/chat/timelineRowContext.ts
 +++ b/apps/web/src/components/chat/timelineRowContext.ts
 @@ -25,6 +25,7 @@ import { createContext, type MouseEvent, type ReactNode } from "react";
@@ -7114,15 +7114,15 @@ index f050f0517b..bb7a8ae359 100644
  import { type ChatFileAttachment } from "../../types";
  import { type ExpandedImageItem, ExpandedImagePreview } from "./ExpandedImagePreview";
  import { type AssistantCitationTarget } from "./AssistantCitationSource";
-@@ -67,6 +68,7 @@ export interface TimelineRowSharedState {
-   /** Bare commands on this host run in cmd or PowerShell. */
-   windowsHost?: boolean;
+@@ -69,6 +70,7 @@ export interface TimelineRowSharedState {
+   /** The host's `windowsDrivePaths` capability; on `false` a prose `C:\x` is read aloud as written. */
+   windowsDrivePaths?: boolean | undefined;
    skills: ReadonlyArray<ProviderMentionSkill>;
 +  slashCommands: ReadonlyArray<NamedSlashCommand>;
    runs: ReadonlyArray<HandoffTimelineRun>;
    activeThreadEnvironmentId: EnvironmentId;
    onRevertToTurnCount: (targetTurnCount: number, messageId: MessageId) => void;
-@@ -78,6 +80,8 @@ export interface TimelineRowSharedState {
+@@ -80,6 +82,8 @@ export interface TimelineRowSharedState {
    onImageExpand: (preview: ExpandedImagePreview) => void;
    displayThreadKey?: string;
    onOpenToolDiff: ((target: ToolCallDiffTarget) => void) | undefined;
@@ -7131,7 +7131,7 @@ index f050f0517b..bb7a8ae359 100644
    /**
     * Draws a published HTML visual. Unset, the row loads it from the environment; the guest page
     * loads it through its own route.
-@@ -103,7 +107,7 @@ export interface TimelineRowSharedState {
+@@ -105,7 +109,7 @@ export interface TimelineRowSharedState {
    onFileDownload: (attachment: ChatFileAttachment) => void;
    openPullRequest: (event: MouseEvent<HTMLElement>, url: string) => void;
    onToggleWorkGroup: (groupId: string, anchorKey: string) => void;
@@ -7140,7 +7140,7 @@ index f050f0517b..bb7a8ae359 100644
    onCancelWorktreeSetup: (() => void) | null;
    retryableWorkspacePreparationRunIds: ReadonlySet<RunId>;
    onRetryWorkspacePreparation: ((runId: RunId) => void) | null;
-@@ -143,7 +147,7 @@ export interface WorkGroupViewedImage {
+@@ -145,7 +149,7 @@ export interface WorkGroupViewedImage {
  export const WorkGroupViewCtx = createContext<{
    state: WorkGroupViewState;
    viewedImages: ReadonlyArray<WorkGroupViewedImage>;
@@ -7882,7 +7882,7 @@ index 3097e9bd07..317648dce2 100644
      sameOptionalArray(left.anchoredMessages, right.anchoredMessages) &&
      sameOptionalMap(left.attachmentUrlById, right.attachmentUrlById) &&
 diff --git a/apps/web/src/i18n/translations/de.json b/apps/web/src/i18n/translations/de.json
-index c6d856e8fd..602e5b5a5d 100644
+index d0002114cc..c3651ef3e3 100644
 --- a/apps/web/src/i18n/translations/de.json
 +++ b/apps/web/src/i18n/translations/de.json
 @@ -9784,8 +9784,6 @@
@@ -7894,12 +7894,12 @@ index c6d856e8fd..602e5b5a5d 100644
    "1ed68d1bf9db2d7a": "Keine Aufwandsstufen",
    "c4a614427d045f96": "Abbrechen",
    "b4707ca271ed6492": "Ablehnen",
-@@ -23973,5 +23971,31 @@
-         "other": ["vor ", ["count"], " T."]
-       }
+@@ -23975,5 +23973,31 @@
      ]
--  ]
-+  ],
+   ],
+   "945d51eefb352167": "Ein Gast hat diesem Thread eine Nachricht geschickt. Sieh sie dir an, bevor du den Thread zurückstellst.",
+-  "1e7db752035af50b": "Dieser Thread startet noch eine Runde. Versuch es erneut, sobald er läuft."
++  "1e7db752035af50b": "Dieser Thread startet noch eine Runde. Versuch es erneut, sobald er läuft.",
 +  "7c71ab431f9a1840": "Some edits to this file are unavailable.",
 +  "77897f5f1bf382cc": "No recorded diff available for this file.",
 +  "e52fea361d0c5a3b": "Um Genehmigung bitten",
@@ -7928,7 +7928,7 @@ index c6d856e8fd..602e5b5a5d 100644
 +  "4f2eea92d1368cf3": "Bearbeitet"
  }
 diff --git a/apps/web/src/i18n/translations/en.json b/apps/web/src/i18n/translations/en.json
-index c59d431d0e..b799342b81 100644
+index a13e3531d4..8948f0ac81 100644
 --- a/apps/web/src/i18n/translations/en.json
 +++ b/apps/web/src/i18n/translations/en.json
 @@ -9547,8 +9547,6 @@
@@ -7940,12 +7940,12 @@ index c59d431d0e..b799342b81 100644
    "1ed68d1bf9db2d7a": "No effort levels",
    "c4a614427d045f96": "Cancel",
    "b4707ca271ed6492": "Decline",
-@@ -23594,5 +23592,31 @@
-         "other": [["count"], "d ago"]
-       }
+@@ -23596,5 +23594,31 @@
      ]
--  ]
-+  ],
+   ],
+   "945d51eefb352167": "A guest sent this thread a message. Review it before snoozing the thread.",
+-  "1e7db752035af50b": "This thread is still starting a turn. Try again once it's running."
++  "1e7db752035af50b": "This thread is still starting a turn. Try again once it's running.",
 +  "7c71ab431f9a1840": "Some edits to this file are unavailable.",
 +  "77897f5f1bf382cc": "No recorded diff available for this file.",
 +  "e52fea361d0c5a3b": "Ask for approval",
@@ -7974,7 +7974,7 @@ index c59d431d0e..b799342b81 100644
 +  "4f2eea92d1368cf3": "Edited"
  }
 diff --git a/apps/web/src/i18n/translations/es.json b/apps/web/src/i18n/translations/es.json
-index e6ef7c78b3..a8138dbe53 100644
+index aecebe0bad..de59a7f108 100644
 --- a/apps/web/src/i18n/translations/es.json
 +++ b/apps/web/src/i18n/translations/es.json
 @@ -9690,8 +9690,6 @@
@@ -7986,12 +7986,12 @@ index e6ef7c78b3..a8138dbe53 100644
    "1ed68d1bf9db2d7a": "Sin niveles de esfuerzo",
    "c4a614427d045f96": "Cancelar",
    "b4707ca271ed6492": "Rechazar",
-@@ -23902,5 +23900,31 @@
-         "other": ["hace ", ["count"], " d"]
-       }
+@@ -23904,5 +23902,31 @@
      ]
--  ]
-+  ],
+   ],
+   "945d51eefb352167": "Un invitado envió un mensaje a este hilo. Revísalo antes de posponer el hilo.",
+-  "1e7db752035af50b": "Este hilo aún está iniciando un turno. Vuelve a intentarlo cuando esté en ejecución."
++  "1e7db752035af50b": "Este hilo aún está iniciando un turno. Vuelve a intentarlo cuando esté en ejecución.",
 +  "7c71ab431f9a1840": "Some edits to this file are unavailable.",
 +  "77897f5f1bf382cc": "No recorded diff available for this file.",
 +  "e52fea361d0c5a3b": "Pedir aprobación",
@@ -8020,7 +8020,7 @@ index e6ef7c78b3..a8138dbe53 100644
 +  "4f2eea92d1368cf3": "Editado"
  }
 diff --git a/apps/web/src/i18n/translations/fr.json b/apps/web/src/i18n/translations/fr.json
-index 680c120403..50bcba802b 100644
+index 31189cef75..a92d6bc845 100644
 --- a/apps/web/src/i18n/translations/fr.json
 +++ b/apps/web/src/i18n/translations/fr.json
 @@ -9752,8 +9752,6 @@
@@ -8032,12 +8032,12 @@ index 680c120403..50bcba802b 100644
    "1ed68d1bf9db2d7a": "Aucun niveau d’effort",
    "c4a614427d045f96": "Annuler",
    "b4707ca271ed6492": "Refuser",
-@@ -24010,5 +24008,31 @@
-         "other": ["il y a ", ["count"], " j"]
-       }
+@@ -24012,5 +24010,31 @@
      ]
--  ]
-+  ],
+   ],
+   "945d51eefb352167": "Un invité a envoyé un message à ce fil. Consultez-le avant de reporter le fil.",
+-  "1e7db752035af50b": "Ce fil est encore en train de démarrer un tour. Réessayez une fois qu’il est en cours."
++  "1e7db752035af50b": "Ce fil est encore en train de démarrer un tour. Réessayez une fois qu’il est en cours.",
 +  "7c71ab431f9a1840": "Some edits to this file are unavailable.",
 +  "77897f5f1bf382cc": "No recorded diff available for this file.",
 +  "e52fea361d0c5a3b": "Demander mon accord",
@@ -8066,7 +8066,7 @@ index 680c120403..50bcba802b 100644
 +  "4f2eea92d1368cf3": "Modifié"
  }
 diff --git a/apps/web/src/i18n/translations/ja.json b/apps/web/src/i18n/translations/ja.json
-index 10bfee53bb..a600f14342 100644
+index aece4394a9..502aa382ec 100644
 --- a/apps/web/src/i18n/translations/ja.json
 +++ b/apps/web/src/i18n/translations/ja.json
 @@ -9195,8 +9195,6 @@
@@ -8078,12 +8078,12 @@ index 10bfee53bb..a600f14342 100644
    "1ed68d1bf9db2d7a": "推論レベルはありません",
    "c4a614427d045f96": "キャンセル",
    "b4707ca271ed6492": "拒否",
-@@ -22821,5 +22819,31 @@
-         "other": [["count"], "日前に開始"]
-       }
+@@ -22823,5 +22821,31 @@
      ]
--  ]
-+  ],
+   ],
+   "945d51eefb352167": "ゲストがこのスレッドにメッセージを送信しました。スレッドをスヌーズする前に確認してください。",
+-  "1e7db752035af50b": "このスレッドはまだターンを開始中です。実行が始まってからもう一度お試しください。"
++  "1e7db752035af50b": "このスレッドはまだターンを開始中です。実行が始まってからもう一度お試しください。",
 +  "7c71ab431f9a1840": "Some edits to this file are unavailable.",
 +  "77897f5f1bf382cc": "No recorded diff available for this file.",
 +  "e52fea361d0c5a3b": "承認を求める",
@@ -8112,7 +8112,7 @@ index 10bfee53bb..a600f14342 100644
 +  "4f2eea92d1368cf3": "編集"
  }
 diff --git a/apps/web/src/i18n/translations/ko.json b/apps/web/src/i18n/translations/ko.json
-index 9287a4ce79..fe0dfe2e21 100644
+index efb7789558..81083abff0 100644
 --- a/apps/web/src/i18n/translations/ko.json
 +++ b/apps/web/src/i18n/translations/ko.json
 @@ -9084,8 +9084,6 @@
@@ -8124,12 +8124,12 @@ index 9287a4ce79..fe0dfe2e21 100644
    "1ed68d1bf9db2d7a": "추론 수준 없음",
    "c4a614427d045f96": "취소",
    "b4707ca271ed6492": "거부",
-@@ -22642,5 +22640,31 @@
-         "other": [["count"], "일 전에 시작됨"]
-       }
+@@ -22644,5 +22642,31 @@
      ]
--  ]
-+  ],
+   ],
+   "945d51eefb352167": "게스트가 이 스레드에 메시지를 보냈습니다. 스레드를 미루기 전에 확인하세요.",
+-  "1e7db752035af50b": "이 스레드는 아직 턴을 시작하는 중입니다. 실행되면 다시 시도하세요."
++  "1e7db752035af50b": "이 스레드는 아직 턴을 시작하는 중입니다. 실행되면 다시 시도하세요.",
 +  "7c71ab431f9a1840": "Some edits to this file are unavailable.",
 +  "77897f5f1bf382cc": "No recorded diff available for this file.",
 +  "e52fea361d0c5a3b": "승인 요청",
@@ -8158,7 +8158,7 @@ index 9287a4ce79..fe0dfe2e21 100644
 +  "4f2eea92d1368cf3": "수정됨"
  }
 diff --git a/apps/web/src/i18n/translations/pl.json b/apps/web/src/i18n/translations/pl.json
-index fa827b52cc..66b9c242e9 100644
+index c0f0f175f8..d02e2e45cf 100644
 --- a/apps/web/src/i18n/translations/pl.json
 +++ b/apps/web/src/i18n/translations/pl.json
 @@ -10678,8 +10678,6 @@
@@ -8170,12 +8170,12 @@ index fa827b52cc..66b9c242e9 100644
    "1ed68d1bf9db2d7a": "Brak poziomów wysiłku",
    "c4a614427d045f96": "Anuluj",
    "b4707ca271ed6492": "Odrzuć",
-@@ -25607,5 +25605,31 @@
-         "other": [["count"], "d temu"]
-       }
+@@ -25609,5 +25607,31 @@
      ]
--  ]
-+  ],
+   ],
+   "945d51eefb352167": "Gość wysłał wiadomość do tego wątku. Przejrzyj ją, zanim uśpisz wątek.",
+-  "1e7db752035af50b": "Ten wątek wciąż rozpoczyna turę. Spróbuj ponownie, gdy będzie działał."
++  "1e7db752035af50b": "Ten wątek wciąż rozpoczyna turę. Spróbuj ponownie, gdy będzie działał.",
 +  "7c71ab431f9a1840": "Some edits to this file are unavailable.",
 +  "77897f5f1bf382cc": "No recorded diff available for this file.",
 +  "e52fea361d0c5a3b": "Pytaj o zgodę",
@@ -8204,7 +8204,7 @@ index fa827b52cc..66b9c242e9 100644
 +  "4f2eea92d1368cf3": "Edytowano"
  }
 diff --git a/apps/web/src/i18n/translations/pt-BR.json b/apps/web/src/i18n/translations/pt-BR.json
-index ee6623058b..e548ac6ff1 100644
+index 30506bc8cf..93965b3d1b 100644
 --- a/apps/web/src/i18n/translations/pt-BR.json
 +++ b/apps/web/src/i18n/translations/pt-BR.json
 @@ -9730,8 +9730,6 @@
@@ -8216,12 +8216,12 @@ index ee6623058b..e548ac6ff1 100644
    "1ed68d1bf9db2d7a": "Nenhum nível de esforço",
    "c4a614427d045f96": "Cancelar",
    "b4707ca271ed6492": "Recusar",
-@@ -23911,5 +23909,31 @@
-         "other": ["há ", ["count"], "d"]
-       }
+@@ -23913,5 +23911,31 @@
      ]
--  ]
-+  ],
+   ],
+   "945d51eefb352167": "Um convidado enviou uma mensagem para esta thread. Revise-a antes de adiar a thread.",
+-  "1e7db752035af50b": "Esta thread ainda está iniciando um turno. Tente novamente quando ela estiver em execução."
++  "1e7db752035af50b": "Esta thread ainda está iniciando um turno. Tente novamente quando ela estiver em execução.",
 +  "7c71ab431f9a1840": "Some edits to this file are unavailable.",
 +  "77897f5f1bf382cc": "No recorded diff available for this file.",
 +  "e52fea361d0c5a3b": "Pedir aprovação",
@@ -8250,7 +8250,7 @@ index ee6623058b..e548ac6ff1 100644
 +  "4f2eea92d1368cf3": "Editado"
  }
 diff --git a/apps/web/src/i18n/translations/ru.json b/apps/web/src/i18n/translations/ru.json
-index 826df05bb4..93d87a2d27 100644
+index 2f05a48fdf..a07dcbbe36 100644
 --- a/apps/web/src/i18n/translations/ru.json
 +++ b/apps/web/src/i18n/translations/ru.json
 @@ -10596,8 +10596,6 @@
@@ -8262,12 +8262,12 @@ index 826df05bb4..93d87a2d27 100644
    "1ed68d1bf9db2d7a": "Нет уровней усилия",
    "c4a614427d045f96": "Отменить",
    "b4707ca271ed6492": "Отклонить",
-@@ -25446,5 +25444,31 @@
-         "other": [["count"], " д назад"]
-       }
+@@ -25448,5 +25446,31 @@
      ]
--  ]
-+  ],
+   ],
+   "945d51eefb352167": "Гость отправил сообщение в этот тред. Просмотрите его, прежде чем откладывать тред.",
+-  "1e7db752035af50b": "Этот тред ещё начинает ход. Попробуйте снова, когда он запустится."
++  "1e7db752035af50b": "Этот тред ещё начинает ход. Попробуйте снова, когда он запустится.",
 +  "7c71ab431f9a1840": "Some edits to this file are unavailable.",
 +  "77897f5f1bf382cc": "No recorded diff available for this file.",
 +  "e52fea361d0c5a3b": "Запрашивать одобрение",
@@ -8296,7 +8296,7 @@ index 826df05bb4..93d87a2d27 100644
 +  "4f2eea92d1368cf3": "Изменено"
  }
 diff --git a/apps/web/src/i18n/translations/sv.json b/apps/web/src/i18n/translations/sv.json
-index 7be3fd6f98..12f57fb062 100644
+index 8f43c64987..694a50dde2 100644
 --- a/apps/web/src/i18n/translations/sv.json
 +++ b/apps/web/src/i18n/translations/sv.json
 @@ -9646,8 +9646,6 @@
@@ -8308,12 +8308,12 @@ index 7be3fd6f98..12f57fb062 100644
    "1ed68d1bf9db2d7a": "Inga ansträngningsnivåer",
    "c4a614427d045f96": "Avbryt",
    "b4707ca271ed6492": "Avböj",
-@@ -23735,5 +23733,31 @@
-         "other": ["för ", ["count"], " d sedan"]
-       }
+@@ -23737,5 +23735,31 @@
      ]
--  ]
-+  ],
+   ],
+   "945d51eefb352167": "En gäst har skickat ett meddelande till tråden. Läs det innan du snoozar tråden.",
+-  "1e7db752035af50b": "Tråden håller fortfarande på att starta en omgång. Försök igen när den körs."
++  "1e7db752035af50b": "Tråden håller fortfarande på att starta en omgång. Försök igen när den körs.",
 +  "7c71ab431f9a1840": "Some edits to this file are unavailable.",
 +  "77897f5f1bf382cc": "No recorded diff available for this file.",
 +  "e52fea361d0c5a3b": "Be om godkännande",
@@ -8342,7 +8342,7 @@ index 7be3fd6f98..12f57fb062 100644
 +  "4f2eea92d1368cf3": "Redigerad"
  }
 diff --git a/apps/web/src/i18n/translations/zh.json b/apps/web/src/i18n/translations/zh.json
-index cfe0ce717b..4a84ed70d4 100644
+index 2417d8a0c6..eaf375ab1d 100644
 --- a/apps/web/src/i18n/translations/zh.json
 +++ b/apps/web/src/i18n/translations/zh.json
 @@ -8884,8 +8884,6 @@
@@ -8354,12 +8354,12 @@ index cfe0ce717b..4a84ed70d4 100644
    "1ed68d1bf9db2d7a": "没有可选的推理强度",
    "c4a614427d045f96": "取消",
    "b4707ca271ed6492": "拒绝",
-@@ -22253,5 +22251,31 @@
-         "other": [["count"], " 天前开始"]
-       }
+@@ -22255,5 +22253,31 @@
      ]
--  ]
-+  ],
+   ],
+   "945d51eefb352167": "访客向此会话发送了一条消息。请先查看，再将会话设为稍后处理。",
+-  "1e7db752035af50b": "此会话仍在开始轮次。请在它运行后重试。"
++  "1e7db752035af50b": "此会话仍在开始轮次。请在它运行后重试。",
 +  "7c71ab431f9a1840": "Some edits to this file are unavailable.",
 +  "77897f5f1bf382cc": "No recorded diff available for this file.",
 +  "e52fea361d0c5a3b": "请求批准",

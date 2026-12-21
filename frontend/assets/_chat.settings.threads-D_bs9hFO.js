@@ -1,1 +1,0 @@
-import{s as e}from"./SettingsPanels-BztafjdI.js";var t=e;export{t as component};

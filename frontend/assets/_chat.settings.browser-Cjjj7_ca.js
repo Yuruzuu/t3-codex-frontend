@@ -1,1 +1,0 @@
-import{t as e}from"./IntegrationsSettings-SneM9tzC.js";var t=e;export{t as component};
