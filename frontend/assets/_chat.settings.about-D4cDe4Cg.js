@@ -1,1 +1,0 @@
-import{t as e}from"./SettingsPanels-DyarN2rA.js";var t=e;export{t as component};
