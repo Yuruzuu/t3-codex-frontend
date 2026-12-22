@@ -1,1 +1,0 @@
-import{Hz as e}from"./ownerWindow-DBUw6G4D.js";var t=new Set([`http:`,`https:`,`mailto:`]);function n(n){let r=e(n);return r&&t.has(r.protocol)?r.href:void 0}export{n as t};

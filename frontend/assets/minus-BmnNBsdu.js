@@ -1,1 +1,0 @@
-import{am as e}from"./ownerWindow-DBUw6G4D.js";var t=e(`minus`,[[`path`,{d:`M5 12h14`,key:`1ays0h`}]]);export{t};
