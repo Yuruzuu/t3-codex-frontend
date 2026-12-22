@@ -1,1 +1,0 @@
-import{i as e}from"./SettingsPanels-DtcLmF08.js";var t=e;export{t as component};

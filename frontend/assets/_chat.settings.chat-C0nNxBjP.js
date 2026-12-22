@@ -1,0 +1,1 @@
+import{n as e}from"./SettingsPanels-DV9IJXyF.js";var t=e;export{t as component};
