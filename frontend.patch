@@ -1,5 +1,5 @@
 diff --git a/apps/web/src/components/ChatMarkdown.browser.test.tsx b/apps/web/src/components/ChatMarkdown.browser.test.tsx
-index e3989399ef..bea613b565 100644
+index 603ab6b590..b3435e7467 100644
 --- a/apps/web/src/components/ChatMarkdown.browser.test.tsx
 +++ b/apps/web/src/components/ChatMarkdown.browser.test.tsx
 @@ -599,6 +599,21 @@ function buttonsLabelled(container: HTMLElement, label: string) {
@@ -125,21 +125,22 @@ index f9a500eb62..5ce6feb1fb 100644
              markdown={markdown}
              cache={!props.isStreaming}
 diff --git a/apps/web/src/components/ChatView.browser.test.tsx b/apps/web/src/components/ChatView.browser.test.tsx
-index 8a9e37d2f5..2141483c32 100644
+index c33ce4a6f9..f7b8da6dd0 100644
 --- a/apps/web/src/components/ChatView.browser.test.tsx
 +++ b/apps/web/src/components/ChatView.browser.test.tsx
-@@ -6,7 +6,9 @@ import {
- } from "@t3tools/client-runtime/environment";
- import {
+@@ -8,8 +8,10 @@ import {
+   MessageId,
    ORCHESTRATION_V2_WS_METHODS,
+   type OrchestrationV2ThreadLaunchInput,
 +  PlanId,
+   RunId,
    ThreadId,
 +  TurnItemId,
    WS_METHODS,
-   type OrchestrationV2ThreadLaunchInput,
  } from "@t3tools/contracts";
-@@ -547,6 +549,60 @@ it("a rejected send leaves the timeline when a new draft was typed meanwhile", a
-   expect(editor.element().textContent).toContain("Next draft");
+ import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
+@@ -607,6 +609,60 @@ it("a send leaves a queued message alone that was opened for an edit before it e
+   );
  });
  
 +it("keeps task updates in one expandable composer drawer and clears them on a thread switch", async () => {
@@ -254,7 +255,7 @@ index 739632db98..697597cdf7 100644
    await vi.waitFor(() =>
      expect(modelSets().at(-1)).toEqual(
 diff --git a/apps/web/src/components/ChatView.tsx b/apps/web/src/components/ChatView.tsx
-index 467f28b40e..ab8819a554 100644
+index 247f265088..ee5f269b99 100644
 --- a/apps/web/src/components/ChatView.tsx
 +++ b/apps/web/src/components/ChatView.tsx
 @@ -58,6 +58,7 @@ import { useQueuedRunEdit } from "./chat/useQueuedRunEdit";
@@ -410,7 +411,7 @@ index 467f28b40e..ab8819a554 100644
                    anchorMessageId={timelineAnchorMessageId}
                    onAnchorReady={onTimelineAnchorReadyStable}
                    onAnchorSizeChanged={onTimelineAnchorSizeChangedStable}
-@@ -4560,6 +4604,10 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4561,6 +4605,10 @@ export default function ChatView(props: ChatViewProps) {
                                  }
                                  isPreparingWorktree={isPreparingWorktree && !sendQueuesBehindSetup}
                                  scrollToEndShown={showScrollToBottom && !isThreadFindActive}
@@ -648,7 +649,7 @@ index a773b89461..7b4308528f 100644
    useLayoutEffect(() => {
      if (editor) return preserveReadingPosition(editor.view.dom);
 diff --git a/apps/web/src/components/DiffPanel.browser.test.tsx b/apps/web/src/components/DiffPanel.browser.test.tsx
-index 9dd8970d36..cf658f3bf8 100644
+index f5bd069b86..e4927370cb 100644
 --- a/apps/web/src/components/DiffPanel.browser.test.tsx
 +++ b/apps/web/src/components/DiffPanel.browser.test.tsx
 @@ -26,6 +26,7 @@ import { page, userEvent } from "vite-plus/test/browser";
@@ -659,7 +660,7 @@ index 9dd8970d36..cf658f3bf8 100644
  
  type ResultAtom<A> = Atom.Atom<AsyncResult.AsyncResult<A, Error>>;
  
-@@ -496,6 +497,80 @@ it("says a turn diff cut off at the server's size limit is incomplete", async ()
+@@ -497,6 +498,80 @@ it("says a turn diff cut off at the server's size limit is incomplete", async ()
      .toBeVisible();
  });
  
@@ -741,7 +742,7 @@ index 9dd8970d36..cf658f3bf8 100644
    using context = setup("origin/orphan");
    state.diffFilesCollapsed = true;
 diff --git a/apps/web/src/components/DiffPanel.tsx b/apps/web/src/components/DiffPanel.tsx
-index a50df059f7..8b7f843f3a 100644
+index 067e07a414..57e85342f9 100644
 --- a/apps/web/src/components/DiffPanel.tsx
 +++ b/apps/web/src/components/DiffPanel.tsx
 @@ -139,6 +139,7 @@ import { createGitDiffFileContentsLoader } from "../lib/diffFileContents";
@@ -820,7 +821,7 @@ index a50df059f7..8b7f843f3a 100644
    const fileStats = new Map(lazySource?.files?.map((file) => [file.path, file]));
    const sourceLineStat =
      isGitSelection && selectedGitSource?.files
-@@ -1021,7 +1048,7 @@ export default function DiffPanel({
+@@ -1022,7 +1049,7 @@ export default function DiffPanel({
    const shownFileEntries = renderableFileEntries.filter(({ fileDiff }) => isFileShown(fileDiff));
    const shownFileKeys = shownFileEntries.map((file) => file.fileKey);
    const defaultCollapsedDiffFileKeys =
@@ -829,7 +830,7 @@ index a50df059f7..8b7f843f3a 100644
        ? new Set(diffFileKeys)
        : EMPTY_COLLAPSED_DIFF_FILE_KEYS;
    const storedCollapsedDiffFileKeys = useDiffPanelSessionStore((state) =>
-@@ -1101,7 +1128,11 @@ export default function DiffPanel({
+@@ -1102,7 +1129,11 @@ export default function DiffPanel({
          return current;
        }
        const next = new Set(current);
@@ -842,7 +843,7 @@ index a50df059f7..8b7f843f3a 100644
        return next;
      });
      if (lazySource) requestFile(filePath);
-@@ -1966,7 +1997,21 @@ export default function DiffPanel({
+@@ -1972,7 +2003,21 @@ export default function DiffPanel({
                  <p className="mb-2 text-2xs text-error/80">{selectedPatchError}</p>
                </div>
              )}
@@ -985,10 +986,10 @@ index f85ad3882e..44357e5aa2 100644
            } as CSSProperties
          }
 diff --git a/apps/web/src/components/chat/ChatComposer.tsx b/apps/web/src/components/chat/ChatComposer.tsx
-index 4e2aab80a4..768408ee00 100644
+index d009c0da74..1d97fcb5da 100644
 --- a/apps/web/src/components/chat/ChatComposer.tsx
 +++ b/apps/web/src/components/chat/ChatComposer.tsx
-@@ -120,6 +120,7 @@ import {
+@@ -123,6 +123,7 @@ import {
    type ComposerTrigger,
    type ComposerSubmissionIntent,
    collapseExpandedComposerCursor,
@@ -996,7 +997,7 @@ index 4e2aab80a4..768408ee00 100644
    composerSubmissionIntentForKey,
    composerStateAtPromptEnd,
    detectComposerTrigger,
-@@ -172,6 +173,7 @@ import { ReadAloudBar } from "./ReadAloudBar";
+@@ -175,6 +176,7 @@ import { ReadAloudBar } from "./ReadAloudBar";
  import { composerMainSurfaceClassName } from "./ComposerSurface";
  import { CollapsedComposerPromptPreview } from "./CollapsedComposerPromptPreview";
  import { ComposerBannerStack, type ComposerBannerStackItem } from "./ComposerBannerStack";
@@ -1004,7 +1005,7 @@ index 4e2aab80a4..768408ee00 100644
  import {
    attachmentsToReleaseOnUploadCapabilityLoss,
    classifyComposerAttachmentFile,
-@@ -330,7 +332,7 @@ import {
+@@ -333,7 +335,7 @@ import {
    type ComposerPromptHistoryPosition,
  } from "./composerPromptHistory";
  import { usePendingUserInputDraft } from "./usePendingThreadRequests";
@@ -1013,7 +1014,7 @@ index 4e2aab80a4..768408ee00 100644
  import {
    composerRunsDraftLocally,
    resolveComposerDispatchMode,
-@@ -537,6 +539,7 @@ export interface ChatComposerProps {
+@@ -544,6 +546,7 @@ export interface ChatComposerProps {
    isPreparingWorktree: boolean;
    canSteer: boolean;
    bannerItems: readonly ComposerBannerStackItem[];
@@ -1021,7 +1022,7 @@ index 4e2aab80a4..768408ee00 100644
    /** The Scroll to end button is showing just above the composer, where the level pill floats. */
    scrollToEndShown?: boolean;
    resumeCompactionTokens: number | null;
-@@ -585,7 +588,7 @@ export interface ChatComposerProps {
+@@ -592,7 +595,7 @@ export interface ChatComposerProps {
    pullRequestRepository: string | null;
    threadPullRequests: ReadonlyArray<ThreadPullRequestLink> | undefined;
    onComposerOverlayHeightChange: (height: number) => void;
@@ -1030,7 +1031,7 @@ index 4e2aab80a4..768408ee00 100644
    permissionsShownInStrip: boolean;
  
    promptRef: React.RefObject<string>;
-@@ -1145,6 +1148,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -1154,6 +1157,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
      activePendingProgress?.activeQuestion?.multiSelect === true &&
      activePendingProgress.activeQuestion.required === true &&
      activePendingProgress.activeQuestion.minSelections !== undefined;
@@ -1038,7 +1039,7 @@ index 4e2aab80a4..768408ee00 100644
    const storeKey = useAtomCommand(serverEnvironment.storePastedSecret, {
      label: "store pasted secret",
      // Failure causes can contain the key.
-@@ -1373,6 +1377,15 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -1382,6 +1386,15 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
    const selectedProviderSlashCommands = selectedProviderStatus
      ? resolveProviderSlashCommandsForCwd(selectedProviderStatus, gitCwd)
      : NO_PROVIDER_SLASH_COMMANDS;
@@ -1054,7 +1055,7 @@ index 4e2aab80a4..768408ee00 100644
    const { refresh: refreshWorkspaceSnapshotOnTyping, scanning: workspaceSkillsScanning } =
      useProviderWorkspaceSnapshotRefresh({
        environmentId,
-@@ -1576,7 +1589,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -1585,7 +1598,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
      sideChatAvailable: props.sideChatAvailable === true,
      sideChatDisabledReason: props.sideChatDisabledReason ?? null,
      forkAvailable: props.onForkLatest !== undefined,
@@ -1063,7 +1064,7 @@ index 4e2aab80a4..768408ee00 100644
      freshSessionAvailable: props.onFreshSession !== undefined,
      compactSlashCommandAvailable,
      slashCommandAtPromptStart,
-@@ -4953,9 +4966,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -4964,9 +4977,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
        <ComposerAttachButton
          onOpenPicker={() => composerAttachInputRef.current?.click()}
          onPickFolder={canPickLocalFolder ? pickComposerFolderStable : undefined}
@@ -1074,7 +1075,7 @@ index 4e2aab80a4..768408ee00 100644
        />
      ) : null;
    // Resolved outside the footer's JSX: inline, the prompt becomes a dependency of the whole footer and every typed character rebuilds it.
-@@ -5050,6 +5061,12 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -5061,6 +5072,12 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
        <ComposerBanner.Dock>
          <ComposerBanner.Column>
            <ComposerBannerStack items={shelfItems} />
@@ -1087,7 +1088,7 @@ index 4e2aab80a4..768408ee00 100644
            <ReadAloudBar />
            {showComposerTopDrawer ? (
              <ComposerBanner.Attachment>
-@@ -5101,7 +5118,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -5112,7 +5129,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
              data-chat-composer-surface="true"
              data-chat-composer-mobile-collapsed={isComposerCollapsedMobile ? "true" : "false"}
              className={cn(
@@ -1096,7 +1097,7 @@ index 4e2aab80a4..768408ee00 100644
                "in-data-[thread-context-over]:bg-accent/45 in-data-[thread-context-over]:ring-1 in-data-[thread-context-over]:ring-inset in-data-[thread-context-over]:ring-primary/70",
                isDragOverComposer ? "bg-accent/45 ring-1 ring-inset ring-primary/70" : null,
                projectSelectionRequired ? "opacity-75" : null,
-@@ -5202,11 +5219,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -5213,11 +5230,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                  };
                }}
                data-chat-composer-body="true"
@@ -1109,7 +1110,7 @@ index 4e2aab80a4..768408ee00 100644
              >
                {isStashMenuOpen && !composerMenuOpen && (
                  <ComposerCommandMenuLayer anchor={composerMenuAnchor} canOverflowTop>
-@@ -5313,7 +5326,11 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -5324,7 +5337,11 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                      buildContextClipboardFragment={buildContextClipboardFragmentStable}
                      importContextFragment={importContextFragmentStable}
                      skills={selectedProviderSkills}
@@ -1122,7 +1123,7 @@ index 4e2aab80a4..768408ee00 100644
                      onChange={onPromptChangeStable}
                      onCommandKeyDown={onComposerCommandKeyStable}
                      onPageScrollKeyDown={onPageScrollKeyDown}
-@@ -5463,7 +5480,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -5474,7 +5491,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                      ref={attachExpandedComposerControls}
                      data-chat-composer-controls="footer"
                      data-chat-composer-footer-controls="true"
@@ -3395,7 +3396,7 @@ index 8418036ec3..3189fb8149 100644
    setup();
    const threadId = ThreadId.make("failed-lone-running-thread");
 diff --git a/apps/web/src/components/chat/MessagesTimeline.logic.ts b/apps/web/src/components/chat/MessagesTimeline.logic.ts
-index bddf934462..ffcb85dc1a 100644
+index d367e41953..29eb03e580 100644
 --- a/apps/web/src/components/chat/MessagesTimeline.logic.ts
 +++ b/apps/web/src/components/chat/MessagesTimeline.logic.ts
 @@ -63,6 +63,7 @@ import {
@@ -3434,7 +3435,7 @@ index bddf934462..ffcb85dc1a 100644
        projectedItem?: OrchestrationV2ProjectedTurnItem;
        id: string;
        createdAt: string;
-@@ -2555,13 +2563,18 @@ export function deriveMessagesTimelineRows(
+@@ -2567,13 +2575,18 @@ export function deriveMessagesTimelineRows(
        }
        const groupedEntries = [timelineEntry.entry];
        let cursor = index + 1;
@@ -3454,7 +3455,7 @@ index bddf934462..ffcb85dc1a 100644
              isHiddenDeferredTurnAnchor(nextEntry.entry) ||
              nextEntry.entry.sourceActivityKind === "context-compaction" ||
              (nextEntry.entry.itemType === "error" &&
-@@ -2968,7 +2981,30 @@ export function deriveMessagesTimelineRows(
+@@ -2981,7 +2994,30 @@ export function deriveMessagesTimelineRows(
    const result = attachTrailingToolGroupsToAssistant(
      attachCreatedThreadSummaries(nextRows, timelineEntries, collapsedFoldMemberIds),
    );
@@ -3485,7 +3486,7 @@ index bddf934462..ffcb85dc1a 100644
      if (timelineRowIsWorkLog(row) && timelineRowIsWorkLog(result[index + 1])) {
        return { ...row, continuesWorkLog: true };
      }
-@@ -3350,6 +3386,7 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
+@@ -3363,6 +3399,7 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
      case "assistant-meta": {
        const bm = b as typeof a;
        return (
@@ -3493,7 +3494,7 @@ index bddf934462..ffcb85dc1a 100644
          a.createdAt === bm.createdAt &&
          a.projectedItem === bm.projectedItem &&
          a.message === bm.message &&
-@@ -3476,6 +3513,7 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
+@@ -3489,6 +3526,7 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
          a.message === bm.message &&
          a.projectedItem === bm.projectedItem &&
          a.showAssistantMeta === bm.showAssistantMeta &&
@@ -7904,10 +7905,10 @@ index 3097e9bd07..317648dce2 100644
      sameOptionalArray(left.anchoredMessages, right.anchoredMessages) &&
      sameOptionalMap(left.attachmentUrlById, right.attachmentUrlById) &&
 diff --git a/apps/web/src/i18n/translations/de.json b/apps/web/src/i18n/translations/de.json
-index 793033f24b..7e40f5257a 100644
+index f328a84584..841e565236 100644
 --- a/apps/web/src/i18n/translations/de.json
 +++ b/apps/web/src/i18n/translations/de.json
-@@ -9790,8 +9790,6 @@
+@@ -9810,8 +9810,6 @@
    "5247616dc4bf5c38": "Aus",
    "d8f19562174b57a4": "Optionen",
    "3fbd7249c987df12": "Aufwand",
@@ -7916,7 +7917,7 @@ index 793033f24b..7e40f5257a 100644
    "1ed68d1bf9db2d7a": "Keine Aufwandsstufen",
    "c4a614427d045f96": "Abbrechen",
    "b4707ca271ed6492": "Ablehnen",
-@@ -23997,5 +23995,31 @@
+@@ -24034,5 +24032,31 @@
    "c92bbabf1eecd3d7": "Beitrittsanfragen für T3 Connect",
    "af82430ae1f4707a": "Benachrichtigen, wenn eine Maschine beitreten möchte. Wenn du die Benachrichtigung schließt oder die Anfrage ablehnst, erhältst du 24 Stunden lang keine neuen Benachrichtigungen.",
    "01a419e11bbdf6df": "Maschine hinzufügen",
@@ -7950,10 +7951,10 @@ index 793033f24b..7e40f5257a 100644
 +  "4f2eea92d1368cf3": "Bearbeitet"
  }
 diff --git a/apps/web/src/i18n/translations/en.json b/apps/web/src/i18n/translations/en.json
-index 21f894bfcb..7bd5eec5bd 100644
+index 203c5b5086..4058453cb2 100644
 --- a/apps/web/src/i18n/translations/en.json
 +++ b/apps/web/src/i18n/translations/en.json
-@@ -9553,8 +9553,6 @@
+@@ -9573,8 +9573,6 @@
    "5247616dc4bf5c38": "Off",
    "d8f19562174b57a4": "Options",
    "3fbd7249c987df12": "Effort",
@@ -7962,7 +7963,7 @@ index 21f894bfcb..7bd5eec5bd 100644
    "1ed68d1bf9db2d7a": "No effort levels",
    "c4a614427d045f96": "Cancel",
    "b4707ca271ed6492": "Decline",
-@@ -23618,5 +23616,31 @@
+@@ -23654,5 +23652,31 @@
    "c92bbabf1eecd3d7": "T3 Connect join requests",
    "af82430ae1f4707a": "Show a notification when a machine asks to join. Dismissing or rejecting a request silences new notifications for 24 hours.",
    "01a419e11bbdf6df": "Add machine",
@@ -7996,10 +7997,10 @@ index 21f894bfcb..7bd5eec5bd 100644
 +  "4f2eea92d1368cf3": "Edited"
  }
 diff --git a/apps/web/src/i18n/translations/es.json b/apps/web/src/i18n/translations/es.json
-index fe9e63e4fa..12630c91f2 100644
+index c6fa0239c0..1698f86484 100644
 --- a/apps/web/src/i18n/translations/es.json
 +++ b/apps/web/src/i18n/translations/es.json
-@@ -9696,8 +9696,6 @@
+@@ -9716,8 +9716,6 @@
    "5247616dc4bf5c38": "Desactivado",
    "d8f19562174b57a4": "Opciones",
    "3fbd7249c987df12": "Esfuerzo",
@@ -8008,7 +8009,7 @@ index fe9e63e4fa..12630c91f2 100644
    "1ed68d1bf9db2d7a": "Sin niveles de esfuerzo",
    "c4a614427d045f96": "Cancelar",
    "b4707ca271ed6492": "Rechazar",
-@@ -23926,5 +23924,31 @@
+@@ -23962,5 +23960,31 @@
    "c92bbabf1eecd3d7": "Solicitudes de acceso a T3 Connect",
    "af82430ae1f4707a": "Recibe una notificación cuando una máquina solicite unirse. Si descartas la notificación o rechazas la solicitud, se silenciarán las notificaciones durante 24 horas.",
    "01a419e11bbdf6df": "Añadir máquina",
@@ -8042,10 +8043,10 @@ index fe9e63e4fa..12630c91f2 100644
 +  "4f2eea92d1368cf3": "Editado"
  }
 diff --git a/apps/web/src/i18n/translations/fr.json b/apps/web/src/i18n/translations/fr.json
-index d05d1b1899..9f896b3604 100644
+index 77d19678eb..6cd59ea066 100644
 --- a/apps/web/src/i18n/translations/fr.json
 +++ b/apps/web/src/i18n/translations/fr.json
-@@ -9758,8 +9758,6 @@
+@@ -9778,8 +9778,6 @@
    "5247616dc4bf5c38": "Désactivé",
    "d8f19562174b57a4": "Options",
    "3fbd7249c987df12": "Effort",
@@ -8054,7 +8055,7 @@ index d05d1b1899..9f896b3604 100644
    "1ed68d1bf9db2d7a": "Aucun niveau d’effort",
    "c4a614427d045f96": "Annuler",
    "b4707ca271ed6492": "Refuser",
-@@ -24034,5 +24032,31 @@
+@@ -24070,5 +24068,31 @@
    "c92bbabf1eecd3d7": "Demandes d’accès à T3 Connect",
    "af82430ae1f4707a": "Afficher une notification lorsqu’une machine demande à rejoindre T3 Connect. Fermer la notification ou refuser la demande suspend les notifications pendant 24 heures.",
    "01a419e11bbdf6df": "Ajouter une machine",
@@ -8088,10 +8089,10 @@ index d05d1b1899..9f896b3604 100644
 +  "4f2eea92d1368cf3": "Modifié"
  }
 diff --git a/apps/web/src/i18n/translations/ja.json b/apps/web/src/i18n/translations/ja.json
-index d1818c8e5a..0d6cefae0e 100644
+index 4887879a4e..5a1220e8d5 100644
 --- a/apps/web/src/i18n/translations/ja.json
 +++ b/apps/web/src/i18n/translations/ja.json
-@@ -9201,8 +9201,6 @@
+@@ -9221,8 +9221,6 @@
    "5247616dc4bf5c38": "オフ",
    "d8f19562174b57a4": "オプション",
    "3fbd7249c987df12": "推論レベル",
@@ -8100,7 +8101,7 @@ index d1818c8e5a..0d6cefae0e 100644
    "1ed68d1bf9db2d7a": "推論レベルはありません",
    "c4a614427d045f96": "キャンセル",
    "b4707ca271ed6492": "拒否",
-@@ -22845,5 +22843,31 @@
+@@ -22881,5 +22879,31 @@
    "c92bbabf1eecd3d7": "T3 Connect への参加リクエスト",
    "af82430ae1f4707a": "マシンから参加リクエストが届いたときに通知します。通知を閉じるかリクエストを拒否すると、24 時間は新しい通知が表示されません。",
    "01a419e11bbdf6df": "マシンを追加",
@@ -8134,10 +8135,10 @@ index d1818c8e5a..0d6cefae0e 100644
 +  "4f2eea92d1368cf3": "編集"
  }
 diff --git a/apps/web/src/i18n/translations/ko.json b/apps/web/src/i18n/translations/ko.json
-index 82497121c3..a31e3563d1 100644
+index d5d3d4aa5d..528f35c6a1 100644
 --- a/apps/web/src/i18n/translations/ko.json
 +++ b/apps/web/src/i18n/translations/ko.json
-@@ -9090,8 +9090,6 @@
+@@ -9110,8 +9110,6 @@
    "5247616dc4bf5c38": "꺼짐",
    "d8f19562174b57a4": "옵션",
    "3fbd7249c987df12": "추론 수준",
@@ -8146,7 +8147,7 @@ index 82497121c3..a31e3563d1 100644
    "1ed68d1bf9db2d7a": "추론 수준 없음",
    "c4a614427d045f96": "취소",
    "b4707ca271ed6492": "거부",
-@@ -22666,5 +22664,31 @@
+@@ -22702,5 +22700,31 @@
    "c92bbabf1eecd3d7": "T3 Connect 참여 요청",
    "af82430ae1f4707a": "기기가 참여를 요청하면 알림을 표시합니다. 알림을 닫거나 요청을 거부하면 24시간 동안 새 알림이 표시되지 않습니다.",
    "01a419e11bbdf6df": "기기 추가",
@@ -8180,10 +8181,10 @@ index 82497121c3..a31e3563d1 100644
 +  "4f2eea92d1368cf3": "수정됨"
  }
 diff --git a/apps/web/src/i18n/translations/pl.json b/apps/web/src/i18n/translations/pl.json
-index 911a409f16..ca327e9403 100644
+index a8bd844d4f..b27061efa0 100644
 --- a/apps/web/src/i18n/translations/pl.json
 +++ b/apps/web/src/i18n/translations/pl.json
-@@ -10684,8 +10684,6 @@
+@@ -10704,8 +10704,6 @@
    "5247616dc4bf5c38": "Wyłączone",
    "d8f19562174b57a4": "Opcje",
    "3fbd7249c987df12": "Wysiłek",
@@ -8192,7 +8193,7 @@ index 911a409f16..ca327e9403 100644
    "1ed68d1bf9db2d7a": "Brak poziomów wysiłku",
    "c4a614427d045f96": "Anuluj",
    "b4707ca271ed6492": "Odrzuć",
-@@ -25639,5 +25637,31 @@
+@@ -25677,5 +25675,31 @@
    "c92bbabf1eecd3d7": "Prośby o dołączenie do T3 Connect",
    "af82430ae1f4707a": "Wyświetl powiadomienie, gdy maszyna poprosi o dołączenie. Zamknięcie powiadomienia lub odrzucenie prośby wycisza nowe powiadomienia na 24 godziny.",
    "01a419e11bbdf6df": "Dodaj maszynę",
@@ -8226,10 +8227,10 @@ index 911a409f16..ca327e9403 100644
 +  "4f2eea92d1368cf3": "Edytowano"
  }
 diff --git a/apps/web/src/i18n/translations/pt-BR.json b/apps/web/src/i18n/translations/pt-BR.json
-index 417f1c9681..3b550c5cf3 100644
+index ce6fd065a9..2743641a97 100644
 --- a/apps/web/src/i18n/translations/pt-BR.json
 +++ b/apps/web/src/i18n/translations/pt-BR.json
-@@ -9736,8 +9736,6 @@
+@@ -9756,8 +9756,6 @@
    "5247616dc4bf5c38": "Desativado",
    "d8f19562174b57a4": "Opções",
    "3fbd7249c987df12": "Esforço",
@@ -8238,7 +8239,7 @@ index 417f1c9681..3b550c5cf3 100644
    "1ed68d1bf9db2d7a": "Nenhum nível de esforço",
    "c4a614427d045f96": "Cancelar",
    "b4707ca271ed6492": "Recusar",
-@@ -23935,5 +23933,31 @@
+@@ -23971,5 +23969,31 @@
    "c92bbabf1eecd3d7": "Solicitações de entrada no T3 Connect",
    "af82430ae1f4707a": "Mostrar uma notificação quando uma máquina solicitar acesso. Dispensar a notificação ou rejeitar a solicitação silencia novas notificações por 24 horas.",
    "01a419e11bbdf6df": "Adicionar máquina",
@@ -8272,10 +8273,10 @@ index 417f1c9681..3b550c5cf3 100644
 +  "4f2eea92d1368cf3": "Editado"
  }
 diff --git a/apps/web/src/i18n/translations/ru.json b/apps/web/src/i18n/translations/ru.json
-index fb909aa4c6..c912b39974 100644
+index 4d9a499fd9..fda6fa0e24 100644
 --- a/apps/web/src/i18n/translations/ru.json
 +++ b/apps/web/src/i18n/translations/ru.json
-@@ -10602,8 +10602,6 @@
+@@ -10622,8 +10622,6 @@
    "5247616dc4bf5c38": "Выкл.",
    "d8f19562174b57a4": "Параметры",
    "3fbd7249c987df12": "Усилие",
@@ -8284,7 +8285,7 @@ index fb909aa4c6..c912b39974 100644
    "1ed68d1bf9db2d7a": "Нет уровней усилия",
    "c4a614427d045f96": "Отменить",
    "b4707ca271ed6492": "Отклонить",
-@@ -25482,5 +25480,31 @@
+@@ -25520,5 +25518,31 @@
    "c92bbabf1eecd3d7": "Запросы на подключение к T3 Connect",
    "af82430ae1f4707a": "Показывать уведомление, когда машина запрашивает подключение. Если закрыть уведомление или отклонить запрос, новые уведомления не будут появляться в течение 24 часов.",
    "01a419e11bbdf6df": "Добавить машину",
@@ -8318,10 +8319,10 @@ index fb909aa4c6..c912b39974 100644
 +  "4f2eea92d1368cf3": "Изменено"
  }
 diff --git a/apps/web/src/i18n/translations/sv.json b/apps/web/src/i18n/translations/sv.json
-index 579cf09292..279b47375d 100644
+index 07ca14b3a4..f6b482b512 100644
 --- a/apps/web/src/i18n/translations/sv.json
 +++ b/apps/web/src/i18n/translations/sv.json
-@@ -9652,8 +9652,6 @@
+@@ -9672,8 +9672,6 @@
    "5247616dc4bf5c38": "Av",
    "d8f19562174b57a4": "Alternativ",
    "3fbd7249c987df12": "Ansträngning",
@@ -8330,7 +8331,7 @@ index 579cf09292..279b47375d 100644
    "1ed68d1bf9db2d7a": "Inga ansträngningsnivåer",
    "c4a614427d045f96": "Avbryt",
    "b4707ca271ed6492": "Avböj",
-@@ -23759,5 +23757,31 @@
+@@ -23795,5 +23793,31 @@
    "c92bbabf1eecd3d7": "Förfrågningar om att gå med i T3 Connect",
    "af82430ae1f4707a": "Visa en avisering när en maskin vill ansluta. Om du stänger aviseringen eller avslår förfrågan tystas nya aviseringar i 24 timmar.",
    "01a419e11bbdf6df": "Lägg till maskin",
@@ -8364,10 +8365,10 @@ index 579cf09292..279b47375d 100644
 +  "4f2eea92d1368cf3": "Redigerad"
  }
 diff --git a/apps/web/src/i18n/translations/zh.json b/apps/web/src/i18n/translations/zh.json
-index d09fdb8d74..dd75099c19 100644
+index 434e3ae835..5fada7ccc6 100644
 --- a/apps/web/src/i18n/translations/zh.json
 +++ b/apps/web/src/i18n/translations/zh.json
-@@ -8890,8 +8890,6 @@
+@@ -8910,8 +8910,6 @@
    "5247616dc4bf5c38": "关闭",
    "d8f19562174b57a4": "选项",
    "3fbd7249c987df12": "推理强度",
@@ -8376,7 +8377,7 @@ index d09fdb8d74..dd75099c19 100644
    "1ed68d1bf9db2d7a": "没有可选的推理强度",
    "c4a614427d045f96": "取消",
    "b4707ca271ed6492": "拒绝",
-@@ -22274,5 +22272,31 @@
+@@ -22310,5 +22308,31 @@
    "c92bbabf1eecd3d7": "T3 Connect 加入请求",
    "af82430ae1f4707a": "当计算机请求加入时显示通知。关闭通知或拒绝请求后，24 小时内不再显示新通知。",
    "01a419e11bbdf6df": "添加计算机",
@@ -8410,10 +8411,10 @@ index d09fdb8d74..dd75099c19 100644
 +  "4f2eea92d1368cf3": "已编辑"
  }
 diff --git a/apps/web/src/index.css b/apps/web/src/index.css
-index f5d33893a3..ba05326a36 100644
+index 94ad16d4d8..77cf834e8f 100644
 --- a/apps/web/src/index.css
 +++ b/apps/web/src/index.css
-@@ -2780,6 +2780,11 @@ code {
+@@ -2803,6 +2803,11 @@ code {
    padding: 0.05em 0.25em;
  }
  

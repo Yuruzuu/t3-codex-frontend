@@ -1,0 +1,1 @@
+import{i as e}from"./SettingsPanels-DghubkPz.js";var t=e;export{t as component};
