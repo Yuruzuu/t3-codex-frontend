@@ -1,0 +1,1 @@
+import{o as e}from"./SettingsPanels-BTr39PIB.js";var t=e;export{t as component};

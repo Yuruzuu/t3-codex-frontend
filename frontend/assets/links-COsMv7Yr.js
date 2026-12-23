@@ -1,0 +1,1 @@
+import{NB as e}from"./ownerWindow-CkkDurom.js";var t=new Set([`http:`,`https:`,`mailto:`]);function n(n){let r=e(n);return r&&t.has(r.protocol)?r.href:void 0}export{n as t};
