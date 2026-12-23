@@ -1,0 +1,1 @@
+import{Mm as e}from"./ownerWindow-BKYoq107.js";var t=e(`circle`,[[`circle`,{cx:`12`,cy:`12`,r:`10`,key:`1mglay`}]]);export{t};

@@ -25,10 +25,10 @@ index c34628934c..53f340d930 100644
  
  it("loads a host image through the page's own route when there is no environment", async () => {
 diff --git a/apps/web/src/components/ChatMarkdown.tsx b/apps/web/src/components/ChatMarkdown.tsx
-index 1b0430491b..1e339981e4 100644
+index c4bba1125b..ed65a08a56 100644
 --- a/apps/web/src/components/ChatMarkdown.tsx
 +++ b/apps/web/src/components/ChatMarkdown.tsx
-@@ -226,7 +226,7 @@ import {
+@@ -228,7 +228,7 @@ import {
    renderHastWithIslands,
    withProperties,
  } from "./chat/markdownIslands";
@@ -37,7 +37,7 @@ index 1b0430491b..1e339981e4 100644
  import { matchInlineSkills } from "@t3tools/shared/inlineSkills";
  import { collectComposerModelMentions } from "@t3tools/client-runtime/composer-model-mentions";
  import {
-@@ -286,6 +286,7 @@ interface ChatMarkdownProps {
+@@ -288,6 +288,7 @@ interface ChatMarkdownProps {
    /** Identifies a reply to keep its blocks on completion and avoid replaying the fade on remount. */
    streamingId?: string | undefined;
    skills?: ReadonlyArray<ProviderMentionSkill>;
@@ -45,7 +45,7 @@ index 1b0430491b..1e339981e4 100644
    className?: string;
    lineBreaks?: boolean;
    parseRawHtml?: boolean;
-@@ -2475,14 +2476,37 @@ function markdownIslandOptions(state: ChatMarkdownComponentState): MarkdownIslan
+@@ -2491,14 +2492,37 @@ function markdownIslandOptions(state: ChatMarkdownComponentState): MarkdownIslan
    return options;
  }
  
@@ -83,7 +83,7 @@ index 1b0430491b..1e339981e4 100644
    markdown: MarkdownParseOptions;
    /** The text will not change again; streamed text would only fill the cache with prefixes. */
    cache: boolean;
-@@ -2497,7 +2521,10 @@ const MarkdownSource = memo(function MarkdownSource({
+@@ -2513,7 +2537,10 @@ const MarkdownSource = memo(function MarkdownSource({
    return (
      <ChatMarkdownTextContext value={text}>
        {islandState
@@ -95,7 +95,7 @@ index 1b0430491b..1e339981e4 100644
          : render.element(entry)}
      </ChatMarkdownTextContext>
    );
-@@ -2543,6 +2570,7 @@ function getFinishedMarkdownElements(
+@@ -2559,6 +2586,7 @@ function getFinishedMarkdownElements(
  
  function ChatMarkdown({
    text,
@@ -103,7 +103,7 @@ index 1b0430491b..1e339981e4 100644
    className,
    inline = false,
    lineBreaks = false,
-@@ -2569,7 +2597,11 @@ function ChatMarkdown({
+@@ -2585,7 +2613,11 @@ function ChatMarkdown({
    // Streaming re-renders only the last block; offsets for task edits, and extensions that read
    // the whole message, need the whole text.
    const canSplitStreamingBlocks =
@@ -116,7 +116,7 @@ index 1b0430491b..1e339981e4 100644
    const streamingBlocks = canSplitStreamingBlocks ? splitMarkdownStreamBlocks(text) : null;
    const { componentState, handleCopy, markdownRef, localMediaPreview, closeLocalMediaPreview } =
      useChatMarkdownState(
-@@ -2598,6 +2630,7 @@ function ChatMarkdown({
+@@ -2615,6 +2647,7 @@ function ChatMarkdown({
            <MarkdownSource
              key={0}
              text={text}
@@ -125,21 +125,24 @@ index 1b0430491b..1e339981e4 100644
              markdown={markdown}
              cache={!props.isStreaming}
 diff --git a/apps/web/src/components/ChatView.browser.test.tsx b/apps/web/src/components/ChatView.browser.test.tsx
-index c33ce4a6f9..f7b8da6dd0 100644
+index 3c00a9570f..edcc2ed286 100644
 --- a/apps/web/src/components/ChatView.browser.test.tsx
 +++ b/apps/web/src/components/ChatView.browser.test.tsx
-@@ -8,8 +8,10 @@ import {
-   MessageId,
+@@ -8,11 +8,13 @@ import {
    ORCHESTRATION_V2_WS_METHODS,
+   type OrchestrationV2ProviderThread,
    type OrchestrationV2ThreadLaunchInput,
 +  PlanId,
+   ProviderDriverKind,
+   ProviderInstanceId,
+   ProviderThreadId,
    RunId,
    ThreadId,
 +  TurnItemId,
    WS_METHODS,
  } from "@t3tools/contracts";
- import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
-@@ -607,6 +609,60 @@ it("a send leaves a queued message alone that was opened for an edit before it e
+ import {
+@@ -524,6 +526,52 @@ it("a send leaves a queued message alone that was opened for an edit before it e
    );
  });
  
@@ -172,15 +175,7 @@ index c33ce4a6f9..f7b8da6dd0 100644
 +    { ...thread, items: [user, task, updated, { ...answer, ordinal: 3 }] },
 +    other,
 +  ]);
-+  __setClientSettingsForTests({
-+    ...DEFAULT_CLIENT_SETTINGS,
-+    onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
-+  });
-+  const router = getRouter(
-+    createMemoryHistory({ initialEntries: [`/${ENVIRONMENT_ID}/${thread.id}`] }),
-+  );
-+  await router.load();
-+  await using _app = await render(<AppRoot router={router} />, { router: false });
++  await using app = await openApp(`/${ENVIRONMENT_ID}/${thread.id}`);
 +  const toggle = page.getByRole("button", { name: "Expand tasks, 1 of 3 completed" });
 +  await expect.element(toggle).toBeVisible();
 +  expect(toggle.element().closest("[data-chat-composer-form]")).not.toBeNull();
@@ -192,7 +187,7 @@ index c33ce4a6f9..f7b8da6dd0 100644
 +  expect(drawer.textContent).toContain("Report results");
 +  await page.getByRole("button", { name: "Collapse tasks, 1 of 3 completed" }).click();
 +  await expect.element(toggle).toBeVisible();
-+  await router.navigate({ to: `/${ENVIRONMENT_ID}/${other.id}` });
++  await app.router.navigate({ to: `/${ENVIRONMENT_ID}/${other.id}` });
 +  await expect.element(page.getByText(`Answer 0 for ${other.id}.`)).toBeVisible();
 +  expect(document.querySelector("[data-composer-tasks]")).toBeNull();
 +});
@@ -200,11 +195,40 @@ index c33ce4a6f9..f7b8da6dd0 100644
  it("Enter on an empty prompt resumes an interrupted thread", async () => {
    const history = threadWithHistory("interrupted", 1);
    const interruptedRun = { ...history.runs[0]!, status: "interrupted" as const };
-diff --git a/apps/web/src/components/ChatView.handoffCompaction.browser.test.tsx b/apps/web/src/components/ChatView.handoffCompaction.browser.test.tsx
-index 90869b9606..707c23936c 100644
---- a/apps/web/src/components/ChatView.handoffCompaction.browser.test.tsx
-+++ b/apps/web/src/components/ChatView.handoffCompaction.browser.test.tsx
-@@ -95,8 +95,10 @@ it("sends a Codex follow-up on a cold Claude thread without compacting first", a
+@@ -1323,7 +1371,10 @@ it("a model picked for an existing thread reaches the server before any message
+     ...threadWithHistory("thread-model-alias", 1),
+     modelSelection: { ...stored, model: "gpt-5-codex" },
+   };
+-  using _environment = installFakeEnvironment([thread, aliasThread], { acceptCommands: true });
++  using _environment = installFakeEnvironment([thread, aliasThread], {
++    acceptCommands: true,
++    settings: { favorites: [{ provider: stored.instanceId, model: "gpt-5.5" }] },
++  });
+   await using app = await openApp(`/${ENVIRONMENT_ID}/${thread.id}`);
+   await expect.element(page.getByText("Answer 0 for thread-model-pick.")).toBeVisible();
+ 
+@@ -1331,6 +1382,10 @@ it("a model picked for an existing thread reaches the server before any message
+     dispatchedCommands().filter((command) => command.type === "thread.model-selection.set");
+ 
+   await page.getByRole("button", { name: "GPT-5.4", exact: true }).click();
++  await page.getByRole("button", { name: /^Select model:/ }).click();
++  const favorites = page.getByRole("button", { name: "Favorites", exact: true });
++  await expect.element(favorites).toHaveAttribute("aria-pressed", "true");
++  expect(modelSets()).toEqual([]);
+   await page.getByRole("option", { name: /GPT-5\.5/ }).click();
+   await vi.waitFor(() =>
+     expect(modelSets()).toEqual([
+@@ -1346,6 +1401,9 @@ it("a model picked for an existing thread reaches the server before any message
+   await app.router.navigate({ href: `/${ENVIRONMENT_ID}/${aliasThread.id}` });
+   await expect.element(page.getByText("Answer 0 for thread-model-alias.")).toBeVisible();
+   await page.getByRole("button", { name: "GPT-5.4", exact: true }).click();
++  await page.getByRole("button", { name: /^Select model:/ }).click();
++  await expect.element(favorites).toHaveAttribute("aria-pressed", "true");
++  await page.getByRole("button", { name: "Codex", exact: true }).click();
+   await page.getByRole("option", { name: /GPT-5\.4/ }).click();
+   await vi.waitFor(() =>
+     expect(modelSets().at(-1)).toEqual(
+@@ -1400,8 +1458,10 @@ it("sends a Codex follow-up on a cold Claude thread without compacting first", a
    await expect.element(compactAndSend).toBeVisible();
  
    await page.getByRole("button", { name: "Claude Opus 4.6", exact: true }).click();
@@ -217,45 +241,8 @@ index 90869b9606..707c23936c 100644
    await page.getByRole("option", { name: "GPT-5.4", exact: false }).click();
    await expect.element(page.getByRole("button", { name: "GPT-5.4", exact: true })).toBeVisible();
    await expect.element(compactAndSend).not.toBeInTheDocument();
-diff --git a/apps/web/src/components/ChatView.modelPick.browser.test.tsx b/apps/web/src/components/ChatView.modelPick.browser.test.tsx
-index 739632db98..697597cdf7 100644
---- a/apps/web/src/components/ChatView.modelPick.browser.test.tsx
-+++ b/apps/web/src/components/ChatView.modelPick.browser.test.tsx
-@@ -42,7 +42,10 @@ it("a model picked for an existing thread reaches the server before any message
-     ...threadWithHistory("thread-model-alias", 1),
-     modelSelection: { ...stored, model: "gpt-5-codex" },
-   };
--  using _environment = installFakeEnvironment([thread, aliasThread], { acceptCommands: true });
-+  using _environment = installFakeEnvironment([thread, aliasThread], {
-+    acceptCommands: true,
-+    settings: { favorites: [{ provider: stored.instanceId, model: "gpt-5.5" }] },
-+  });
-   __setClientSettingsForTests({
-     ...DEFAULT_CLIENT_SETTINGS,
-     onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
-@@ -61,6 +64,10 @@ it("a model picked for an existing thread reaches the server before any message
-     dispatchedCommands().filter((command) => command.type === "thread.model-selection.set");
- 
-   await page.getByRole("button", { name: "GPT-5.4", exact: true }).click();
-+  await page.getByRole("button", { name: /^Select model:/ }).click();
-+  const favorites = page.getByRole("button", { name: "Favorites", exact: true });
-+  await expect.element(favorites).toHaveAttribute("aria-pressed", "true");
-+  expect(modelSets()).toEqual([]);
-   await page.getByRole("option", { name: /GPT-5\.5/ }).click();
-   await vi.waitFor(() =>
-     expect(modelSets()).toEqual([
-@@ -76,6 +83,9 @@ it("a model picked for an existing thread reaches the server before any message
-   await router.navigate({ href: `/${ENVIRONMENT_ID}/${aliasThread.id}` });
-   await expect.element(page.getByText("Answer 0 for thread-model-alias.")).toBeVisible();
-   await page.getByRole("button", { name: "GPT-5.4", exact: true }).click();
-+  await page.getByRole("button", { name: /^Select model:/ }).click();
-+  await expect.element(favorites).toHaveAttribute("aria-pressed", "true");
-+  await page.getByRole("button", { name: "Codex", exact: true }).click();
-   await page.getByRole("option", { name: /GPT-5\.4/ }).click();
-   await vi.waitFor(() =>
-     expect(modelSets().at(-1)).toEqual(
 diff --git a/apps/web/src/components/ChatView.tsx b/apps/web/src/components/ChatView.tsx
-index a82141aa73..132be58b74 100644
+index af1e59b72c..61e282527c 100644
 --- a/apps/web/src/components/ChatView.tsx
 +++ b/apps/web/src/components/ChatView.tsx
 @@ -60,6 +60,7 @@ import { useQueuedRunEdit } from "./chat/useQueuedRunEdit";
@@ -274,7 +261,7 @@ index a82141aa73..132be58b74 100644
    findLatestTaskList,
    isLatestRunSettled,
    type TimelineEntry,
-@@ -328,6 +330,7 @@ import { FORK_UNAVAILABLE } from "@t3tools/client-runtime/state/composer-dispatc
+@@ -329,6 +331,7 @@ import { FORK_UNAVAILABLE } from "@t3tools/client-runtime/state/composer-dispatc
  import { environmentThreadDetails, threadEnvironment } from "../state/threads";
  import {
    resolveProviderMentionSkillsForCwd,
@@ -282,7 +269,7 @@ index a82141aa73..132be58b74 100644
    resolveProvidersForCwd,
  } from "@t3tools/client-runtime/providerSkills";
  import { chatGitStatusAtom, NO_CHAT_GIT_STATUS_ATOM, vcsEnvironment } from "../state/vcs";
-@@ -424,6 +427,7 @@ import { useIncrementalTimelineEntries } from "../hooks/useIncrementalTimelineEn
+@@ -425,6 +428,7 @@ import { useIncrementalTimelineEntries } from "../hooks/useIncrementalTimelineEn
  import { useRightPanelSurfaceClose } from "../hooks/useRightPanelSurfaceClose";
  import { ComposerBannerStack, type ComposerBannerStackItem } from "./chat/ComposerBannerStack";
  import { modelFallbackBannerItem } from "./chat/ComposerUsageLimits";
@@ -290,7 +277,7 @@ index a82141aa73..132be58b74 100644
  import { ComposerSurface } from "./chat/ComposerSurface";
  import { hasAvailableCompactionProvider } from "./chat/compaction.logic";
  import {
-@@ -506,6 +510,7 @@ import type { CodexArtifactTemplate } from "@t3tools/shared/codexArtifactTemplat
+@@ -507,6 +511,7 @@ import type { CodexArtifactTemplate } from "@t3tools/shared/codexArtifactTemplat
  
  const EMPTY_FEEDBACK_SUBMISSIONS: ReadonlyArray<CodexFeedbackSubmission> = [];
  const EMPTY_PROVIDER_SKILLS: ServerProvider["skills"] = [];
@@ -298,7 +285,7 @@ index a82141aa73..132be58b74 100644
  const EMPTY_TURN_ITEMS: ThreadStructure["turnItems"] = [];
  const EMPTY_RUNS: ThreadStructure["runs"] = [];
  const EMPTY_AUTO_UPDATE_ENVIRONMENTS: ReadonlyArray<EnvironmentPresentation> = [];
-@@ -1886,6 +1891,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -1887,6 +1892,7 @@ export default function ChatView(props: ChatViewProps) {
          ],
    );
    const timelineEntriesInput = {
@@ -306,7 +293,7 @@ index a82141aa73..132be58b74 100644
      optimisticMessages: optimisticUserMessages,
      anchoredMessages: anchoredTimelineMessages,
      attachmentUrlById: timelineAttachmentUrlById,
-@@ -2107,6 +2113,13 @@ export default function ChatView(props: ChatViewProps) {
+@@ -2108,6 +2114,13 @@ export default function ChatView(props: ChatViewProps) {
    const hasTimelineTopBanner = Boolean(timelineThreadError) || visibleProviderStatus !== null;
    const activeProjectCwd = activeProject?.workspaceRoot ?? null;
    const activeThreadWorktreePath = activeThread?.worktreePath ?? null;
@@ -320,7 +307,7 @@ index a82141aa73..132be58b74 100644
    const activeWorkspaceRoot = activeThreadWorktreePath ?? activeProjectCwd ?? undefined;
    const activeTerminalLaunchContext =
      terminalUiLaunchContext?.threadId === activeThreadId ? terminalUiLaunchContext : null;
-@@ -2351,7 +2364,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -2352,7 +2365,7 @@ export default function ChatView(props: ChatViewProps) {
      chatCanvasStore,
      (state) =>
        resolveChatCanvasModel({
@@ -329,7 +316,7 @@ index a82141aa73..132be58b74 100644
          detailsCardMeasurement: state.detailsCardMeasurement,
          threadRef: detailsCardThread,
          preview: canvasPreview,
-@@ -2809,20 +2822,39 @@ export default function ChatView(props: ChatViewProps) {
+@@ -2810,20 +2823,39 @@ export default function ChatView(props: ChatViewProps) {
      if (!composerOverlayElement) return;
  
      const updateHeight = () => {
@@ -371,7 +358,7 @@ index a82141aa73..132be58b74 100644
      isDraftHeroState,
      publishComposerOverlayHeightStable,
      // oxlint-disable-next-line react/exhaustive-effect-dependencies -- The scroll-to-bottom button changes the overlay's height without resizing the observed node first.
-@@ -2871,6 +2903,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -2872,6 +2904,7 @@ export default function ChatView(props: ChatViewProps) {
      keepFileSurfaceStable,
      moveRightPanelSurfacesStable,
      onOpenToolDiffStable,
@@ -379,7 +366,7 @@ index a82141aa73..132be58b74 100644
      openChangesFromThreadPanelStable,
      openFileSurfaceStable,
      toggleRightPanelMaximizedStable,
-@@ -3323,6 +3356,9 @@ export default function ChatView(props: ChatViewProps) {
+@@ -3324,6 +3357,9 @@ export default function ChatView(props: ChatViewProps) {
    const timelineSkills = activeProviderStatus
      ? resolveProviderMentionSkillsForCwd(activeProviderStatus, gitCwd, retainedSkillMentions)
      : EMPTY_PROVIDER_SKILLS;
@@ -389,7 +376,7 @@ index a82141aa73..132be58b74 100644
    const threadFindEnabled = isServerThread && serverConfig?.threadFind === true;
    const isThreadFindActive = useThreadFindOpen(activeThreadRef, threadFindEnabled);
    const openThreadFindStable = useStableCallback((threadRef: ScopedThreadRef) => {
-@@ -4334,6 +4370,13 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4335,6 +4371,13 @@ export default function ChatView(props: ChatViewProps) {
                    displayThreadKey={displayedTimelineKey}
                    announceTurnStatus={!isProviderSubagent}
                    onOpenToolDiff={parentPanel?.openToolDiff ?? onOpenToolDiffStable}
@@ -403,7 +390,7 @@ index a82141aa73..132be58b74 100644
                    {...(canForkInView ? { onForkFromRun: onForkFromRunStable } : {})}
                    onOpenThread={onOpenRelatedThreadStable}
                    subagentRequests={subagentRequests}
-@@ -4354,6 +4397,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4355,6 +4398,7 @@ export default function ChatView(props: ChatViewProps) {
                    timestampFormat={timestampFormat}
                    workspaceRoot={activeWorkspaceRoot}
                    skills={timelineSkills}
@@ -411,7 +398,7 @@ index a82141aa73..132be58b74 100644
                    anchorMessageId={timelineAnchorMessageId}
                    onAnchorReady={onTimelineAnchorReadyStable}
                    onAnchorSizeChanged={onTimelineAnchorSizeChangedStable}
-@@ -4533,6 +4577,10 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4534,6 +4578,10 @@ export default function ChatView(props: ChatViewProps) {
                                  }
                                  isPreparingWorktree={isPreparingWorktree && !sendQueuesBehindSetup}
                                  scrollToEndShown={showScrollToBottom && !isThreadFindActive}
@@ -436,10 +423,10 @@ index b15da4218f..1c34a5bccb 100644
                  data-composer-context-control
                />
 diff --git a/apps/web/src/components/ComposerPromptEditorTiptap.input.browser.test.tsx b/apps/web/src/components/ComposerPromptEditorTiptap.input.browser.test.tsx
-index 46f61d4f81..3e47920dfc 100644
+index 24d491c69b..22eea3430b 100644
 --- a/apps/web/src/components/ComposerPromptEditorTiptap.input.browser.test.tsx
 +++ b/apps/web/src/components/ComposerPromptEditorTiptap.input.browser.test.tsx
-@@ -70,6 +70,7 @@ function Composer({
+@@ -71,6 +71,7 @@ function Composer({
    value,
    richTextEnabled,
    skills,
@@ -447,7 +434,7 @@ index 46f61d4f81..3e47920dfc 100644
    onChange,
    onCommandKeyDown = () => false,
    importContextFragment,
-@@ -82,6 +83,7 @@ function Composer({
+@@ -83,6 +84,7 @@ function Composer({
    value: string;
    richTextEnabled: boolean;
    skills: ReadonlyArray<ServerProviderSkill>;
@@ -455,7 +442,7 @@ index 46f61d4f81..3e47920dfc 100644
    onChange?: ComposerPromptEditorProps["onChange"] | undefined;
    onCommandKeyDown?: ComposerPromptEditorProps["onCommandKeyDown"] | undefined;
    importContextFragment?: ComposerPromptEditorProps["importContextFragment"];
-@@ -100,6 +102,7 @@ function Composer({
+@@ -101,6 +103,7 @@ function Composer({
        richTextEnabled={richTextEnabled}
        contextRecords={new Map()}
        skills={skills}
@@ -463,7 +450,7 @@ index 46f61d4f81..3e47920dfc 100644
        disabled={disabled}
        placeholder={placeholder}
        placeholderSuffix={placeholderSuffix}
-@@ -121,12 +124,14 @@ function composer(
+@@ -122,12 +125,14 @@ function composer(
    skills: ReadonlyArray<ServerProviderSkill> = [],
    onChange?: ComposerPromptEditorProps["onChange"],
    onCommandKeyDown?: ComposerPromptEditorProps["onCommandKeyDown"],
@@ -478,7 +465,7 @@ index 46f61d4f81..3e47920dfc 100644
        onChange={onChange}
        onCommandKeyDown={onCommandKeyDown}
      />
-@@ -155,6 +160,93 @@ async function mountEditor(...props: Parameters<typeof composer>) {
+@@ -156,6 +161,93 @@ async function mountEditor(...props: Parameters<typeof composer>) {
    });
  }
  
@@ -986,7 +973,7 @@ index f85ad3882e..44357e5aa2 100644
            } as CSSProperties
          }
 diff --git a/apps/web/src/components/chat/ChatComposer.tsx b/apps/web/src/components/chat/ChatComposer.tsx
-index d009c0da74..1d97fcb5da 100644
+index 6e2b3524c8..a3bfc4276f 100644
 --- a/apps/web/src/components/chat/ChatComposer.tsx
 +++ b/apps/web/src/components/chat/ChatComposer.tsx
 @@ -123,6 +123,7 @@ import {
@@ -1005,7 +992,7 @@ index d009c0da74..1d97fcb5da 100644
  import {
    attachmentsToReleaseOnUploadCapabilityLoss,
    classifyComposerAttachmentFile,
-@@ -333,7 +335,7 @@ import {
+@@ -335,7 +337,7 @@ import {
    type ComposerPromptHistoryPosition,
  } from "./composerPromptHistory";
  import { usePendingUserInputDraft } from "./usePendingThreadRequests";
@@ -1014,7 +1001,7 @@ index d009c0da74..1d97fcb5da 100644
  import {
    composerRunsDraftLocally,
    resolveComposerDispatchMode,
-@@ -544,6 +546,7 @@ export interface ChatComposerProps {
+@@ -546,6 +548,7 @@ export interface ChatComposerProps {
    isPreparingWorktree: boolean;
    canSteer: boolean;
    bannerItems: readonly ComposerBannerStackItem[];
@@ -1022,7 +1009,7 @@ index d009c0da74..1d97fcb5da 100644
    /** The Scroll to end button is showing just above the composer, where the level pill floats. */
    scrollToEndShown?: boolean;
    resumeCompactionTokens: number | null;
-@@ -592,7 +595,7 @@ export interface ChatComposerProps {
+@@ -594,7 +597,7 @@ export interface ChatComposerProps {
    pullRequestRepository: string | null;
    threadPullRequests: ReadonlyArray<ThreadPullRequestLink> | undefined;
    onComposerOverlayHeightChange: (height: number) => void;
@@ -1031,7 +1018,7 @@ index d009c0da74..1d97fcb5da 100644
    permissionsShownInStrip: boolean;
  
    promptRef: React.RefObject<string>;
-@@ -1154,6 +1157,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -1156,6 +1159,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
      activePendingProgress?.activeQuestion?.multiSelect === true &&
      activePendingProgress.activeQuestion.required === true &&
      activePendingProgress.activeQuestion.minSelections !== undefined;
@@ -1039,7 +1026,7 @@ index d009c0da74..1d97fcb5da 100644
    const storeKey = useAtomCommand(serverEnvironment.storePastedSecret, {
      label: "store pasted secret",
      // Failure causes can contain the key.
-@@ -1382,6 +1386,15 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -1384,6 +1388,15 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
    const selectedProviderSlashCommands = selectedProviderStatus
      ? resolveProviderSlashCommandsForCwd(selectedProviderStatus, gitCwd)
      : NO_PROVIDER_SLASH_COMMANDS;
@@ -1055,7 +1042,7 @@ index d009c0da74..1d97fcb5da 100644
    const { refresh: refreshWorkspaceSnapshotOnTyping, scanning: workspaceSkillsScanning } =
      useProviderWorkspaceSnapshotRefresh({
        environmentId,
-@@ -1585,7 +1598,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -1587,7 +1600,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
      sideChatAvailable: props.sideChatAvailable === true,
      sideChatDisabledReason: props.sideChatDisabledReason ?? null,
      forkAvailable: props.onForkLatest !== undefined,
@@ -1064,7 +1051,7 @@ index d009c0da74..1d97fcb5da 100644
      freshSessionAvailable: props.onFreshSession !== undefined,
      compactSlashCommandAvailable,
      slashCommandAtPromptStart,
-@@ -4964,9 +4977,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -4965,9 +4978,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
        <ComposerAttachButton
          onOpenPicker={() => composerAttachInputRef.current?.click()}
          onPickFolder={canPickLocalFolder ? pickComposerFolderStable : undefined}
@@ -1075,7 +1062,7 @@ index d009c0da74..1d97fcb5da 100644
        />
      ) : null;
    // Resolved outside the footer's JSX: inline, the prompt becomes a dependency of the whole footer and every typed character rebuilds it.
-@@ -5061,6 +5072,12 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -5062,6 +5073,12 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
        <ComposerBanner.Dock>
          <ComposerBanner.Column>
            <ComposerBannerStack items={shelfItems} />
@@ -1088,7 +1075,7 @@ index d009c0da74..1d97fcb5da 100644
            <ReadAloudBar />
            {showComposerTopDrawer ? (
              <ComposerBanner.Attachment>
-@@ -5112,7 +5129,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -5115,7 +5132,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
              data-chat-composer-surface="true"
              data-chat-composer-mobile-collapsed={isComposerCollapsedMobile ? "true" : "false"}
              className={cn(
@@ -1097,7 +1084,7 @@ index d009c0da74..1d97fcb5da 100644
                "in-data-[thread-context-over]:bg-accent/45 in-data-[thread-context-over]:ring-1 in-data-[thread-context-over]:ring-inset in-data-[thread-context-over]:ring-primary/70",
                isDragOverComposer ? "bg-accent/45 ring-1 ring-inset ring-primary/70" : null,
                projectSelectionRequired ? "opacity-75" : null,
-@@ -5213,11 +5230,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -5216,11 +5233,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                  };
                }}
                data-chat-composer-body="true"
@@ -1110,7 +1097,7 @@ index d009c0da74..1d97fcb5da 100644
              >
                {isStashMenuOpen && !composerMenuOpen && (
                  <ComposerCommandMenuLayer anchor={composerMenuAnchor} canOverflowTop>
-@@ -5324,7 +5337,11 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -5328,7 +5341,11 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                      buildContextClipboardFragment={buildContextClipboardFragmentStable}
                      importContextFragment={importContextFragmentStable}
                      skills={selectedProviderSkills}
@@ -1123,7 +1110,7 @@ index d009c0da74..1d97fcb5da 100644
                      onChange={onPromptChangeStable}
                      onCommandKeyDown={onComposerCommandKeyStable}
                      onPageScrollKeyDown={onPageScrollKeyDown}
-@@ -5474,7 +5491,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -5478,7 +5495,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                      ref={attachExpandedComposerControls}
                      data-chat-composer-controls="footer"
                      data-chat-composer-footer-controls="true"
@@ -3432,10 +3419,10 @@ index 6f08f92e7f..85d1346bf2 100644
    setup();
    const threadId = ThreadId.make("failed-lone-running-thread");
 diff --git a/apps/web/src/components/chat/MessagesTimeline.logic.ts b/apps/web/src/components/chat/MessagesTimeline.logic.ts
-index b4a203f230..ae2cb471c8 100644
+index 5be903fb4e..f0a44c32c9 100644
 --- a/apps/web/src/components/chat/MessagesTimeline.logic.ts
 +++ b/apps/web/src/components/chat/MessagesTimeline.logic.ts
-@@ -63,6 +63,7 @@ import {
+@@ -64,6 +64,7 @@ import {
    type WorkLogEntry,
  } from "../../session-logic";
  import { type ChatMessage, type ProposedPlan, type TurnDiffSummary } from "../../types";
@@ -3443,7 +3430,7 @@ index b4a203f230..ae2cb471c8 100644
  import {
    idleCompactionOf,
    isCompactionCommandMessage,
-@@ -114,6 +115,11 @@ export function timelineEntryRunId(entry: TimelineEntry): RunId | null {
+@@ -115,6 +116,11 @@ export function timelineEntryRunId(entry: TimelineEntry): RunId | null {
    return entry.kind === "work" ? (entry.entry.runId ?? null) : null;
  }
  
@@ -3455,7 +3442,7 @@ index b4a203f230..ae2cb471c8 100644
  function workEntryIsActiveTurnActivity(entry: WorkLogEntry): boolean {
    return (
      entry.toolLifecycleStatus === "inProgress" ||
-@@ -705,6 +711,7 @@ type MessagesTimelineRowContent =
+@@ -706,6 +712,7 @@ type MessagesTimelineRowContent =
        message: ChatMessage;
        projectedItem?: OrchestrationV2ProjectedTurnItem;
        showAssistantMeta: boolean;
@@ -3463,7 +3450,7 @@ index b4a203f230..ae2cb471c8 100644
        /** The footer moved to an assistant-meta row below this run's trailing rows. */
        assistantMetaBelow?: boolean;
        suppressEmptyResponse?: boolean;
-@@ -720,6 +727,7 @@ type MessagesTimelineRowContent =
+@@ -721,6 +728,7 @@ type MessagesTimelineRowContent =
      }
    | {
        kind: "assistant-meta";
@@ -3471,7 +3458,7 @@ index b4a203f230..ae2cb471c8 100644
        projectedItem?: OrchestrationV2ProjectedTurnItem;
        id: string;
        createdAt: string;
-@@ -2576,13 +2584,18 @@ export function deriveMessagesTimelineRows(
+@@ -2577,13 +2585,18 @@ export function deriveMessagesTimelineRows(
        }
        const groupedEntries = [timelineEntry.entry];
        let cursor = index + 1;
@@ -3491,7 +3478,7 @@ index b4a203f230..ae2cb471c8 100644
              isHiddenDeferredTurnAnchor(nextEntry.entry) ||
              nextEntry.entry.sourceActivityKind === "context-compaction" ||
              (nextEntry.entry.itemType === "error" &&
-@@ -2994,7 +3007,30 @@ export function deriveMessagesTimelineRows(
+@@ -2996,7 +3009,30 @@ export function deriveMessagesTimelineRows(
    const result = attachTrailingToolGroupsToAssistant(
      attachCreatedThreadSummaries(nextRows, timelineEntries, collapsedFoldMemberIds),
    );
@@ -3522,7 +3509,7 @@ index b4a203f230..ae2cb471c8 100644
      if (timelineRowIsWorkLog(row) && timelineRowIsWorkLog(result[index + 1])) {
        return { ...row, continuesWorkLog: true };
      }
-@@ -3376,6 +3412,7 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
+@@ -3378,6 +3414,7 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
      case "assistant-meta": {
        const bm = b as typeof a;
        return (
@@ -3530,7 +3517,7 @@ index b4a203f230..ae2cb471c8 100644
          a.createdAt === bm.createdAt &&
          a.projectedItem === bm.projectedItem &&
          a.message === bm.message &&
-@@ -3505,6 +3542,7 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
+@@ -3507,6 +3544,7 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
          a.message === bm.message &&
          a.projectedItem === bm.projectedItem &&
          a.showAssistantMeta === bm.showAssistantMeta &&
@@ -4820,7 +4807,7 @@ index 7d0beb78f8..fbdfbb577b 100644
          >
            {card}
 diff --git a/apps/web/src/components/chat/ThreadDetailsTasks.tsx b/apps/web/src/components/chat/ThreadDetailsTasks.tsx
-index ec8bed9096..88a7781a6d 100644
+index 7eff7974ae..063ce1d9bf 100644
 --- a/apps/web/src/components/chat/ThreadDetailsTasks.tsx
 +++ b/apps/web/src/components/chat/ThreadDetailsTasks.tsx
 @@ -1,21 +1,14 @@
@@ -4856,7 +4843,7 @@ index ec8bed9096..88a7781a6d 100644
    const [expanded, setExpanded] = useState(false);
    const done = plan.steps.filter((step) => step.status === "completed").length;
    const current =
-@@ -94,45 +86,7 @@ export function ThreadDetailsTasks({
+@@ -97,45 +89,7 @@ export function ThreadDetailsTasks({
            <li className="px-2.5 py-1 text-muted-foreground/60">{gt`All done`}</li>
          ) : null}
          {(expanded ? plan.steps : current ? [current] : []).map((step) => (
@@ -6070,7 +6057,7 @@ index 0000000000..b34e7195c9
 +  return edits.tools && ctx.onOpenToolDiff ? <RecordedCard items={edits.tools} /> : null;
 +}
 diff --git a/apps/web/src/components/chat/V2ItemInspector.tsx b/apps/web/src/components/chat/V2ItemInspector.tsx
-index 298a6d8fba..ff3accafd2 100644
+index f88763779e..cecb5ffff7 100644
 --- a/apps/web/src/components/chat/V2ItemInspector.tsx
 +++ b/apps/web/src/components/chat/V2ItemInspector.tsx
 @@ -117,6 +117,7 @@ function StructuredValue({
@@ -7943,10 +7930,10 @@ index 3097e9bd07..317648dce2 100644
      sameOptionalArray(left.anchoredMessages, right.anchoredMessages) &&
      sameOptionalMap(left.attachmentUrlById, right.attachmentUrlById) &&
 diff --git a/apps/web/src/i18n/translations/de.json b/apps/web/src/i18n/translations/de.json
-index 662caa2608..1ce8894db1 100644
+index 29b2936cba..0fc669ee31 100644
 --- a/apps/web/src/i18n/translations/de.json
 +++ b/apps/web/src/i18n/translations/de.json
-@@ -9821,8 +9821,6 @@
+@@ -4653,8 +4653,6 @@
    "5247616dc4bf5c38": "Aus",
    "d8f19562174b57a4": "Optionen",
    "3fbd7249c987df12": "Aufwand",
@@ -7955,7 +7942,7 @@ index 662caa2608..1ce8894db1 100644
    "1ed68d1bf9db2d7a": "Keine Aufwandsstufen",
    "c4a614427d045f96": "Abbrechen",
    "b4707ca271ed6492": "Ablehnen",
-@@ -24075,5 +24073,31 @@
+@@ -12990,5 +12988,22 @@
    "c92bbabf1eecd3d7": "Beitrittsanfragen für T3 Connect",
    "af82430ae1f4707a": "Benachrichtigen, wenn eine Maschine beitreten möchte. Wenn du die Benachrichtigung schließt oder die Anfrage ablehnst, erhältst du 24 Stunden lang keine neuen Benachrichtigungen.",
    "01a419e11bbdf6df": "Maschine hinzufügen",
@@ -7970,16 +7957,7 @@ index 662caa2608..1ce8894db1 100644
 +  "b4143a13f7128a67": "Select model",
 +  "425b2c7b908e8200": "Model options",
 +  "c90f542c68be5972": "Select effort",
-+  "bff9b2c1c384f4da": [
-+    [
-+      "count",
-+      "plural",
-+      {
-+        "one": ["Edited ", ["count"], " file"],
-+        "other": ["Edited ", ["count"], " files"]
-+      }
-+    ]
-+  ],
++  "bff9b2c1c384f4da": [["count", "plural", { "one": ["Edited ", ["count"], " file"], "other": ["Edited ", ["count"], " files"] }]],
 +  "604a78c4f7508741": "Review options to rewind this conversation and restore files, including your own edits.",
 +  "cf13b0295c43f9bb": "Undo requires the latest turn and a restorable worktree checkpoint.",
 +  "8fd1b7faa12aae61": ["View changes to ", ["path"]],
@@ -7989,10 +7967,10 @@ index 662caa2608..1ce8894db1 100644
 +  "4f2eea92d1368cf3": "Bearbeitet"
  }
 diff --git a/apps/web/src/i18n/translations/en.json b/apps/web/src/i18n/translations/en.json
-index ac243b805a..9c315089e3 100644
+index 5ac3f5ae20..5704ed3596 100644
 --- a/apps/web/src/i18n/translations/en.json
 +++ b/apps/web/src/i18n/translations/en.json
-@@ -9584,8 +9584,6 @@
+@@ -3994,8 +3994,6 @@
    "5247616dc4bf5c38": "Off",
    "d8f19562174b57a4": "Options",
    "3fbd7249c987df12": "Effort",
@@ -8001,7 +7979,7 @@ index ac243b805a..9c315089e3 100644
    "1ed68d1bf9db2d7a": "No effort levels",
    "c4a614427d045f96": "Cancel",
    "b4707ca271ed6492": "Decline",
-@@ -23699,5 +23697,31 @@
+@@ -12210,5 +12208,22 @@
    "c92bbabf1eecd3d7": "T3 Connect join requests",
    "af82430ae1f4707a": "Show a notification when a machine asks to join. Dismissing or rejecting a request silences new notifications for 24 hours.",
    "01a419e11bbdf6df": "Add machine",
@@ -8016,16 +7994,7 @@ index ac243b805a..9c315089e3 100644
 +  "b4143a13f7128a67": "Select model",
 +  "425b2c7b908e8200": "Model options",
 +  "c90f542c68be5972": "Select effort",
-+  "bff9b2c1c384f4da": [
-+    [
-+      "count",
-+      "plural",
-+      {
-+        "one": ["Edited ", ["count"], " file"],
-+        "other": ["Edited ", ["count"], " files"]
-+      }
-+    ]
-+  ],
++  "bff9b2c1c384f4da": [["count", "plural", { "one": ["Edited ", ["count"], " file"], "other": ["Edited ", ["count"], " files"] }]],
 +  "604a78c4f7508741": "Review options to rewind this conversation and restore files, including your own edits.",
 +  "cf13b0295c43f9bb": "Undo requires the latest turn and a restorable worktree checkpoint.",
 +  "8fd1b7faa12aae61": ["View changes to ", ["path"]],
@@ -8035,10 +8004,10 @@ index ac243b805a..9c315089e3 100644
 +  "4f2eea92d1368cf3": "Edited"
  }
 diff --git a/apps/web/src/i18n/translations/es.json b/apps/web/src/i18n/translations/es.json
-index db1e2dc847..f7451104b3 100644
+index f6047c3ab7..386b0a4d3f 100644
 --- a/apps/web/src/i18n/translations/es.json
 +++ b/apps/web/src/i18n/translations/es.json
-@@ -9727,8 +9727,6 @@
+@@ -4488,8 +4488,6 @@
    "5247616dc4bf5c38": "Desactivado",
    "d8f19562174b57a4": "Opciones",
    "3fbd7249c987df12": "Esfuerzo",
@@ -8047,7 +8016,7 @@ index db1e2dc847..f7451104b3 100644
    "1ed68d1bf9db2d7a": "Sin niveles de esfuerzo",
    "c4a614427d045f96": "Cancelar",
    "b4707ca271ed6492": "Rechazar",
-@@ -24007,5 +24005,31 @@
+@@ -12741,5 +12739,22 @@
    "c92bbabf1eecd3d7": "Solicitudes de acceso a T3 Connect",
    "af82430ae1f4707a": "Recibe una notificación cuando una máquina solicite unirse. Si descartas la notificación o rechazas la solicitud, se silenciarán las notificaciones durante 24 horas.",
    "01a419e11bbdf6df": "Añadir máquina",
@@ -8062,16 +8031,7 @@ index db1e2dc847..f7451104b3 100644
 +  "b4143a13f7128a67": "Select model",
 +  "425b2c7b908e8200": "Model options",
 +  "c90f542c68be5972": "Select effort",
-+  "bff9b2c1c384f4da": [
-+    [
-+      "count",
-+      "plural",
-+      {
-+        "one": ["Edited ", ["count"], " file"],
-+        "other": ["Edited ", ["count"], " files"]
-+      }
-+    ]
-+  ],
++  "bff9b2c1c384f4da": [["count", "plural", { "one": ["Edited ", ["count"], " file"], "other": ["Edited ", ["count"], " files"] }]],
 +  "604a78c4f7508741": "Review options to rewind this conversation and restore files, including your own edits.",
 +  "cf13b0295c43f9bb": "Undo requires the latest turn and a restorable worktree checkpoint.",
 +  "8fd1b7faa12aae61": ["View changes to ", ["path"]],
@@ -8081,10 +8041,10 @@ index db1e2dc847..f7451104b3 100644
 +  "4f2eea92d1368cf3": "Editado"
  }
 diff --git a/apps/web/src/i18n/translations/fr.json b/apps/web/src/i18n/translations/fr.json
-index 958c2671c7..f9cb1885a8 100644
+index ecfb6b236e..72ffe83e5e 100644
 --- a/apps/web/src/i18n/translations/fr.json
 +++ b/apps/web/src/i18n/translations/fr.json
-@@ -9789,8 +9789,6 @@
+@@ -4519,8 +4519,6 @@
    "5247616dc4bf5c38": "Désactivé",
    "d8f19562174b57a4": "Options",
    "3fbd7249c987df12": "Effort",
@@ -8093,7 +8053,7 @@ index 958c2671c7..f9cb1885a8 100644
    "1ed68d1bf9db2d7a": "Aucun niveau d’effort",
    "c4a614427d045f96": "Annuler",
    "b4707ca271ed6492": "Refuser",
-@@ -24111,5 +24109,31 @@
+@@ -12810,5 +12808,22 @@
    "c92bbabf1eecd3d7": "Demandes d’accès à T3 Connect",
    "af82430ae1f4707a": "Afficher une notification lorsqu’une machine demande à rejoindre T3 Connect. Fermer la notification ou refuser la demande suspend les notifications pendant 24 heures.",
    "01a419e11bbdf6df": "Ajouter une machine",
@@ -8108,16 +8068,7 @@ index 958c2671c7..f9cb1885a8 100644
 +  "b4143a13f7128a67": "Select model",
 +  "425b2c7b908e8200": "Model options",
 +  "c90f542c68be5972": "Select effort",
-+  "bff9b2c1c384f4da": [
-+    [
-+      "count",
-+      "plural",
-+      {
-+        "one": ["Edited ", ["count"], " file"],
-+        "other": ["Edited ", ["count"], " files"]
-+      }
-+    ]
-+  ],
++  "bff9b2c1c384f4da": [["count", "plural", { "one": ["Edited ", ["count"], " file"], "other": ["Edited ", ["count"], " files"] }]],
 +  "604a78c4f7508741": "Review options to rewind this conversation and restore files, including your own edits.",
 +  "cf13b0295c43f9bb": "Undo requires the latest turn and a restorable worktree checkpoint.",
 +  "8fd1b7faa12aae61": ["View changes to ", ["path"]],
@@ -8127,10 +8078,10 @@ index 958c2671c7..f9cb1885a8 100644
 +  "4f2eea92d1368cf3": "Modifié"
  }
 diff --git a/apps/web/src/i18n/translations/ja.json b/apps/web/src/i18n/translations/ja.json
-index 6821a1de0d..85e149ee6f 100644
+index 14c50b0955..75387ac0b1 100644
 --- a/apps/web/src/i18n/translations/ja.json
 +++ b/apps/web/src/i18n/translations/ja.json
-@@ -9232,8 +9232,6 @@
+@@ -4562,8 +4562,6 @@
    "5247616dc4bf5c38": "オフ",
    "d8f19562174b57a4": "オプション",
    "3fbd7249c987df12": "推論レベル",
@@ -8139,7 +8090,7 @@ index 6821a1de0d..85e149ee6f 100644
    "1ed68d1bf9db2d7a": "推論レベルはありません",
    "c4a614427d045f96": "キャンセル",
    "b4707ca271ed6492": "拒否",
-@@ -22925,5 +22923,31 @@
+@@ -12832,5 +12830,22 @@
    "c92bbabf1eecd3d7": "T3 Connect への参加リクエスト",
    "af82430ae1f4707a": "マシンから参加リクエストが届いたときに通知します。通知を閉じるかリクエストを拒否すると、24 時間は新しい通知が表示されません。",
    "01a419e11bbdf6df": "マシンを追加",
@@ -8154,16 +8105,7 @@ index 6821a1de0d..85e149ee6f 100644
 +  "b4143a13f7128a67": "Select model",
 +  "425b2c7b908e8200": "Model options",
 +  "c90f542c68be5972": "Select effort",
-+  "bff9b2c1c384f4da": [
-+    [
-+      "count",
-+      "plural",
-+      {
-+        "one": ["Edited ", ["count"], " file"],
-+        "other": ["Edited ", ["count"], " files"]
-+      }
-+    ]
-+  ],
++  "bff9b2c1c384f4da": [["count", "plural", { "one": ["Edited ", ["count"], " file"], "other": ["Edited ", ["count"], " files"] }]],
 +  "604a78c4f7508741": "Review options to rewind this conversation and restore files, including your own edits.",
 +  "cf13b0295c43f9bb": "Undo requires the latest turn and a restorable worktree checkpoint.",
 +  "8fd1b7faa12aae61": ["View changes to ", ["path"]],
@@ -8173,10 +8115,10 @@ index 6821a1de0d..85e149ee6f 100644
 +  "4f2eea92d1368cf3": "編集"
  }
 diff --git a/apps/web/src/i18n/translations/ko.json b/apps/web/src/i18n/translations/ko.json
-index beafda9f1c..e4693ced60 100644
+index a3a7df27c9..707b9ca1a1 100644
 --- a/apps/web/src/i18n/translations/ko.json
 +++ b/apps/web/src/i18n/translations/ko.json
-@@ -9121,8 +9121,6 @@
+@@ -3800,8 +3800,6 @@
    "5247616dc4bf5c38": "꺼짐",
    "d8f19562174b57a4": "옵션",
    "3fbd7249c987df12": "추론 수준",
@@ -8185,7 +8127,7 @@ index beafda9f1c..e4693ced60 100644
    "1ed68d1bf9db2d7a": "추론 수준 없음",
    "c4a614427d045f96": "취소",
    "b4707ca271ed6492": "거부",
-@@ -22746,5 +22744,31 @@
+@@ -11988,5 +11986,22 @@
    "c92bbabf1eecd3d7": "T3 Connect 참여 요청",
    "af82430ae1f4707a": "기기가 참여를 요청하면 알림을 표시합니다. 알림을 닫거나 요청을 거부하면 24시간 동안 새 알림이 표시되지 않습니다.",
    "01a419e11bbdf6df": "기기 추가",
@@ -8200,16 +8142,7 @@ index beafda9f1c..e4693ced60 100644
 +  "b4143a13f7128a67": "Select model",
 +  "425b2c7b908e8200": "Model options",
 +  "c90f542c68be5972": "Select effort",
-+  "bff9b2c1c384f4da": [
-+    [
-+      "count",
-+      "plural",
-+      {
-+        "one": ["Edited ", ["count"], " file"],
-+        "other": ["Edited ", ["count"], " files"]
-+      }
-+    ]
-+  ],
++  "bff9b2c1c384f4da": [["count", "plural", { "one": ["Edited ", ["count"], " file"], "other": ["Edited ", ["count"], " files"] }]],
 +  "604a78c4f7508741": "Review options to rewind this conversation and restore files, including your own edits.",
 +  "cf13b0295c43f9bb": "Undo requires the latest turn and a restorable worktree checkpoint.",
 +  "8fd1b7faa12aae61": ["View changes to ", ["path"]],
@@ -8219,10 +8152,10 @@ index beafda9f1c..e4693ced60 100644
 +  "4f2eea92d1368cf3": "수정됨"
  }
 diff --git a/apps/web/src/i18n/translations/pl.json b/apps/web/src/i18n/translations/pl.json
-index 0781ab3eeb..ca03a4b514 100644
+index 909ce00fe6..dde70d301c 100644
 --- a/apps/web/src/i18n/translations/pl.json
 +++ b/apps/web/src/i18n/translations/pl.json
-@@ -10715,8 +10715,6 @@
+@@ -4991,8 +4991,6 @@
    "5247616dc4bf5c38": "Wyłączone",
    "d8f19562174b57a4": "Opcje",
    "3fbd7249c987df12": "Wysiłek",
@@ -8231,7 +8164,7 @@ index 0781ab3eeb..ca03a4b514 100644
    "1ed68d1bf9db2d7a": "Brak poziomów wysiłku",
    "c4a614427d045f96": "Anuluj",
    "b4707ca271ed6492": "Odrzuć",
-@@ -25724,5 +25722,31 @@
+@@ -13522,5 +13520,22 @@
    "c92bbabf1eecd3d7": "Prośby o dołączenie do T3 Connect",
    "af82430ae1f4707a": "Wyświetl powiadomienie, gdy maszyna poprosi o dołączenie. Zamknięcie powiadomienia lub odrzucenie prośby wycisza nowe powiadomienia na 24 godziny.",
    "01a419e11bbdf6df": "Dodaj maszynę",
@@ -8246,16 +8179,7 @@ index 0781ab3eeb..ca03a4b514 100644
 +  "b4143a13f7128a67": "Select model",
 +  "425b2c7b908e8200": "Model options",
 +  "c90f542c68be5972": "Select effort",
-+  "bff9b2c1c384f4da": [
-+    [
-+      "count",
-+      "plural",
-+      {
-+        "one": ["Edited ", ["count"], " file"],
-+        "other": ["Edited ", ["count"], " files"]
-+      }
-+    ]
-+  ],
++  "bff9b2c1c384f4da": [["count", "plural", { "one": ["Edited ", ["count"], " file"], "other": ["Edited ", ["count"], " files"] }]],
 +  "604a78c4f7508741": "Review options to rewind this conversation and restore files, including your own edits.",
 +  "cf13b0295c43f9bb": "Undo requires the latest turn and a restorable worktree checkpoint.",
 +  "8fd1b7faa12aae61": ["View changes to ", ["path"]],
@@ -8265,10 +8189,10 @@ index 0781ab3eeb..ca03a4b514 100644
 +  "4f2eea92d1368cf3": "Edytowano"
  }
 diff --git a/apps/web/src/i18n/translations/pt-BR.json b/apps/web/src/i18n/translations/pt-BR.json
-index 736c17400a..596c97fa4f 100644
+index 2cd5b58da0..ce5f5ce28d 100644
 --- a/apps/web/src/i18n/translations/pt-BR.json
 +++ b/apps/web/src/i18n/translations/pt-BR.json
-@@ -9767,8 +9767,6 @@
+@@ -4452,8 +4452,6 @@
    "5247616dc4bf5c38": "Desativado",
    "d8f19562174b57a4": "Opções",
    "3fbd7249c987df12": "Esforço",
@@ -8277,7 +8201,7 @@ index 736c17400a..596c97fa4f 100644
    "1ed68d1bf9db2d7a": "Nenhum nível de esforço",
    "c4a614427d045f96": "Cancelar",
    "b4707ca271ed6492": "Recusar",
-@@ -24012,5 +24010,31 @@
+@@ -12701,5 +12699,22 @@
    "c92bbabf1eecd3d7": "Solicitações de entrada no T3 Connect",
    "af82430ae1f4707a": "Mostrar uma notificação quando uma máquina solicitar acesso. Dispensar a notificação ou rejeitar a solicitação silencia novas notificações por 24 horas.",
    "01a419e11bbdf6df": "Adicionar máquina",
@@ -8292,16 +8216,7 @@ index 736c17400a..596c97fa4f 100644
 +  "b4143a13f7128a67": "Select model",
 +  "425b2c7b908e8200": "Model options",
 +  "c90f542c68be5972": "Select effort",
-+  "bff9b2c1c384f4da": [
-+    [
-+      "count",
-+      "plural",
-+      {
-+        "one": ["Edited ", ["count"], " file"],
-+        "other": ["Edited ", ["count"], " files"]
-+      }
-+    ]
-+  ],
++  "bff9b2c1c384f4da": [["count", "plural", { "one": ["Edited ", ["count"], " file"], "other": ["Edited ", ["count"], " files"] }]],
 +  "604a78c4f7508741": "Review options to rewind this conversation and restore files, including your own edits.",
 +  "cf13b0295c43f9bb": "Undo requires the latest turn and a restorable worktree checkpoint.",
 +  "8fd1b7faa12aae61": ["View changes to ", ["path"]],
@@ -8311,10 +8226,10 @@ index 736c17400a..596c97fa4f 100644
 +  "4f2eea92d1368cf3": "Editado"
  }
 diff --git a/apps/web/src/i18n/translations/ru.json b/apps/web/src/i18n/translations/ru.json
-index 9239df4a55..3802305219 100644
+index bb470b7cd2..688ef0a414 100644
 --- a/apps/web/src/i18n/translations/ru.json
 +++ b/apps/web/src/i18n/translations/ru.json
-@@ -10633,8 +10633,6 @@
+@@ -4885,8 +4885,6 @@
    "5247616dc4bf5c38": "Выкл.",
    "d8f19562174b57a4": "Параметры",
    "3fbd7249c987df12": "Усилие",
@@ -8323,7 +8238,7 @@ index 9239df4a55..3802305219 100644
    "1ed68d1bf9db2d7a": "Нет уровней усилия",
    "c4a614427d045f96": "Отменить",
    "b4707ca271ed6492": "Отклонить",
-@@ -25563,5 +25561,31 @@
+@@ -13478,5 +13476,22 @@
    "c92bbabf1eecd3d7": "Запросы на подключение к T3 Connect",
    "af82430ae1f4707a": "Показывать уведомление, когда машина запрашивает подключение. Если закрыть уведомление или отклонить запрос, новые уведомления не будут появляться в течение 24 часов.",
    "01a419e11bbdf6df": "Добавить машину",
@@ -8338,16 +8253,7 @@ index 9239df4a55..3802305219 100644
 +  "b4143a13f7128a67": "Select model",
 +  "425b2c7b908e8200": "Model options",
 +  "c90f542c68be5972": "Select effort",
-+  "bff9b2c1c384f4da": [
-+    [
-+      "count",
-+      "plural",
-+      {
-+        "one": ["Edited ", ["count"], " file"],
-+        "other": ["Edited ", ["count"], " files"]
-+      }
-+    ]
-+  ],
++  "bff9b2c1c384f4da": [["count", "plural", { "one": ["Edited ", ["count"], " file"], "other": ["Edited ", ["count"], " files"] }]],
 +  "604a78c4f7508741": "Review options to rewind this conversation and restore files, including your own edits.",
 +  "cf13b0295c43f9bb": "Undo requires the latest turn and a restorable worktree checkpoint.",
 +  "8fd1b7faa12aae61": ["View changes to ", ["path"]],
@@ -8357,10 +8263,10 @@ index 9239df4a55..3802305219 100644
 +  "4f2eea92d1368cf3": "Изменено"
  }
 diff --git a/apps/web/src/i18n/translations/sv.json b/apps/web/src/i18n/translations/sv.json
-index e16f6ccbc9..d53c9bccf4 100644
+index 449c816604..f14e78bb23 100644
 --- a/apps/web/src/i18n/translations/sv.json
 +++ b/apps/web/src/i18n/translations/sv.json
-@@ -9683,8 +9683,6 @@
+@@ -4246,8 +4246,6 @@
    "5247616dc4bf5c38": "Av",
    "d8f19562174b57a4": "Alternativ",
    "3fbd7249c987df12": "Ansträngning",
@@ -8369,7 +8275,7 @@ index e16f6ccbc9..d53c9bccf4 100644
    "1ed68d1bf9db2d7a": "Inga ansträngningsnivåer",
    "c4a614427d045f96": "Avbryt",
    "b4707ca271ed6492": "Avböj",
-@@ -23836,5 +23834,31 @@
+@@ -12484,5 +12482,22 @@
    "c92bbabf1eecd3d7": "Förfrågningar om att gå med i T3 Connect",
    "af82430ae1f4707a": "Visa en avisering när en maskin vill ansluta. Om du stänger aviseringen eller avslår förfrågan tystas nya aviseringar i 24 timmar.",
    "01a419e11bbdf6df": "Lägg till maskin",
@@ -8384,16 +8290,7 @@ index e16f6ccbc9..d53c9bccf4 100644
 +  "b4143a13f7128a67": "Select model",
 +  "425b2c7b908e8200": "Model options",
 +  "c90f542c68be5972": "Select effort",
-+  "bff9b2c1c384f4da": [
-+    [
-+      "count",
-+      "plural",
-+      {
-+        "one": ["Edited ", ["count"], " file"],
-+        "other": ["Edited ", ["count"], " files"]
-+      }
-+    ]
-+  ],
++  "bff9b2c1c384f4da": [["count", "plural", { "one": ["Edited ", ["count"], " file"], "other": ["Edited ", ["count"], " files"] }]],
 +  "604a78c4f7508741": "Review options to rewind this conversation and restore files, including your own edits.",
 +  "cf13b0295c43f9bb": "Undo requires the latest turn and a restorable worktree checkpoint.",
 +  "8fd1b7faa12aae61": ["View changes to ", ["path"]],
@@ -8403,10 +8300,10 @@ index e16f6ccbc9..d53c9bccf4 100644
 +  "4f2eea92d1368cf3": "Redigerad"
  }
 diff --git a/apps/web/src/i18n/translations/zh.json b/apps/web/src/i18n/translations/zh.json
-index df3c553a8f..a7ef554902 100644
+index 9fff6bd0a5..a1dd87e430 100644
 --- a/apps/web/src/i18n/translations/zh.json
 +++ b/apps/web/src/i18n/translations/zh.json
-@@ -8921,8 +8921,6 @@
+@@ -3597,8 +3597,6 @@
    "5247616dc4bf5c38": "关闭",
    "d8f19562174b57a4": "选项",
    "3fbd7249c987df12": "推理强度",
@@ -8415,7 +8312,7 @@ index df3c553a8f..a7ef554902 100644
    "1ed68d1bf9db2d7a": "没有可选的推理强度",
    "c4a614427d045f96": "取消",
    "b4707ca271ed6492": "拒绝",
-@@ -22354,5 +22352,31 @@
+@@ -11771,5 +11769,22 @@
    "c92bbabf1eecd3d7": "T3 Connect 加入请求",
    "af82430ae1f4707a": "当计算机请求加入时显示通知。关闭通知或拒绝请求后，24 小时内不再显示新通知。",
    "01a419e11bbdf6df": "添加计算机",
@@ -8430,16 +8327,7 @@ index df3c553a8f..a7ef554902 100644
 +  "b4143a13f7128a67": "Select model",
 +  "425b2c7b908e8200": "Model options",
 +  "c90f542c68be5972": "Select effort",
-+  "bff9b2c1c384f4da": [
-+    [
-+      "count",
-+      "plural",
-+      {
-+        "one": ["Edited ", ["count"], " file"],
-+        "other": ["Edited ", ["count"], " files"]
-+      }
-+    ]
-+  ],
++  "bff9b2c1c384f4da": [["count", "plural", { "one": ["Edited ", ["count"], " file"], "other": ["Edited ", ["count"], " files"] }]],
 +  "604a78c4f7508741": "Review options to rewind this conversation and restore files, including your own edits.",
 +  "cf13b0295c43f9bb": "Undo requires the latest turn and a restorable worktree checkpoint.",
 +  "8fd1b7faa12aae61": ["View changes to ", ["path"]],
@@ -8465,7 +8353,7 @@ index 9d97520b62..c773e890ce 100644
  .composer-rich-marker {
    color: var(--muted-foreground);
 diff --git a/apps/web/src/localApi.ts b/apps/web/src/localApi.ts
-index 9a6950fb0b..52493fbf0a 100644
+index 257f3ca6a2..9311256d05 100644
 --- a/apps/web/src/localApi.ts
 +++ b/apps/web/src/localApi.ts
 @@ -66,9 +66,6 @@ export function createLocalApi(): LocalApi {

@@ -1,0 +1,1 @@
+import{t as e}from"./SettingsPanels-BEXiT13d.js";var t=e;export{t as component};
