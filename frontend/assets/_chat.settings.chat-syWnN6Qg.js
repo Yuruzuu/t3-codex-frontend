@@ -1,0 +1,1 @@
+import{n as e}from"./SettingsPanels-py4cgVHy.js";var t=e;export{t as component};
