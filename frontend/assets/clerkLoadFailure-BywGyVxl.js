@@ -1,1 +1,0 @@
-import{ec as e}from"./main-4PTYP187.js";function t(){return e().status===`error`}function n(){window.location.reload()}export{t as n,n as t};

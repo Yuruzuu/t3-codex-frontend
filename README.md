@@ -20,6 +20,10 @@ If you already cloned this repository, select its `frontend` directory directly.
 
 ## Included changes
 
+- The source and built folder include a compact composer and live working pill adapted from [Refurnish](https://github.com/maria-rcks/refurnish/tree/3865f026663c5c205d9ff96d4464e92bef11dde3) by maria-rcks ([MIT license](frontend/REFURNISH-LICENSE.txt)). The workspace and model controls sit below the prompt. While a command runs, click the pill to see it and press Escape to close the details.
+- While an agent works, scrolling through long chats no longer makes the browser recalculate styles across the entire timeline for each new row. The controls below the prompt keep their own background at lower glass opacity.
+- Multiline drafts expand across the composer. Model selection still starts on compatible Favorites, and the existing task drawer, approvals and voice controls remain available.
+
 - Based on [Nightly 6701](https://github.com/pingdotgg/t3code/releases/tag/v0.1.18-nightly.20261223.6701).
 - **Settings → Sharing & access** shows who has access across environments. You can revoke a lost device across them in one place.
 - Edit a project's MCP servers directly in Settings. Each argument has its own row.

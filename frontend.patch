@@ -1,3 +1,43 @@
+diff --git a/apps/web/public/REFURNISH-LICENSE.txt b/apps/web/public/REFURNISH-LICENSE.txt
+new file mode 100644
+index 0000000000..abcc9878e1
+--- /dev/null
++++ b/apps/web/public/REFURNISH-LICENSE.txt
+@@ -0,0 +1,22 @@
++MIT License
++
++Copyright (c) 2026 T3 Tools Inc.
++Copyright (c) 2026 maria-rcks
++
++Permission is hereby granted, free of charge, to any person obtaining a copy
++of this software and associated documentation files (the "Software"), to deal
++in the Software without restriction, including without limitation the rights
++to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
++copies of the Software, and to permit persons to whom the Software is
++furnished to do so, subject to the following conditions:
++
++The above copyright notice and this permission notice shall be included in all
++copies or substantial portions of the Software.
++
++THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
++IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
++FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
++AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
++LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
++OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
++SOFTWARE.
+diff --git a/apps/web/src/components/BranchToolbar.tsx b/apps/web/src/components/BranchToolbar.tsx
+index d25a312be1..f4366ad7d6 100644
+--- a/apps/web/src/components/BranchToolbar.tsx
++++ b/apps/web/src/components/BranchToolbar.tsx
+@@ -919,6 +919,7 @@ export const BranchToolbar = memo(function BranchToolbar({
+   return (
+     <ComposerSurface.ContextStrip
+       ref={attachStrip}
++      data-workspace-summary={(showGitControls && showBranchControls) || undefined}
+       data-compact={labelsOverflow ? "" : undefined}
+       className={cn("gap-1 text-xs font-normal text-foreground/70 dark:text-muted-foreground")}
+     >
 diff --git a/apps/web/src/components/ChatMarkdown.browser.test.tsx b/apps/web/src/components/ChatMarkdown.browser.test.tsx
 index c0a0abd2d5..5d8d48731f 100644
 --- a/apps/web/src/components/ChatMarkdown.browser.test.tsx
@@ -125,7 +165,7 @@ index e04868c055..85759abd25 100644
              markdown={markdown}
              cache={!props.isStreaming}
 diff --git a/apps/web/src/components/ChatView.browser.test.tsx b/apps/web/src/components/ChatView.browser.test.tsx
-index 9bfa73a25a..26fdeed32f 100644
+index 9bfa73a25a..c7a39baad9 100644
 --- a/apps/web/src/components/ChatView.browser.test.tsx
 +++ b/apps/web/src/components/ChatView.browser.test.tsx
 @@ -6,6 +6,7 @@ import {
@@ -235,8 +275,22 @@ index 9bfa73a25a..26fdeed32f 100644
    await page.getByRole("option", { name: "GPT-5.4", exact: false }).click();
    await expect.element(page.getByRole("button", { name: "GPT-5.4", exact: true })).toBeVisible();
    await expect.element(compactAndSend).not.toBeInTheDocument();
+@@ -1563,6 +1622,13 @@ it("a tool call's start and finish reach the timeline without rendering the chat
+       .map((row) => [row.item.id, row.item.status]);
+   // The first tool row releases what the open thread still holds; the count starts after it.
+   command("warm-up", 2, "running");
++  const pill = page.getByRole("button", { name: /^Working/ });
++  await expect.element(pill).toBeVisible();
++  await pill.click();
++  const panel = document.getElementById(pill.element().getAttribute("aria-controls")!);
++  expect(panel?.textContent).toBe("pwd");
++  await userEvent.keyboard("{Escape}");
++  await expect.element(pill).toHaveAttribute("aria-expanded", "false");
+   command("warm-up", 2, "completed");
+   await vi.waitFor(() => expect(delivered()).toContainEqual(["warm-up", "completed"]));
+   const renders = vi.mocked(deriveTimelineWorking);
 diff --git a/apps/web/src/components/ChatView.tsx b/apps/web/src/components/ChatView.tsx
-index 4bc5119c08..7715a887f8 100644
+index 4bc5119c08..107001d82b 100644
 --- a/apps/web/src/components/ChatView.tsx
 +++ b/apps/web/src/components/ChatView.tsx
 @@ -59,6 +59,7 @@ import { useQueuedRunEdit } from "./chat/useQueuedRunEdit";
@@ -255,15 +309,17 @@ index 4bc5119c08..7715a887f8 100644
    resolveProvidersForCwd,
  } from "@t3tools/client-runtime/providerSkills";
  import { vcsEnvironment } from "../state/vcs";
-@@ -437,6 +439,7 @@ import { useIncrementalTimelineEntries } from "../hooks/useIncrementalTimelineEn
+@@ -437,7 +439,9 @@ import { useIncrementalTimelineEntries } from "../hooks/useIncrementalTimelineEn
  import { useRightPanelSurfaceClose } from "../hooks/useRightPanelSurfaceClose";
  import { ComposerBannerStack, type ComposerBannerStackItem } from "./chat/ComposerBannerStack";
  import { modelFallbackBannerItem } from "./chat/ComposerUsageLimits";
 +import { trackTaskDrawer } from "./chat/ComposerTasks";
  import { ComposerSurface } from "./chat/ComposerSurface";
++import { ComposerActivityPill } from "./chat/ComposerActivityPill";
  import { hasAvailableCompactionProvider } from "./chat/compaction.logic";
  import {
-@@ -519,6 +522,7 @@ import type { CodexArtifactTemplate } from "@t3tools/shared/codexArtifactTemplat
+   deriveLatestContextWindowSnapshot,
+@@ -519,6 +523,7 @@ import type { CodexArtifactTemplate } from "@t3tools/shared/codexArtifactTemplat
  
  const EMPTY_FEEDBACK_SUBMISSIONS: ReadonlyArray<CodexFeedbackSubmission> = [];
  const EMPTY_PROVIDER_SKILLS: ServerProvider["skills"] = [];
@@ -271,7 +327,7 @@ index 4bc5119c08..7715a887f8 100644
  const EMPTY_TURN_ITEMS: ThreadStructure["turnItems"] = [];
  const EMPTY_RUNS: ThreadStructure["runs"] = [];
  const EMPTY_AUTO_UPDATE_ENVIRONMENTS: ReadonlyArray<EnvironmentPresentation> = [];
-@@ -1944,6 +1948,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -1944,6 +1949,7 @@ export default function ChatView(props: ChatViewProps) {
    const serverWorkRows = useQuietThreadVisibleTurnItems(workRowsRef);
    const serverWorkNodes = useThreadNodes(workRowsRef);
    const timelineEntriesInput = {
@@ -279,7 +335,7 @@ index 4bc5119c08..7715a887f8 100644
      optimisticMessages: optimisticUserMessages,
      anchoredMessages: anchoredTimelineMessages,
      attachmentUrlById: timelineAttachmentUrlById,
-@@ -2136,6 +2141,13 @@ export default function ChatView(props: ChatViewProps) {
+@@ -2136,6 +2142,13 @@ export default function ChatView(props: ChatViewProps) {
    const hasTimelineTopBanner = Boolean(timelineThreadError) || visibleProviderStatus !== null;
    const activeProjectCwd = activeProject?.workspaceRoot ?? null;
    const activeThreadWorktreePath = activeThread?.worktreePath ?? null;
@@ -293,7 +349,16 @@ index 4bc5119c08..7715a887f8 100644
    const activeWorkspaceRoot = activeThreadWorktreePath ?? activeProjectCwd ?? undefined;
    const activeTerminalLaunchContext =
      terminalUiLaunchContext?.threadId === activeThreadId ? terminalUiLaunchContext : null;
-@@ -2380,7 +2392,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -2183,7 +2196,7 @@ export default function ChatView(props: ChatViewProps) {
+     !embedded &&
+     shouldShowComposerContextStrip({
+       isDraftHeroState,
+-      persistInActiveThreads: settings.persistComposerContextStrip,
++      persistInActiveThreads: settings.persistComposerContextStrip || isGitRepo,
+       hasActiveProject: activeProject !== null && !showProviderSubagentBar,
+       isGitRepo,
+       showEnvironmentIndicator: showComposerEnvironmentIndicator,
+@@ -2380,7 +2393,7 @@ export default function ChatView(props: ChatViewProps) {
      chatCanvasStore,
      (state) =>
        resolveChatCanvasModel({
@@ -302,7 +367,7 @@ index 4bc5119c08..7715a887f8 100644
          detailsCardMeasurement: state.detailsCardMeasurement,
          threadRef: detailsCardThread,
          preview: canvasPreview,
-@@ -2840,20 +2852,39 @@ export default function ChatView(props: ChatViewProps) {
+@@ -2840,20 +2853,39 @@ export default function ChatView(props: ChatViewProps) {
      if (!composerOverlayElement) return;
  
      const updateHeight = () => {
@@ -344,7 +409,7 @@ index 4bc5119c08..7715a887f8 100644
      isDraftHeroState,
      publishComposerOverlayHeightStable,
      // oxlint-disable-next-line react/exhaustive-effect-dependencies -- The scroll-to-bottom button changes the overlay's height without resizing the observed node first.
-@@ -2902,6 +2933,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -2902,6 +2934,7 @@ export default function ChatView(props: ChatViewProps) {
      keepFileSurfaceStable,
      moveRightPanelSurfacesStable,
      onOpenToolDiffStable,
@@ -352,7 +417,7 @@ index 4bc5119c08..7715a887f8 100644
      openChangesFromThreadPanelStable,
      openFileSurfaceStable,
      toggleRightPanelMaximizedStable,
-@@ -3358,6 +3390,9 @@ export default function ChatView(props: ChatViewProps) {
+@@ -3358,6 +3391,9 @@ export default function ChatView(props: ChatViewProps) {
    const timelineSkills = activeProviderStatus
      ? resolveProviderMentionSkillsForCwd(activeProviderStatus, gitCwd, retainedSkillMentions)
      : EMPTY_PROVIDER_SKILLS;
@@ -362,7 +427,29 @@ index 4bc5119c08..7715a887f8 100644
    const threadFindEnabled = isServerThread && serverConfig?.threadFind === true;
    const isThreadFindActive = useThreadFindOpen(activeThreadRef, threadFindEnabled);
    const openThreadFindStable = useStableCallback((threadRef: ScopedThreadRef) => {
-@@ -4378,6 +4413,13 @@ export default function ChatView(props: ChatViewProps) {
+@@ -3942,6 +3978,13 @@ export default function ChatView(props: ChatViewProps) {
+   const threadOwesWorkStable = useStableCallback(
+     () => hasQueuedTurns || backgroundWorkHoldsCompletion(pendingBackgroundTasks),
+   );
++  const showActivityPill =
++    composerMounted &&
++    !isDraftHeroState &&
++    (isWorking || isCompacting) &&
++    !activePendingApproval &&
++    !activePendingUserInput &&
++    !shownThreadSyncPhase;
+   const scrollToEndSummary =
+     [
+       childInputNow?.waitingLabel ?? null,
+@@ -4261,6 +4304,7 @@ export default function ChatView(props: ChatViewProps) {
+             detailsCardTopInset={isThreadFindActive ? THREAD_FIND_BAR_RESERVED_HEIGHT : 0}
+             composerOverlayElement={isDraftHeroState ? null : composerOverlayElement}
+             data-chat-workspace-drop-target="true"
++            data-activity-pill={showActivityPill || undefined}
+             onDragEnter={workspaceFileDropHandlers.onDragEnter}
+             onDragOver={workspaceFileDropHandlers.onDragOver}
+             onDragLeave={workspaceFileDropHandlers.onDragLeave}
+@@ -4378,6 +4422,13 @@ export default function ChatView(props: ChatViewProps) {
                    displayThreadKey={displayedTimelineKey}
                    announceTurnStatus={!isProviderSubagent}
                    onOpenToolDiff={parentPanel?.openToolDiff ?? onOpenToolDiffStable}
@@ -376,7 +463,7 @@ index 4bc5119c08..7715a887f8 100644
                    {...(canForkInView ? { onForkFromRun: onForkFromRunStable } : {})}
                    onOpenThread={onOpenRelatedThreadStable}
                    subagentRequests={subagentRequests}
-@@ -4398,6 +4440,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4398,6 +4449,7 @@ export default function ChatView(props: ChatViewProps) {
                    timestampFormat={timestampFormat}
                    workspaceRoot={activeWorkspaceRoot}
                    skills={timelineSkills}
@@ -384,7 +471,48 @@ index 4bc5119c08..7715a887f8 100644
                    anchorMessageId={timelineAnchorMessageId}
                    onAnchorReady={onTimelineAnchorReadyStable}
                    onAnchorSizeChanged={onTimelineAnchorSizeChangedStable}
-@@ -4577,6 +4620,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4415,7 +4467,7 @@ export default function ChatView(props: ChatViewProps) {
+                 />
+               </ThreadWorkspaceMutationIdProvider>
+ 
+-              {showScrollToBottom && !isThreadFindActive && (
++              {!showActivityPill && showScrollToBottom && !isThreadFindActive && (
+                 <ScrollToEndButton
+                   bottom={scrollToEndClearance + 4}
+                   summary={scrollToEndSummary}
+@@ -4481,6 +4533,31 @@ export default function ChatView(props: ChatViewProps) {
+                       onOpenThread={onOpenRelatedThreadStable}
+                     />
+                     <div className="relative">
++                      {showActivityPill && (
++                        <ComposerActivityPill
++                          key={
++                            routeThreadKey +
++                            ":" +
++                            (activeRunningTurnId ?? activeActivityRun?.runId ?? "")
++                          }
++                          threadRef={routeThreadDetailRef}
++                          environmentId={activeThread.environmentId}
++                          runId={activeRunningTurnId ?? activeActivityRun?.runId ?? null}
++                          startedAt={activeWorkStartedAt}
++                          compacting={isCompacting}
++                          startup={
++                            providerStartingRun?.providerStartingLabelMsg
++                              ? messages(providerStartingRun.providerStartingLabelMsg)
++                              : null
++                          }
++                          workspaceRoot={activeWorkspaceRoot}
++                          scroll={
++                            showScrollToBottom && !isThreadFindActive
++                              ? { summary: scrollToEndSummary, onClick: () => scrollToEnd(true) }
++                              : null
++                          }
++                        />
++                      )}
+                       <ComposerSurface.Shell contextRow={showComposerContextStrip}>
+                         <ComposerSurface.Host
+                           inert={queuedRunEdit.isSaving}
+@@ -4577,6 +4654,7 @@ export default function ChatView(props: ChatViewProps) {
                                  }
                                  isPreparingWorktree={isPreparingWorktree && !sendQueuesBehindSetup}
                                  scrollToEndShown={showScrollToBottom && !isThreadFindActive}
@@ -392,6 +520,18 @@ index 4bc5119c08..7715a887f8 100644
                                  bannerItems={
                                    isDraftHeroState || composerBannerItems.length === 0
                                      ? EMPTY_COMPOSER_BANNER_ITEMS
+@@ -4689,7 +4767,10 @@ export default function ChatView(props: ChatViewProps) {
+                             )}
+                           </div>
+                         </ComposerSurface.Host>
+-                        <div className="min-h-0">
++                        <div
++                          data-composer-context-host={showComposerContextStrip || undefined}
++                          className="min-h-0"
++                        >
+                           <div
+                             data-terminal-open={terminalUiState.terminalOpen ? "true" : undefined}
+                             className="relative z-0"
 diff --git a/apps/web/src/components/ComposerContextPermissions.tsx b/apps/web/src/components/ComposerContextPermissions.tsx
 index eb22c7f9e3..0c33026be1 100644
 --- a/apps/web/src/components/ComposerContextPermissions.tsx
@@ -956,7 +1096,7 @@ index f91b8135fe..393db328ee 100644
            } as CSSProperties
          }
 diff --git a/apps/web/src/components/chat/ChatComposer.tsx b/apps/web/src/components/chat/ChatComposer.tsx
-index 670d777765..ef5ddc6c00 100644
+index 670d777765..08fa99ee2e 100644
 --- a/apps/web/src/components/chat/ChatComposer.tsx
 +++ b/apps/web/src/components/chat/ChatComposer.tsx
 @@ -127,6 +127,7 @@ import {
@@ -1058,8 +1198,22 @@ index 670d777765..ef5ddc6c00 100644
            <ReadAloudBar />
            {showComposerTopDrawer ? (
              <ComposerBanner.Attachment>
-@@ -5154,7 +5171,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -5152,9 +5169,21 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+           <div
+             ref={composerSurfaceRef}
              data-chat-composer-surface="true"
++            data-composer-tray={
++              (!isComposerCollapsedMobile &&
++                !pendingPrimaryAction &&
++                !showMobilePendingAnswerActions &&
++                keys.length === 0 &&
++                !providerInputSubmissionError?.message &&
++                !composerSubmissionError &&
++                speechInput.state.phase === "idle" &&
++                speechDownload === null &&
++                !speechInput.setup.open) ||
++              undefined
++            }
              data-chat-composer-mobile-collapsed={isComposerCollapsedMobile ? "true" : "false"}
              className={cn(
 -              "rounded-2xl transition-[background-color] duration-200",
@@ -1067,7 +1221,7 @@ index 670d777765..ef5ddc6c00 100644
                "in-data-[thread-context-over]:bg-accent/45 in-data-[thread-context-over]:ring-1 in-data-[thread-context-over]:ring-inset in-data-[thread-context-over]:ring-primary/70",
                isDragOverComposer ? "bg-accent/45 ring-1 ring-inset ring-primary/70" : null,
                projectSelectionRequired ? "opacity-75" : null,
-@@ -5255,11 +5272,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -5255,11 +5284,14 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                  };
                }}
                data-chat-composer-body="true"
@@ -1076,11 +1230,26 @@ index 670d777765..ef5ddc6c00 100644
 -                "pt-3.5 sm:pt-4",
 -                isComposerCollapsedMobile && "hidden",
 -              )}
++              data-composer-multiline={hasMultilinePrompt || undefined}
++              data-composer-attachments={
++                !!composerAttachmentMediaRow ||
++                !!composerAttachmentFileList ||
++                !!queuedTiles?.length ||
++                undefined
++              }
 +              className={cn("relative px-4 pt-3.5 pb-2", isComposerCollapsedMobile && "hidden")}
              >
                {isStashMenuOpen && !composerMenuOpen && (
                  <ComposerCommandMenuLayer anchor={composerMenuAnchor} canOverflowTop>
-@@ -5367,7 +5380,11 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -5326,6 +5358,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+               </div>
+ 
+               <div
++                data-composer-prompt=""
+                 className={cn(
+                   "relative transition-opacity duration-150",
+                   composerSendHeld && "opacity-65",
+@@ -5367,7 +5400,11 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                      buildContextClipboardFragment={buildContextClipboardFragmentStable}
                      importContextFragment={importContextFragmentStable}
                      skills={selectedProviderSkills}
@@ -1093,7 +1262,20 @@ index 670d777765..ef5ddc6c00 100644
                      onChange={onPromptChangeStable}
                      onCommandKeyDown={onComposerCommandKeyStable}
                      onPageScrollKeyDown={onPageScrollKeyDown}
-@@ -5517,7 +5534,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -5492,7 +5529,11 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+                     "hidden sm:flex",
+                 )}
+               >
+-                {composerAttachButton ? <div className="me-2">{composerAttachButton}</div> : null}
++                {composerAttachButton ? (
++                  <div data-composer-attach className="me-2">
++                    {composerAttachButton}
++                  </div>
++                ) : null}
+                 {keys.length > 0 ? (
+                   <Button
+                     type="button"
+@@ -5517,7 +5558,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                      ref={attachExpandedComposerControls}
                      data-chat-composer-controls="footer"
                      data-chat-composer-footer-controls="true"
@@ -1617,6 +1799,413 @@ index 0000000000..2f49849294
 +    transform: translateX(-240px);
 +  }
 +}
+diff --git a/apps/web/src/components/chat/ComposerActivityPill.css b/apps/web/src/components/chat/ComposerActivityPill.css
+new file mode 100644
+index 0000000000..98ae2b35c4
+--- /dev/null
++++ b/apps/web/src/components/chat/ComposerActivityPill.css
+@@ -0,0 +1,181 @@
++/* Adapted from maria-rcks/refurnish (MIT). */
++/* This element wraps the whole timeline. Testing it with :has() would restyle every mounted
++   message each time the virtual list adds or removes a row, so ChatView sets the attribute. */
++[data-activity-pill] [data-chat-composer-overlay]:not(.inset-0) {
++  padding-top: 40px;
++}
++[data-activity-pill] [data-plain-working-row] {
++  display: none;
++}
++[data-chat-composer-stack]:has([data-chat-composer-dictation-pill])
++  [data-activity="anchor"]:not(:has([data-scroll-to-end])) {
++  visibility: hidden;
++}
++[data-activity="anchor"] {
++  position: absolute;
++  inset-inline: 0;
++  bottom: calc(100% + 8px);
++  z-index: 20;
++  pointer-events: none;
++  display: flex;
++  justify-content: center;
++  container-type: inline-size;
++}
++[data-activity="frame"] {
++  background: color-mix(in srgb, var(--foreground) 4.6%, var(--background));
++  color: var(--foreground);
++  font-size: 12px;
++  box-shadow:
++    inset 0 0 0 1px color-mix(in srgb, var(--foreground) 10%, transparent),
++    0 2px 8px #0001;
++  /* Focus inside the pill is neutral like the rest of its chrome; the accent color reads as a
++     primary action here. Utilities read --contrast-ring, so it is recomputed from this ring. */
++  --ring: color-mix(in srgb, var(--foreground) 45%, transparent);
++  --contrast-ring: color-mix(
++    in oklab,
++    color-mix(in oklab, var(--ring) var(--appearance-contrast-base), var(--background)),
++    var(--appearance-contrast-target) var(--appearance-contrast-border-boost)
++  );
++}
++[data-activity="frame"] {
++  pointer-events: auto;
++  position: relative;
++  max-width: 100%;
++  overflow: clip;
++  border-radius: 16px;
++  --pill-move: 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
++  transform-origin: bottom center;
++  transition:
++    opacity 150ms ease,
++    transform var(--pill-move),
++    width var(--pill-move),
++    height 0.24s cubic-bezier(0.2, 0.8, 0.2, 1),
++    border-radius 0.22s ease;
++}
++@starting-style {
++  [data-activity="frame"] {
++    opacity: 0;
++    transform: translateY(3px) scale(0.94);
++  }
++}
++[data-activity="frame"][data-expanded="true"] {
++  border-radius: 18px;
++  box-shadow:
++    inset 0 0 0 1px color-mix(in srgb, var(--foreground) 10%, transparent),
++    0 4px 18px #0002;
++}
++[data-activity="inner"] {
++  position: absolute;
++  bottom: 0;
++  left: 50%;
++  transform: translateX(-50%);
++  max-width: 100cqi;
++}
++[data-activity="summary"],
++[data-activity="main"],
++[data-activity="arrow"] {
++  display: flex;
++  align-items: center;
++  justify-content: center;
++  min-width: 0;
++  gap: 8px;
++  white-space: nowrap;
++}
++[data-activity="summary"] {
++  height: 32px;
++  gap: 0;
++  font-weight: 500;
++}
++[data-activity="main"] {
++  flex: 1 1 auto;
++  height: 100%;
++  padding-inline: 13px;
++}
++[data-activity="frame"][data-expanded="true"] [data-activity="main"] {
++  border-radius: 0;
++}
++[data-activity="main"]:enabled,
++[data-activity="arrow"] {
++  cursor: pointer;
++}
++[data-activity="frame"] button:focus-visible {
++  outline: 2px solid var(--ring);
++  outline-offset: -2px;
++}
++[data-activity="main"],
++[data-activity="arrow"] {
++  border-radius: 999px;
++}
++/* working spinner, literal port of .spark from working-pill.html */
++[data-activity="spark"] {
++  display: inline-block;
++  flex: none;
++  position: relative;
++  width: 15px;
++  height: 15px;
++  vertical-align: middle;
++  color: color-mix(in srgb, var(--foreground) 80%, var(--background));
++  animation: activity-spark-spin 1.45s steps(10) infinite;
++}
++[data-activity="spark"] > i {
++  position: absolute;
++  left: 6.6px;
++  top: 0;
++  width: 1.65px;
++  height: 3.7px;
++  background: currentColor;
++  border-radius: 3px;
++  transform-origin: 50% 7.5px;
++}
++@keyframes activity-spark-spin {
++  to {
++    transform: rotate(360deg);
++  }
++}
++@media (prefers-reduced-motion: reduce) {
++  [data-activity="spark"] {
++    animation: none;
++  }
++}
++[data-activity="main"]:has([data-activity="spark"]) {
++  padding-inline-start: 15px;
++}
++[data-activity="elapsed"] {
++  font-weight: 400;
++  letter-spacing: 0.01em;
++  flex-shrink: 0;
++  max-width: 52cqi;
++}
++[data-activity="main"] > span {
++  line-height: 16px;
++}
++
++[data-activity="inner"] {
++  width: max-content;
++}
++[data-activity="arrow"] {
++  width: 26px;
++  height: 26px;
++  margin-inline-end: 3px;
++  flex: none;
++}
++[data-activity="frame"] button:hover {
++  background: color-mix(in srgb, var(--foreground) 6%, transparent);
++}
++[data-activity="details"] {
++  display: flex;
++  align-items: baseline;
++  gap: 8px;
++  padding: 10px 14px;
++  max-height: min(28dvh, 14rem);
++  overflow: auto;
++  max-width: min(100cqi, 32rem);
++  overflow-wrap: anywhere;
++  white-space: pre-wrap;
++  border-bottom: 1px solid color-mix(in srgb, var(--foreground) 8%, transparent);
++}
++@media (prefers-reduced-motion: reduce) {
++  [data-activity="frame"] {
++    transition: none;
++  }
++}
+diff --git a/apps/web/src/components/chat/ComposerActivityPill.tsx b/apps/web/src/components/chat/ComposerActivityPill.tsx
+new file mode 100644
+index 0000000000..3ce37b5c6f
+--- /dev/null
++++ b/apps/web/src/components/chat/ComposerActivityPill.tsx
+@@ -0,0 +1,192 @@
++// Adapted from maria-rcks/refurnish, ComposerActivityPill (MIT).
++import { isCompleteTurnItemRow } from "@t3tools/client-runtime/state/threads";
++import { turnItemIsWorkspacePreparation } from "@t3tools/client-runtime/state/turn-item-presentation";
++import { commandDisplayText } from "@t3tools/client-runtime/work-log/command-label";
++import type { EnvironmentId, RunId } from "@t3tools/contracts/baseSchemas";
++import type { ScopedThreadRef } from "@t3tools/contracts/environment";
++import { useGT, useMessages } from "gt-react";
++import { ArrowDownIcon, TerminalIcon } from "lucide-react";
++import { useEffect, useId, useRef, useState } from "react";
++import { observeResize } from "~/lib/observeResize";
++import { tickTextContent } from "~/lib/tickTextContent";
++import { projectedWorkEntry } from "~/session-logic";
++import { useQuietThreadVisibleTurnItems } from "~/state/entities";
++import { formatWorkingTimerNow } from "./TimelineWorkGroupRows.logic";
++import { stepLabel } from "./turnDetailAnnouncement";
++
++function ActivitySpinner() {
++  return (
++    <span aria-hidden data-activity="spark">
++      {Array.from({ length: 10 }, (_, i) => (
++        <i key={i} style={{ transform: `rotate(${i * 36}deg)`, opacity: 0.22 + i * 0.086 }} />
++      ))}
++    </span>
++  );
++}
++
++// Measure natural content rather than the frame whose size is animated.
++function measurePill(content: HTMLDivElement | null) {
++  const frame = content?.parentElement;
++  if (!content || !frame) return;
++  const measure = () => {
++    frame.style.width = content.offsetWidth + "px";
++    frame.style.height = content.offsetHeight + "px";
++  };
++  measure();
++  return observeResize(content, measure);
++}
++
++function SustainedStep({ step, fallback }: { step: string; fallback: string }) {
++  const [ready, setReady] = useState(false);
++  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- only promote steps that last beyond the dwell time
++  useEffect(() => {
++    const timer = window.setTimeout(() => setReady(true), 1500);
++    return () => window.clearTimeout(timer);
++  }, []);
++  return ready ? step : fallback;
++}
++
++export function ComposerActivityPill({
++  threadRef,
++  environmentId,
++  runId,
++  startedAt,
++  compacting,
++  startup,
++  workspaceRoot,
++  scroll,
++}: {
++  threadRef: ScopedThreadRef | null;
++  environmentId: EnvironmentId;
++  runId: RunId | null;
++  startedAt: string | null;
++  compacting: boolean;
++  startup: string | null;
++  workspaceRoot: string | undefined;
++  scroll: { summary: string | null; onClick: () => void } | null;
++}) {
++  const gt = useGT();
++  const m = useMessages();
++  const panelId = useId();
++  const frame = useRef<HTMLDivElement>(null);
++  const [expanded, setExpanded] = useState(false);
++  // Subscription stays here so a tool update never rerenders the editor or chat screen.
++  const rows = useQuietThreadVisibleTurnItems(threadRef);
++  const current =
++    runId && !compacting
++      ? rows.findLast(({ item }) => item.runId === runId && item.status === "running")
++      : undefined;
++  const active =
++    current && isCompleteTurnItemRow(current) && !turnItemIsWorkspacePreparation(current.item)
++      ? current
++      : null;
++  const command =
++    active?.item.type === "command_execution" ? commandDisplayText(active.item.input) : null;
++  const step =
++    active?.item.type === "reasoning"
++      ? gt`Thinking`
++      : active?.item.type === "assistant_message"
++        ? gt`Writing`
++        : active && !command && active.item.type !== "subagent"
++          ? stepLabel(
++              projectedWorkEntry(active, m),
++              workspaceRoot,
++              !!workspaceRoot?.includes("\\"),
++              m,
++            )
++          : current
++            ? null
++            : startup;
++  const fallback = compacting ? gt`Compacting context` : gt`Working`;
++  const detail = command || step;
++  const open = !!detail && expanded;
++  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- the document owns dismissal while the details are open
++  useEffect(() => {
++    const doc = frame.current?.ownerDocument;
++    if (!open || !doc) return;
++    const outside = (event: PointerEvent) => {
++      if (event.target instanceof Node && !frame.current?.contains(event.target))
++        setExpanded(false);
++    };
++    const escape = (event: KeyboardEvent) => {
++      if (event.key !== "Escape") return;
++      event.stopPropagation();
++      setExpanded(false);
++    };
++    doc.addEventListener("pointerdown", outside, true);
++    doc.addEventListener("keydown", escape, true);
++    return () => {
++      doc.removeEventListener("pointerdown", outside, true);
++      doc.removeEventListener("keydown", escape, true);
++    };
++  }, [open]);
++
++  const face = (
++    <>
++      <ActivitySpinner />
++      <span className="max-w-72 truncate">
++        {step && !open && !compacting ? (
++          <SustainedStep key={step} step={step} fallback={fallback} />
++        ) : (
++          fallback
++        )}
++      </span>
++      {startedAt && Number.isFinite(Date.parse(startedAt)) ? (
++        <span
++          data-activity="elapsed"
++          className="truncate text-muted-foreground tabular-nums"
++          ref={tickTextContent(() => formatWorkingTimerNow(startedAt, environmentId, m), true)}
++        />
++      ) : null}
++    </>
++  );
++  return (
++    <div data-activity="anchor">
++      <div ref={frame} data-activity="frame" data-expanded={open}>
++        <div data-activity="inner" ref={measurePill}>
++          {open && (
++            <div id={panelId} data-activity="details">
++              {command ? (
++                <>
++                  <TerminalIcon className="size-3.5 shrink-0" aria-hidden />
++                  <code dir="auto">{command}</code>
++                </>
++              ) : (
++                <span dir="auto">{step}</span>
++              )}
++            </div>
++          )}
++          <div data-activity="summary">
++            {detail ? (
++              <button
++                type="button"
++                data-activity="main"
++                aria-expanded={open}
++                aria-controls={open ? panelId : undefined}
++                onClick={() => setExpanded(!open)}
++              >
++                {face}
++              </button>
++            ) : (
++              <div data-activity="main" role="status" aria-live="off">
++                {face}
++              </div>
++            )}
++            {scroll && (
++              <button
++                type="button"
++                data-activity="arrow"
++                data-scroll-to-end="true"
++                aria-label={[gt`Scroll to end`, scroll.summary].filter(Boolean).join(" · ")}
++                onPointerDown={(event) => event.preventDefault()}
++                onClick={scroll.onClick}
++              >
++                <ArrowDownIcon aria-hidden className="size-3.5" />
++              </button>
++            )}
++          </div>
++        </div>
++      </div>
++    </div>
++  );
++}
+diff --git a/apps/web/src/components/chat/ComposerAttachmentStrip.tsx b/apps/web/src/components/chat/ComposerAttachmentStrip.tsx
+index 7b7410f859..c671d574df 100644
+--- a/apps/web/src/components/chat/ComposerAttachmentStrip.tsx
++++ b/apps/web/src/components/chat/ComposerAttachmentStrip.tsx
+@@ -15,7 +15,7 @@ import {
+   FolderIcon,
+   ImageIcon,
+   KeyRoundIcon,
+-  PaperclipIcon,
++  PlusIcon,
+   PlayIcon,
+   XIcon,
+ } from "lucide-react";
+@@ -860,7 +860,7 @@ export function ComposerAttachButton({
+ }) {
+   const gt = useGT();
+   // The clip's weight sits in its upper loop; 1px down reads as centered on the row.
+-  const icon = <PaperclipIcon className="translate-y-px" />;
++  const icon = <PlusIcon />;
+   if (onPickFolder === undefined && onAddSecret === undefined) {
+     return (
+       <SharedTooltipTrigger
 diff --git a/apps/web/src/components/chat/ComposerControlsBar.tsx b/apps/web/src/components/chat/ComposerControlsBar.tsx
 index 4eb5246d52..08d4197e8d 100644
 --- a/apps/web/src/components/chat/ComposerControlsBar.tsx
@@ -2772,6 +3361,260 @@ index 0000000000..bb396f9176
 +    return true;
 +  };
 +  return { resize, reset };
++}
+diff --git a/apps/web/src/components/chat/ComposerTray.css b/apps/web/src/components/chat/ComposerTray.css
+new file mode 100644
+index 0000000000..148181f886
+--- /dev/null
++++ b/apps/web/src/components/chat/ComposerTray.css
+@@ -0,0 +1,248 @@
++/* Composer tray adapted from maria-rcks/refurnish (MIT). */
++[data-slot="composer-shell"]:has([data-composer-tray]) {
++  --tray-space: 35px;
++  --chat-composer-radius: 16px;
++  --model-space: 100%;
++  --ring: color-mix(in srgb, var(--foreground) 45%, transparent);
++
++  &[data-context-row] {
++    --model-space: clamp(168px, 51%, 332px);
++  }
++  &::before,
++  [data-slot="composer-host"]::before,
++  [data-slot="composer-host"]::after,
++  [data-chat-composer-main-surface]::after {
++    bottom: var(--tray-space);
++  }
++  [data-slot="composer-host"] {
++    box-shadow: none;
++  }
++  [data-chat-composer-main-surface] {
++    padding: 0;
++    background: transparent;
++    backdrop-filter: none;
++    box-shadow: none;
++  }
++  [data-composer-tray] {
++    display: grid;
++    position: relative;
++    isolation: isolate;
++    grid-template-columns: auto minmax(0, 1fr) auto;
++    grid-template-rows: minmax(48px, auto) var(--tray-space);
++    align-items: start;
++    &::before {
++      content: "";
++      position: absolute;
++      inset: 0 0 var(--tray-space);
++      pointer-events: none;
++      border-radius: 16px;
++      box-shadow: var(--shadow-composer);
++      z-index: -1;
++    }
++    /* Paint after the glass backdrop so the tray can't tint the prompt. Only the
++       two corners extend above the controls, following the card's bottom radius. */
++    &::after {
++      content: "";
++      position: absolute;
++      inset: auto 0 0;
++      height: calc(var(--tray-space) + 16px);
++      border-radius: 0 0 16px 16px;
++      box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--foreground) 4%, transparent);
++      z-index: -2;
++      background: color-mix(in srgb, var(--background) 95%, var(--foreground));
++      mask:
++        radial-gradient(circle at 100% 0, transparent 15.5px, black 16px) top left / 16px 16px
++          no-repeat,
++        radial-gradient(circle at 0 0, transparent 15.5px, black 16px) top right / 16px 16px
++          no-repeat,
++        linear-gradient(black, black) bottom / 100% var(--tray-space) no-repeat;
++      pointer-events: none;
++    }
++    .dark &::before {
++      box-shadow: none;
++    }
++  }
++  &:has([data-composer-banner-surface="attached"]) [data-composer-tray]::before {
++    background: var(--chat-composer-glass-surface);
++  }
++  [data-chat-composer-body] {
++    grid-area: 1/2;
++    min-width: 0;
++    padding: 14px 8px 14px 14px;
++  }
++  &:has([data-composer-attach]) [data-chat-composer-body] {
++    padding-inline-start: 6px;
++  }
++  .composer-tiptap {
++    min-height: 28px;
++    line-height: 20px;
++  }
++  [data-composer-prompt] div:has(> .composer-tiptap) + div {
++    line-height: 20px;
++    white-space: nowrap;
++    overflow: hidden;
++    text-overflow: ellipsis;
++  }
++  [data-chat-composer-footer] {
++    display: contents;
++  }
++  [data-composer-attach] {
++    grid-area: 1/1;
++    margin: 8px 0 0;
++    margin-inline-start: 4px;
++    button {
++      width: 32px;
++      height: 32px;
++      border-radius: 9px;
++    }
++    svg {
++      width: 18px;
++      height: 18px;
++      translate: none;
++    }
++  }
++  [data-chat-composer-actions] {
++    position: static;
++    grid-area: 1/3;
++    margin-block-start: 8px;
++    margin-inline-end: 14px;
++    gap: 0;
++    background: color-mix(in srgb, var(--foreground) 7%, transparent);
++    border-radius: 12px;
++    > [data-chat-composer-compact-send] {
++      display: contents;
++    }
++    > [data-chat-composer-compact-send] > button:first-child {
++      font-size: 12px;
++      padding-inline: 9px 6px;
++      white-space: nowrap;
++    }
++    > button,
++    > span > button,
++    > [data-chat-composer-compact-send] > :not(:first-child):is(button),
++    > [data-chat-composer-compact-send] > span > button {
++      flex: none;
++      width: 32px;
++      height: 32px;
++      margin-inline: 0;
++      border-radius: 12px;
++      background-clip: padding-box;
++      border: 2px solid transparent;
++      box-shadow: none;
++      scale: 1;
++      & > svg.lucide {
++        width: 14px;
++        height: 14px;
++      }
++    }
++  }
++  [data-chat-composer-controls="footer"] {
++    position: absolute;
++    inset-inline-end: 8px;
++    bottom: 0;
++    width: calc(var(--model-space) - 10px);
++    height: var(--tray-space);
++    gap: 0;
++    justify-content: end;
++    [data-composer-footer-permissions],
++    [data-resting-controls-overflow] {
++      order: 1;
++    }
++    button {
++      font-size: 12px;
++      height: 24px;
++      padding-inline: 7px;
++      font-weight: 400;
++      line-height: 16px;
++      column-gap: 6px;
++    }
++    [data-chat-provider-model-picker] {
++      flex-shrink: 1;
++      min-width: 32px;
++      justify-content: start;
++    }
++  }
++  [data-composer-context-host] {
++    position: absolute;
++    inset-inline-start: 0;
++    bottom: 0;
++    width: calc(100% - var(--model-space));
++    z-index: 12;
++  }
++  [data-slot="composer-context-strip"] {
++    background: transparent;
++    backdrop-filter: none;
++    height: var(--tray-space);
++    padding: 0;
++    padding-inline-start: 7px;
++    gap: 4px;
++    /* The workspace icon and branch form one group. Keep the machine picker independent. */
++    &[data-workspace-summary] {
++      > div:has(> [data-composer-context-control]) {
++        min-width: 0;
++        flex: 0 1 auto;
++      }
++      > div > span[data-composer-context-control] {
++        padding-inline: 6px;
++        flex: none;
++        max-width: none;
++        [data-composer-label] {
++          display: none;
++        }
++      }
++      > div:has([data-slot="combobox-trigger"]) {
++        margin-inline-start: -4px;
++        justify-content: start;
++        [data-slot="combobox-trigger"] {
++          padding-inline-start: 2px;
++        }
++        [data-slot="combobox-trigger"] > svg {
++          display: none;
++        }
++      }
++    }
++    & > :only-child {
++      margin-inline-start: 0;
++    }
++    [data-composer-shortcut~="composer.workspace"] [data-composer-label] {
++      display: none;
++    }
++    [data-composer-shortcut~="composer.workspace"] {
++      flex: none;
++      width: 26px;
++      padding: 0;
++      justify-content: center;
++      gap: 0;
++    }
++  }
++  /* Keep multi-line drafts full width and preserve the native previews and remove controls. */
++  &:has([data-composer-multiline], [data-composer-attachments]) {
++    [data-chat-composer-body] {
++      grid-area: 1/1/2/-1;
++      --composer-inline-gutter: 68px;
++      padding: 12px 14px 48px;
++    }
++    [data-composer-attach],
++    [data-chat-composer-actions] {
++      align-self: end;
++      z-index: 1;
++      margin-block: 0 8px;
++    }
++  }
++  @container composer-surface (max-width: 410px) {
++    [data-chat-composer-controls="footer"] {
++      inset-inline-end: 4px;
++      width: calc(var(--model-space) - 5px);
++    }
++    [data-chat-composer-controls="footer"] button {
++      padding-inline: 4px;
++    }
++    [data-chat-composer-actions] {
++      margin-inline-end: 8px;
++    }
++    [data-slot="composer-context-strip"] {
++      gap: 1px;
++      padding-inline-start: 3px;
++    }
++  }
 +}
 diff --git a/apps/web/src/components/chat/MarkdownExternalLink.tsx b/apps/web/src/components/chat/MarkdownExternalLink.tsx
 index 8370d99b12..5ffc7d4606 100644
@@ -5409,7 +6252,7 @@ index 130b149b60..7421655786 100644
        !labelOnly &&
        !workEntry.questionAnswer &&
 diff --git a/apps/web/src/components/chat/TimelineWorkGroupRows.tsx b/apps/web/src/components/chat/TimelineWorkGroupRows.tsx
-index d3f2bbd0e1..5908553ceb 100644
+index d3f2bbd0e1..4b6a4d567d 100644
 --- a/apps/web/src/components/chat/TimelineWorkGroupRows.tsx
 +++ b/apps/web/src/components/chat/TimelineWorkGroupRows.tsx
 @@ -4,7 +4,7 @@ import {
@@ -5524,7 +6367,21 @@ index d3f2bbd0e1..5908553ceb 100644
      </button>
    );
  }
-@@ -550,6 +556,7 @@ export function ThinkingTimelineRow({ row }: { row: Extract<TimelineRow, { kind:
+@@ -418,7 +424,12 @@ export function WorkingTimelineRow({ row }: { row: Extract<TimelineRow, { kind:
+   );
+   const agents = row.agents;
+   return (
+-    <div className="border-b border-border/60 pb-2 pt-1 select-none">
++    <div
++      data-plain-working-row={
++        (!agents && !backgroundWorktreeSetup && !isPreparingWorktree) || undefined
++      }
++      className="border-b border-border/60 pb-2 pt-1 select-none"
++    >
+       <div
+         className={cn(
+           "flex min-w-0 gap-2 text-sm leading-relaxed text-muted-foreground tabular-nums",
+@@ -550,6 +561,7 @@ export function ThinkingTimelineRow({ row }: { row: Extract<TimelineRow, { kind:
        onClick={() => ctx.onToggleWorkGroup(groupId, row.id)}
      >
        {activity}
@@ -5532,7 +6389,7 @@ index d3f2bbd0e1..5908553ceb 100644
      </button>
    );
  }
-@@ -709,15 +716,64 @@ export function LiveWorkEntryTimelineRow({
+@@ -709,15 +721,64 @@ export function LiveWorkEntryTimelineRow({
    if (pendingApproval) return <TimelinePendingApprovalRow approval={pendingApproval} />;
  
    const failed = workEntryDisplayIndicatesToolFailure(row.entry);
@@ -5604,7 +6461,7 @@ index d3f2bbd0e1..5908553ceb 100644
  
    return (
      <button
-@@ -732,66 +788,29 @@ export function LiveWorkEntryTimelineRow({
+@@ -732,66 +793,29 @@ export function LiveWorkEntryTimelineRow({
            : undefined
        }
        aria-expanded={row.expanded}
@@ -5686,7 +6543,7 @@ index d3f2bbd0e1..5908553ceb 100644
      </button>
    );
  }
-@@ -831,6 +850,7 @@ function WorkGroupHeader(props: {
+@@ -831,6 +855,7 @@ function WorkGroupHeader(props: {
    return (
      <WorkLogButton
        aria-label={props.failed ? gt`${{ label: props.label }}, tool call failed` : props.label}
@@ -7219,6 +8076,19 @@ index 58489767db..645be5accc 100644
  } | null>(null);
  
  export type TimelineWorkEntry = Extract<
+diff --git a/apps/web/src/components/chat/turnDetailAnnouncement.ts b/apps/web/src/components/chat/turnDetailAnnouncement.ts
+index 008616a18c..5afd869c33 100644
+--- a/apps/web/src/components/chat/turnDetailAnnouncement.ts
++++ b/apps/web/src/components/chat/turnDetailAnnouncement.ts
+@@ -89,7 +89,7 @@ function completedBeforeSuperseded(entry: MessageEntry) {
+   );
+ }
+ 
+-function stepLabel(
++export function stepLabel(
+   work: WorkLogEntry,
+   workspaceRoot: string | undefined,
+   windowsHost: boolean,
 diff --git a/apps/web/src/components/chat/turnEdits.ts b/apps/web/src/components/chat/turnEdits.ts
 new file mode 100644
 index 0000000000..3e9fbc1761
@@ -7286,6 +8156,28 @@ index 0000000000..3e9fbc1761
 +      shallow(left.tools, right.tools))
 +  );
 +}
+diff --git a/apps/web/src/components/chat/useComposerMultilinePrompt.ts b/apps/web/src/components/chat/useComposerMultilinePrompt.ts
+index 0cf1de39cb..77bfd5bf2a 100644
+--- a/apps/web/src/components/chat/useComposerMultilinePrompt.ts
++++ b/apps/web/src/components/chat/useComposerMultilinePrompt.ts
+@@ -12,6 +12,17 @@ function measureComposerMultilinePrompt(body: HTMLElement): boolean | null {
+     Number.parseFloat(bodyStyle.paddingRight);
+   const lineHeight = Number.parseFloat(getComputedStyle(editor).lineHeight);
+   const range = document.createRange();
++  // A full-width paragraph includes empty space. Measure its inline content when
++  // the theme moves the actions below a wrapped prompt.
++  const inlineGutter = Number.parseFloat(bodyStyle.getPropertyValue("--composer-inline-gutter"));
++  const paragraph = editor.childElementCount === 1 ? editor.firstElementChild : null;
++  if (Number.isFinite(inlineGutter) && paragraph?.tagName === "P") {
++    range.selectNodeContents(paragraph);
++    const bounds = range.getBoundingClientRect();
++    const actions = body.parentElement?.querySelector<HTMLElement>("[data-chat-composer-actions]");
++    const compactWidth = body.clientWidth - inlineGutter - (actions?.offsetWidth ?? 0);
++    return bounds.height > lineHeight + 1 || bounds.width > compactWidth;
++  }
+   range.selectNodeContents(editor);
+   const bounds = range.getBoundingClientRect();
+ 
 diff --git a/apps/web/src/components/chat/useRightPanelActions.ts b/apps/web/src/components/chat/useRightPanelActions.ts
 index 7f0bce5ab7..6710f08b3c 100644
 --- a/apps/web/src/components/chat/useRightPanelActions.ts
@@ -7954,10 +8846,17 @@ index 3097e9bd07..317648dce2 100644
      sameOptionalArray(left.anchoredMessages, right.anchoredMessages) &&
      sameOptionalMap(left.attachmentUrlById, right.attachmentUrlById) &&
 diff --git a/apps/web/src/i18n/translations/de.json b/apps/web/src/i18n/translations/de.json
-index 5c8083c389..a6e53bce79 100644
+index 5c8083c389..43b72bb6ea 100644
 --- a/apps/web/src/i18n/translations/de.json
 +++ b/apps/web/src/i18n/translations/de.json
-@@ -4705,8 +4705,6 @@
+@@ -1,4 +1,6 @@
+ {
++  "45a10661e5110c3a": "Schreibt",
++  "17b875b68b15c9d7": "Zum Ende scrollen",
+   "aba00bc39c08e837": ["Bereits hinzugefügt auf ", ["environments"]],
+   "6b938dd7b55e7e27": ["Nicht verfügbar auf ", ["environments"]],
+   "a412efdadf33bfca": "Dieses Modell unterstützt Audio. Du kannst Originalaudio in den Spracheinstellungen aktivieren.",
+@@ -4705,8 +4707,6 @@
    "5247616dc4bf5c38": "Aus",
    "d8f19562174b57a4": "Optionen",
    "3fbd7249c987df12": "Aufwand",
@@ -7966,7 +8865,7 @@ index 5c8083c389..a6e53bce79 100644
    "1ed68d1bf9db2d7a": "Keine Aufwandsstufen",
    "c4a614427d045f96": "Abbrechen",
    "b4707ca271ed6492": "Ablehnen",
-@@ -13174,5 +13172,21 @@
+@@ -13174,5 +13174,21 @@
    "bd119eaca90fe559": ["Abgemeldet werden: ", ["clients"], "."],
    "33a463528e3f883a": "Auch unbenutzte Kopplungslinks funktionieren dann nicht mehr.",
    "bac62ec12d456c64": "Mit jeder Sitzung starten",
@@ -7990,10 +8889,17 @@ index 5c8083c389..a6e53bce79 100644
 +  "4f2eea92d1368cf3": "Bearbeitet"
  }
 diff --git a/apps/web/src/i18n/translations/en.json b/apps/web/src/i18n/translations/en.json
-index 791cc3e25c..bdf7c3782a 100644
+index 791cc3e25c..66d19a87d4 100644
 --- a/apps/web/src/i18n/translations/en.json
 +++ b/apps/web/src/i18n/translations/en.json
-@@ -4041,8 +4041,6 @@
+@@ -1,4 +1,6 @@
+ {
++  "45a10661e5110c3a": "Writing",
++  "17b875b68b15c9d7": "Scroll to end",
+   "aba00bc39c08e837": ["Already added on ", ["environments"]],
+   "6b938dd7b55e7e27": ["Not available on ", ["environments"]],
+   "a412efdadf33bfca": "This model accepts audio. You can turn on raw audio in Voice settings.",
+@@ -4041,8 +4043,6 @@
    "5247616dc4bf5c38": "Off",
    "d8f19562174b57a4": "Options",
    "3fbd7249c987df12": "Effort",
@@ -8002,7 +8908,7 @@ index 791cc3e25c..bdf7c3782a 100644
    "1ed68d1bf9db2d7a": "No effort levels",
    "c4a614427d045f96": "Cancel",
    "b4707ca271ed6492": "Decline",
-@@ -12386,5 +12384,21 @@
+@@ -12386,5 +12386,21 @@
    "bd119eaca90fe559": ["This signs out: ", ["clients"], "."],
    "33a463528e3f883a": "Unused pairing links stop working too.",
    "bac62ec12d456c64": "Start with every session",
@@ -8026,10 +8932,17 @@ index 791cc3e25c..bdf7c3782a 100644
 +  "4f2eea92d1368cf3": "Edited"
  }
 diff --git a/apps/web/src/i18n/translations/es.json b/apps/web/src/i18n/translations/es.json
-index 97860f52fc..9779d8d993 100644
+index 97860f52fc..2bcd88e223 100644
 --- a/apps/web/src/i18n/translations/es.json
 +++ b/apps/web/src/i18n/translations/es.json
-@@ -4535,8 +4535,6 @@
+@@ -1,4 +1,6 @@
+ {
++  "45a10661e5110c3a": "Escribiendo",
++  "17b875b68b15c9d7": "Desplazarse al final",
+   "aba00bc39c08e837": ["Ya añadido en ", ["environments"]],
+   "6b938dd7b55e7e27": ["No disponible en ", ["environments"]],
+   "a412efdadf33bfca": "Este modelo admite audio. Puedes activar el audio original en los ajustes de voz.",
+@@ -4535,8 +4537,6 @@
    "5247616dc4bf5c38": "Desactivado",
    "d8f19562174b57a4": "Opciones",
    "3fbd7249c987df12": "Esfuerzo",
@@ -8038,7 +8951,7 @@ index 97860f52fc..9779d8d993 100644
    "1ed68d1bf9db2d7a": "Sin niveles de esfuerzo",
    "c4a614427d045f96": "Cancelar",
    "b4707ca271ed6492": "Rechazar",
-@@ -12920,5 +12918,21 @@
+@@ -12920,5 +12920,21 @@
    "bd119eaca90fe559": ["Se cerrará la sesión de: ", ["clients"], "."],
    "33a463528e3f883a": "Los enlaces de emparejamiento sin usar también dejan de funcionar.",
    "bac62ec12d456c64": "Iniciar con cada sesión",
@@ -8062,10 +8975,17 @@ index 97860f52fc..9779d8d993 100644
 +  "4f2eea92d1368cf3": "Editado"
  }
 diff --git a/apps/web/src/i18n/translations/fr.json b/apps/web/src/i18n/translations/fr.json
-index 247526b9fd..162e260e8d 100644
+index 247526b9fd..cd4a90c34f 100644
 --- a/apps/web/src/i18n/translations/fr.json
 +++ b/apps/web/src/i18n/translations/fr.json
-@@ -4566,8 +4566,6 @@
+@@ -1,4 +1,6 @@
+ {
++  "45a10661e5110c3a": "Rédaction en cours",
++  "17b875b68b15c9d7": "Faire défiler jusqu’à la fin",
+   "aba00bc39c08e837": ["Déjà ajouté sur ", ["environments"]],
+   "6b938dd7b55e7e27": ["Non disponible sur ", ["environments"]],
+   "a412efdadf33bfca": "Ce modèle accepte les fichiers audio. Vous pouvez activer l’audio brut dans les paramètres vocaux.",
+@@ -4566,8 +4568,6 @@
    "5247616dc4bf5c38": "Désactivé",
    "d8f19562174b57a4": "Options",
    "3fbd7249c987df12": "Effort",
@@ -8074,7 +8994,7 @@ index 247526b9fd..162e260e8d 100644
    "1ed68d1bf9db2d7a": "Aucun niveau d’effort",
    "c4a614427d045f96": "Annuler",
    "b4707ca271ed6492": "Refuser",
-@@ -12979,5 +12977,21 @@
+@@ -12979,5 +12979,21 @@
    "bd119eaca90fe559": ["Seront déconnectés : ", ["clients"], "."],
    "33a463528e3f883a": "Les liens d’appairage non utilisés cessent aussi de fonctionner.",
    "bac62ec12d456c64": "Démarrer à chaque session",
@@ -8098,10 +9018,17 @@ index 247526b9fd..162e260e8d 100644
 +  "4f2eea92d1368cf3": "Modifié"
  }
 diff --git a/apps/web/src/i18n/translations/ja.json b/apps/web/src/i18n/translations/ja.json
-index fc25514362..82641474ba 100644
+index fc25514362..8b2cb62ba6 100644
 --- a/apps/web/src/i18n/translations/ja.json
 +++ b/apps/web/src/i18n/translations/ja.json
-@@ -4609,8 +4609,6 @@
+@@ -1,4 +1,6 @@
+ {
++  "45a10661e5110c3a": "執筆中",
++  "17b875b68b15c9d7": "末尾までスクロール",
+   "aba00bc39c08e837": [["environments"], " に追加済み"],
+   "6b938dd7b55e7e27": [["environments"], " では利用できません"],
+   "a412efdadf33bfca": "このモデルは音声に対応しています。音声設定で「音声をそのまま送信」をオンにできます。",
+@@ -4609,8 +4611,6 @@
    "5247616dc4bf5c38": "オフ",
    "d8f19562174b57a4": "オプション",
    "3fbd7249c987df12": "推論レベル",
@@ -8110,7 +9037,7 @@ index fc25514362..82641474ba 100644
    "1ed68d1bf9db2d7a": "推論レベルはありません",
    "c4a614427d045f96": "キャンセル",
    "b4707ca271ed6492": "拒否",
-@@ -11010,7 +11008,7 @@
+@@ -11010,7 +11010,7 @@
    "0ee7299e06421f87": ["「", ["level"], "」を使用"],
    "2521a9e6a981eb30": "テレメトリのレベル",
    "5fbc215fa4304404": "以下のコンピューターからも多く送信",
@@ -8119,7 +9046,7 @@ index fc25514362..82641474ba 100644
    "16d979b18d797ea4": "すべてに適用",
    "97585565390197f6": "破棄",
    "9d751177d2dfe094": "接続",
-@@ -13002,5 +13000,21 @@
+@@ -13002,5 +13002,21 @@
    "bd119eaca90fe559": ["サインアウトされるクライアント: ", ["clients"], "。"],
    "33a463528e3f883a": "未使用のペアリングリンクも使えなくなります。",
    "bac62ec12d456c64": "セッションごとに起動",
@@ -8143,10 +9070,17 @@ index fc25514362..82641474ba 100644
 +  "4f2eea92d1368cf3": "編集"
  }
 diff --git a/apps/web/src/i18n/translations/ko.json b/apps/web/src/i18n/translations/ko.json
-index 1510ff9a0f..83a6f08ac1 100644
+index 1510ff9a0f..ba1066e3c5 100644
 --- a/apps/web/src/i18n/translations/ko.json
 +++ b/apps/web/src/i18n/translations/ko.json
-@@ -3847,8 +3847,6 @@
+@@ -1,4 +1,6 @@
+ {
++  "45a10661e5110c3a": "작성 중",
++  "17b875b68b15c9d7": "끝으로 스크롤",
+   "aba00bc39c08e837": [["environments"], "에 이미 추가됨"],
+   "6b938dd7b55e7e27": [["environments"], "에서 사용할 수 없음"],
+   "a412efdadf33bfca": "이 모델은 오디오를 지원합니다. 음성 설정에서 원본 오디오를 켤 수 있습니다.",
+@@ -3847,8 +3849,6 @@
    "5247616dc4bf5c38": "꺼짐",
    "d8f19562174b57a4": "옵션",
    "3fbd7249c987df12": "추론 수준",
@@ -8155,7 +9089,7 @@ index 1510ff9a0f..83a6f08ac1 100644
    "1ed68d1bf9db2d7a": "추론 수준 없음",
    "c4a614427d045f96": "취소",
    "b4707ca271ed6492": "거부",
-@@ -12160,5 +12158,21 @@
+@@ -12160,5 +12160,21 @@
    "bd119eaca90fe559": ["로그아웃되는 클라이언트: ", ["clients"], "."],
    "33a463528e3f883a": "사용하지 않은 페어링 링크도 더 이상 작동하지 않습니다.",
    "bac62ec12d456c64": "모든 세션에서 시작",
@@ -8179,10 +9113,17 @@ index 1510ff9a0f..83a6f08ac1 100644
 +  "4f2eea92d1368cf3": "수정됨"
  }
 diff --git a/apps/web/src/i18n/translations/pl.json b/apps/web/src/i18n/translations/pl.json
-index 5b4c768a3d..83e932375f 100644
+index 5b4c768a3d..534aa21a11 100644
 --- a/apps/web/src/i18n/translations/pl.json
 +++ b/apps/web/src/i18n/translations/pl.json
-@@ -5038,8 +5038,6 @@
+@@ -1,4 +1,6 @@
+ {
++  "45a10661e5110c3a": "Pisanie",
++  "17b875b68b15c9d7": "Przewiń na koniec",
+   "aba00bc39c08e837": ["Już dodano w: ", ["environments"]],
+   "6b938dd7b55e7e27": ["Niedostępne w: ", ["environments"]],
+   "a412efdadf33bfca": "Ten model obsługuje dźwięk. W ustawieniach głosu możesz włączyć oryginalne audio.",
+@@ -5038,8 +5040,6 @@
    "5247616dc4bf5c38": "Wyłączone",
    "d8f19562174b57a4": "Opcje",
    "3fbd7249c987df12": "Wysiłek",
@@ -8191,7 +9132,7 @@ index 5b4c768a3d..83e932375f 100644
    "1ed68d1bf9db2d7a": "Brak poziomów wysiłku",
    "c4a614427d045f96": "Anuluj",
    "b4707ca271ed6492": "Odrzuć",
-@@ -13707,5 +13705,21 @@
+@@ -13707,5 +13707,21 @@
    "bd119eaca90fe559": ["Zostaną wylogowani: ", ["clients"], "."],
    "33a463528e3f883a": "Nieużyte linki parowania też przestaną działać.",
    "bac62ec12d456c64": "Uruchamiaj z każdą sesją",
@@ -8215,10 +9156,17 @@ index 5b4c768a3d..83e932375f 100644
 +  "4f2eea92d1368cf3": "Edytowano"
  }
 diff --git a/apps/web/src/i18n/translations/pt-BR.json b/apps/web/src/i18n/translations/pt-BR.json
-index 9ef292fb82..900435e0a3 100644
+index 9ef292fb82..1efc1aa180 100644
 --- a/apps/web/src/i18n/translations/pt-BR.json
 +++ b/apps/web/src/i18n/translations/pt-BR.json
-@@ -4499,8 +4499,6 @@
+@@ -1,4 +1,6 @@
+ {
++  "45a10661e5110c3a": "Escrevendo",
++  "17b875b68b15c9d7": "Rolar até o fim",
+   "aba00bc39c08e837": ["Já adicionado em ", ["environments"]],
+   "6b938dd7b55e7e27": ["Não disponível em ", ["environments"]],
+   "a412efdadf33bfca": "Este modelo aceita áudio. Você pode ativar o áudio original nas configurações de voz.",
+@@ -4499,8 +4501,6 @@
    "5247616dc4bf5c38": "Desativado",
    "d8f19562174b57a4": "Opções",
    "3fbd7249c987df12": "Esforço",
@@ -8227,7 +9175,7 @@ index 9ef292fb82..900435e0a3 100644
    "1ed68d1bf9db2d7a": "Nenhum nível de esforço",
    "c4a614427d045f96": "Cancelar",
    "b4707ca271ed6492": "Recusar",
-@@ -12880,5 +12878,21 @@
+@@ -12880,5 +12880,21 @@
    "bd119eaca90fe559": ["Serão desconectados: ", ["clients"], "."],
    "33a463528e3f883a": "Os links de pareamento não usados também deixam de funcionar.",
    "bac62ec12d456c64": "Iniciar a cada sessão",
@@ -8251,10 +9199,17 @@ index 9ef292fb82..900435e0a3 100644
 +  "4f2eea92d1368cf3": "Editado"
  }
 diff --git a/apps/web/src/i18n/translations/ru.json b/apps/web/src/i18n/translations/ru.json
-index 89889f8d8e..f6c87a2090 100644
+index 89889f8d8e..ac467c7eb9 100644
 --- a/apps/web/src/i18n/translations/ru.json
 +++ b/apps/web/src/i18n/translations/ru.json
-@@ -4932,8 +4932,6 @@
+@@ -1,4 +1,6 @@
+ {
++  "45a10661e5110c3a": "Пишет",
++  "17b875b68b15c9d7": "Прокрутить в конец",
+   "aba00bc39c08e837": ["Уже добавлено в: ", ["environments"]],
+   "6b938dd7b55e7e27": ["Недоступно в: ", ["environments"]],
+   "a412efdadf33bfca": "Эта модель поддерживает аудио. В настройках голоса можно включить исходное аудио.",
+@@ -4932,8 +4934,6 @@
    "5247616dc4bf5c38": "Выкл.",
    "d8f19562174b57a4": "Параметры",
    "3fbd7249c987df12": "Усилие",
@@ -8263,7 +9218,7 @@ index 89889f8d8e..f6c87a2090 100644
    "1ed68d1bf9db2d7a": "Нет уровней усилия",
    "c4a614427d045f96": "Отменить",
    "b4707ca271ed6492": "Отклонить",
-@@ -13648,5 +13646,21 @@
+@@ -13648,5 +13648,21 @@
    "bd119eaca90fe559": ["Будет выполнен выход: ", ["clients"], "."],
    "33a463528e3f883a": "Неиспользованные ссылки для сопряжения тоже перестанут работать.",
    "bac62ec12d456c64": "Запускать при каждом сеансе",
@@ -8287,10 +9242,17 @@ index 89889f8d8e..f6c87a2090 100644
 +  "4f2eea92d1368cf3": "Изменено"
  }
 diff --git a/apps/web/src/i18n/translations/sv.json b/apps/web/src/i18n/translations/sv.json
-index 4ba4d6eddb..9567e4fff0 100644
+index 4ba4d6eddb..52c6dff8db 100644
 --- a/apps/web/src/i18n/translations/sv.json
 +++ b/apps/web/src/i18n/translations/sv.json
-@@ -4293,8 +4293,6 @@
+@@ -1,4 +1,6 @@
+ {
++  "45a10661e5110c3a": "Skriver",
++  "17b875b68b15c9d7": "Rulla till slutet",
+   "aba00bc39c08e837": ["Redan tillagd på ", ["environments"]],
+   "6b938dd7b55e7e27": ["Inte tillgänglig på ", ["environments"]],
+   "a412efdadf33bfca": "Den här modellen stöder ljud. Du kan aktivera originalljud i röstinställningarna.",
+@@ -4293,8 +4295,6 @@
    "5247616dc4bf5c38": "Av",
    "d8f19562174b57a4": "Alternativ",
    "3fbd7249c987df12": "Ansträngning",
@@ -8299,7 +9261,7 @@ index 4ba4d6eddb..9567e4fff0 100644
    "1ed68d1bf9db2d7a": "Inga ansträngningsnivåer",
    "c4a614427d045f96": "Avbryt",
    "b4707ca271ed6492": "Avböj",
-@@ -12660,5 +12658,21 @@
+@@ -12660,5 +12660,21 @@
    "bd119eaca90fe559": ["Loggas ut: ", ["clients"], "."],
    "33a463528e3f883a": "Oanvända parkopplingslänkar slutar också fungera.",
    "bac62ec12d456c64": "Starta med varje session",
@@ -8323,10 +9285,17 @@ index 4ba4d6eddb..9567e4fff0 100644
 +  "4f2eea92d1368cf3": "Redigerad"
  }
 diff --git a/apps/web/src/i18n/translations/zh.json b/apps/web/src/i18n/translations/zh.json
-index 4b6a9ff1db..735df23851 100644
+index 4b6a9ff1db..bbd6539861 100644
 --- a/apps/web/src/i18n/translations/zh.json
 +++ b/apps/web/src/i18n/translations/zh.json
-@@ -3644,8 +3644,6 @@
+@@ -1,4 +1,6 @@
+ {
++  "45a10661e5110c3a": "正在撰写",
++  "17b875b68b15c9d7": "滚动到底部",
+   "aba00bc39c08e837": ["已添加到 ", ["environments"]],
+   "6b938dd7b55e7e27": ["在 ", ["environments"], " 上不可用"],
+   "a412efdadf33bfca": "此模型支持音频。你可以在语音设置中开启原始音频。",
+@@ -3644,8 +3646,6 @@
    "5247616dc4bf5c38": "关闭",
    "d8f19562174b57a4": "选项",
    "3fbd7249c987df12": "推理强度",
@@ -8335,7 +9304,7 @@ index 4b6a9ff1db..735df23851 100644
    "1ed68d1bf9db2d7a": "没有可选的推理强度",
    "c4a614427d045f96": "取消",
    "b4707ca271ed6492": "拒绝",
-@@ -9958,7 +9956,7 @@
+@@ -9958,7 +9958,7 @@
    "0ee7299e06421f87": ["使用“", ["level"], "”"],
    "2521a9e6a981eb30": "遥测级别",
    "5fbc215fa4304404": "同时从以下位置发送更多",
@@ -8344,7 +9313,7 @@ index 4b6a9ff1db..735df23851 100644
    "16d979b18d797ea4": "应用到全部",
    "97585565390197f6": "放弃",
    "9d751177d2dfe094": "连接",
-@@ -11947,5 +11945,21 @@
+@@ -11947,5 +11947,21 @@
    "bd119eaca90fe559": ["将退出登录：", ["clients"], "。"],
    "33a463528e3f883a": "未使用的配对链接也会失效。",
    "bac62ec12d456c64": "每次会话开始时启动",
@@ -8368,10 +9337,19 @@ index 4b6a9ff1db..735df23851 100644
 +  "4f2eea92d1368cf3": "已编辑"
  }
 diff --git a/apps/web/src/index.css b/apps/web/src/index.css
-index 0d5a58d8eb..9058d517ec 100644
+index 0d5a58d8eb..5c9c960d21 100644
 --- a/apps/web/src/index.css
 +++ b/apps/web/src/index.css
-@@ -2852,6 +2852,11 @@ code {
+@@ -1,6 +1,8 @@
+ /* Clerk injects its component styles into the clerk layer (clerkAppearance.cssLayerName). */
+ @layer theme, base, clerk, components, utilities;
+ @import "tailwindcss";
++@import "./components/chat/ComposerTray.css";
++@import "./components/chat/ComposerActivityPill.css";
+ /* The terminal surface builds its DOM with utility classes from the shared package. */
+ @source "../../../packages/terminal-ghostty/src";
+ 
+@@ -2852,6 +2854,11 @@ code {
    padding: 0.05em 0.25em;
  }
  
@@ -8398,7 +9376,7 @@ index a717f1fa6b..e08491800b 100644
        },
        close: async () => {
 diff --git a/apps/web/src/session-logic.ts b/apps/web/src/session-logic.ts
-index f695c8f66d..9f9f64141d 100644
+index f695c8f66d..8293db8a8c 100644
 --- a/apps/web/src/session-logic.ts
 +++ b/apps/web/src/session-logic.ts
 @@ -260,6 +260,29 @@ const TASK_LIST_LIVE_RUN_STATUSES = new Set<OrchestrationV2RunStatus>([
@@ -8431,6 +9409,15 @@ index f695c8f66d..9f9f64141d 100644
  // Snapshots do not load plans in run order, so the run ordinal decides which list is newest.
  // The server never closes a todo list when its run ends, so a step of an ended run that was
  // still running is shown as not started. A later turn can update a list an earlier run wrote;
+@@ -367,7 +390,7 @@ function projectedWorkEntryTone(item: OrchestrationV2TurnItem): WorkLogEntry["to
+   }
+ }
+ 
+-function projectedWorkEntry(
++export function projectedWorkEntry(
+   row: OrchestrationV2ProjectedTurnItem,
+   resolve: MessageResolver,
+   locale?: string,
 @@ -544,6 +567,7 @@ function projectedWorkEntry(
  
  /** Preserve visibleTurnItems' committed order; interleave client messages by timestamp. */
