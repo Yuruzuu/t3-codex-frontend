@@ -1,0 +1,1 @@
+import{ec as e}from"./main-QVuvh8mt.js";function t(){return e().status===`error`}function n(){window.location.reload()}export{t as n,n as t};

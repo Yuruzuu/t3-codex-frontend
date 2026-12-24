@@ -1,1 +1,0 @@
-import{n as e}from"./SettingsPanels-DJ-ejmS5.js";var t=e;export{t as component};

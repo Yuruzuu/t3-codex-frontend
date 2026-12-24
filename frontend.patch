@@ -290,7 +290,7 @@ index 9bfa73a25a..c7a39baad9 100644
    await vi.waitFor(() => expect(delivered()).toContainEqual(["warm-up", "completed"]));
    const renders = vi.mocked(deriveTimelineWorking);
 diff --git a/apps/web/src/components/ChatView.tsx b/apps/web/src/components/ChatView.tsx
-index 4bc5119c08..107001d82b 100644
+index 4bc5119c08..78f4dd153d 100644
 --- a/apps/web/src/components/ChatView.tsx
 +++ b/apps/web/src/components/ChatView.tsx
 @@ -59,6 +59,7 @@ import { useQueuedRunEdit } from "./chat/useQueuedRunEdit";
@@ -367,7 +367,13 @@ index 4bc5119c08..107001d82b 100644
          detailsCardMeasurement: state.detailsCardMeasurement,
          threadRef: detailsCardThread,
          preview: canvasPreview,
-@@ -2840,20 +2853,39 @@ export default function ChatView(props: ChatViewProps) {
+@@ -2835,25 +2848,45 @@ export default function ChatView(props: ChatViewProps) {
+     publishComposerOverlayHeightStable,
+   ]);
+ 
++  const isTimelineLiveFollowing = useStableCallback(() => timelineLiveFollowEnabled);
+   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- observes the composer overlay element's size before paint and publishes its height
+   useLayoutEffect(() => {
      if (!composerOverlayElement) return;
  
      const updateHeight = () => {
@@ -382,7 +388,7 @@ index 4bc5119c08..107001d82b 100644
 +        : trackTaskDrawer(
 +            composerOverlayElement,
 +            () => legendListRef.current?.getScrollableNode(),
-+            timelineLiveFollowEnabled,
++            isTimelineLiveFollowing,
 +            updateHeight,
 +          );
  
@@ -404,12 +410,12 @@ index 4bc5119c08..107001d82b 100644
      composerOverlayElement,
 +    canvasPreview,
 +    timelineAnchorMessageId,
-+    timelineLiveFollowEnabled,
++    isTimelineLiveFollowing,
 +    legendListRef,
      isDraftHeroState,
      publishComposerOverlayHeightStable,
      // oxlint-disable-next-line react/exhaustive-effect-dependencies -- The scroll-to-bottom button changes the overlay's height without resizing the observed node first.
-@@ -2902,6 +2934,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -2902,6 +2935,7 @@ export default function ChatView(props: ChatViewProps) {
      keepFileSurfaceStable,
      moveRightPanelSurfacesStable,
      onOpenToolDiffStable,
@@ -417,7 +423,7 @@ index 4bc5119c08..107001d82b 100644
      openChangesFromThreadPanelStable,
      openFileSurfaceStable,
      toggleRightPanelMaximizedStable,
-@@ -3358,6 +3391,9 @@ export default function ChatView(props: ChatViewProps) {
+@@ -3358,6 +3392,9 @@ export default function ChatView(props: ChatViewProps) {
    const timelineSkills = activeProviderStatus
      ? resolveProviderMentionSkillsForCwd(activeProviderStatus, gitCwd, retainedSkillMentions)
      : EMPTY_PROVIDER_SKILLS;
@@ -427,7 +433,7 @@ index 4bc5119c08..107001d82b 100644
    const threadFindEnabled = isServerThread && serverConfig?.threadFind === true;
    const isThreadFindActive = useThreadFindOpen(activeThreadRef, threadFindEnabled);
    const openThreadFindStable = useStableCallback((threadRef: ScopedThreadRef) => {
-@@ -3942,6 +3978,13 @@ export default function ChatView(props: ChatViewProps) {
+@@ -3942,6 +3979,13 @@ export default function ChatView(props: ChatViewProps) {
    const threadOwesWorkStable = useStableCallback(
      () => hasQueuedTurns || backgroundWorkHoldsCompletion(pendingBackgroundTasks),
    );
@@ -441,7 +447,7 @@ index 4bc5119c08..107001d82b 100644
    const scrollToEndSummary =
      [
        childInputNow?.waitingLabel ?? null,
-@@ -4261,6 +4304,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4261,6 +4305,7 @@ export default function ChatView(props: ChatViewProps) {
              detailsCardTopInset={isThreadFindActive ? THREAD_FIND_BAR_RESERVED_HEIGHT : 0}
              composerOverlayElement={isDraftHeroState ? null : composerOverlayElement}
              data-chat-workspace-drop-target="true"
@@ -449,7 +455,7 @@ index 4bc5119c08..107001d82b 100644
              onDragEnter={workspaceFileDropHandlers.onDragEnter}
              onDragOver={workspaceFileDropHandlers.onDragOver}
              onDragLeave={workspaceFileDropHandlers.onDragLeave}
-@@ -4378,6 +4422,13 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4378,6 +4423,13 @@ export default function ChatView(props: ChatViewProps) {
                    displayThreadKey={displayedTimelineKey}
                    announceTurnStatus={!isProviderSubagent}
                    onOpenToolDiff={parentPanel?.openToolDiff ?? onOpenToolDiffStable}
@@ -463,7 +469,7 @@ index 4bc5119c08..107001d82b 100644
                    {...(canForkInView ? { onForkFromRun: onForkFromRunStable } : {})}
                    onOpenThread={onOpenRelatedThreadStable}
                    subagentRequests={subagentRequests}
-@@ -4398,6 +4449,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4398,6 +4450,7 @@ export default function ChatView(props: ChatViewProps) {
                    timestampFormat={timestampFormat}
                    workspaceRoot={activeWorkspaceRoot}
                    skills={timelineSkills}
@@ -471,7 +477,7 @@ index 4bc5119c08..107001d82b 100644
                    anchorMessageId={timelineAnchorMessageId}
                    onAnchorReady={onTimelineAnchorReadyStable}
                    onAnchorSizeChanged={onTimelineAnchorSizeChangedStable}
-@@ -4415,7 +4467,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4415,7 +4468,7 @@ export default function ChatView(props: ChatViewProps) {
                  />
                </ThreadWorkspaceMutationIdProvider>
  
@@ -480,7 +486,7 @@ index 4bc5119c08..107001d82b 100644
                  <ScrollToEndButton
                    bottom={scrollToEndClearance + 4}
                    summary={scrollToEndSummary}
-@@ -4481,6 +4533,31 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4481,6 +4534,31 @@ export default function ChatView(props: ChatViewProps) {
                        onOpenThread={onOpenRelatedThreadStable}
                      />
                      <div className="relative">
@@ -512,7 +518,7 @@ index 4bc5119c08..107001d82b 100644
                        <ComposerSurface.Shell contextRow={showComposerContextStrip}>
                          <ComposerSurface.Host
                            inert={queuedRunEdit.isSaving}
-@@ -4577,6 +4654,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4577,6 +4655,7 @@ export default function ChatView(props: ChatViewProps) {
                                  }
                                  isPreparingWorktree={isPreparingWorktree && !sendQueuesBehindSetup}
                                  scrollToEndShown={showScrollToBottom && !isThreadFindActive}
@@ -520,7 +526,7 @@ index 4bc5119c08..107001d82b 100644
                                  bannerItems={
                                    isDraftHeroState || composerBannerItems.length === 0
                                      ? EMPTY_COMPOSER_BANNER_ITEMS
-@@ -4689,7 +4767,10 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4689,7 +4768,10 @@ export default function ChatView(props: ChatViewProps) {
                              )}
                            </div>
                          </ComposerSurface.Host>
@@ -3230,7 +3236,7 @@ index 2b86a58d4c..bcebeaa886 100644
      "group-has-data-[composer-banner-surface=attached]/composer-surface:bg-(--chat-composer-glass-surface)/(--glass-opacity) group-has-data-[composer-banner-surface=attached]/composer-surface:glass-backdrop",
 diff --git a/apps/web/src/components/chat/ComposerTasks.tsx b/apps/web/src/components/chat/ComposerTasks.tsx
 new file mode 100644
-index 0000000000..bb396f9176
+index 0000000000..8ff0ab3a03
 --- /dev/null
 +++ b/apps/web/src/components/chat/ComposerTasks.tsx
 @@ -0,0 +1,128 @@
@@ -3310,7 +3316,7 @@ index 0000000000..bb396f9176
 +export function trackTaskDrawer(
 +  overlay: HTMLElement,
 +  getViewport: () => HTMLElement | null | undefined,
-+  following: boolean,
++  isFollowing: () => boolean,
 +  onSettle: () => void,
 +) {
 +  let motion: Animation | undefined;
@@ -3354,7 +3360,7 @@ index 0000000000..bb396f9176
 +      void transition.finished.then(finish, finish);
 +    }
 +    const pinned =
-+      following && viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop <= 2;
++      isFollowing() && viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop <= 2;
 +    spacer.style.height = Math.ceil(height) + "px";
 +    if (pill) pill.style.bottom = Math.ceil(height) + 4 + "px";
 +    if (pinned) viewport.scrollTop = viewport.scrollHeight;
@@ -4250,7 +4256,7 @@ index cd44e343bb..aef2d86c2c 100644
    setup();
    const threadId = ThreadId.make("failed-lone-running-thread");
 diff --git a/apps/web/src/components/chat/MessagesTimeline.logic.ts b/apps/web/src/components/chat/MessagesTimeline.logic.ts
-index 34481f1e5b..babc796e13 100644
+index 34481f1e5b..b97d7c25ce 100644
 --- a/apps/web/src/components/chat/MessagesTimeline.logic.ts
 +++ b/apps/web/src/components/chat/MessagesTimeline.logic.ts
 @@ -64,6 +64,7 @@ import {
@@ -4309,26 +4315,39 @@ index 34481f1e5b..babc796e13 100644
              isHiddenDeferredTurnAnchor(nextEntry.entry) ||
              nextEntry.entry.sourceActivityKind === "context-compaction" ||
              (nextEntry.entry.itemType === "error" &&
-@@ -3004,7 +3017,30 @@ export function deriveMessagesTimelineRows(
+@@ -3004,7 +3017,43 @@ export function deriveMessagesTimelineRows(
    const result = attachTrailingToolGroupsToAssistant(
      attachCreatedThreadSummaries(nextRows, timelineEntries, collapsedFoldMemberIds),
    );
 +  const editsByRun = collectTurnEdits(input.timelineEntries, input.turnDiffSummaries);
++  const latestRunId = input.latestRun?.runId;
++  let latestPrompt: Extract<MessagesTimelineRow, { kind: "message" }> | undefined;
    return result.map((row, index) => {
++    if (
++      latestRunId &&
++      latestPrompt === undefined &&
++      row.kind === "message" &&
++      row.message.runId === latestRunId &&
++      row.revertTurnCount !== undefined
++    ) {
++      latestPrompt = row;
++    }
 +    if (row.kind === "assistant-meta" || (row.kind === "message" && row.showAssistantMeta)) {
 +      const runId = row.message.runId;
 +      if (!runId || row.assistantCopyStreaming || row.projectedItem?.visibility === "inherited")
 +        return row;
 +      const edits = editsByRun.get(runId);
 +      if (!edits) return row;
-+      if (runId === input.latestRun?.runId && edits.checkpoint?.status === "ready") {
-+        const prompt = result.find(
-+          (candidate) =>
-+            candidate.kind === "message" &&
-+            candidate.message.runId === runId &&
-+            candidate.revertTurnCount !== undefined,
-+        );
-+        if (prompt?.kind === "message" && prompt.revertTurnCount !== undefined) {
++      if (runId === latestRunId && edits.checkpoint?.status === "ready") {
++        const prompt =
++          latestPrompt ??
++          result.find(
++            (candidate): candidate is Extract<MessagesTimelineRow, { kind: "message" }> =>
++              candidate.kind === "message" &&
++              candidate.message.runId === runId &&
++              candidate.revertTurnCount !== undefined,
++          );
++        if (prompt?.revertTurnCount !== undefined) {
 +          return {
 +            ...row,
 +            edits: { ...edits, messageId: prompt.message.id, turnCount: prompt.revertTurnCount },
@@ -4340,7 +4359,7 @@ index 34481f1e5b..babc796e13 100644
      if (timelineRowIsWorkLog(row) && timelineRowIsWorkLog(result[index + 1])) {
        return { ...row, continuesWorkLog: true };
      }
-@@ -3386,6 +3422,7 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
+@@ -3386,6 +3435,7 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
      case "assistant-meta": {
        const bm = b as typeof a;
        return (
@@ -4348,7 +4367,7 @@ index 34481f1e5b..babc796e13 100644
          a.createdAt === bm.createdAt &&
          a.projectedItem === bm.projectedItem &&
          a.message === bm.message &&
-@@ -3515,6 +3552,7 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
+@@ -3515,6 +3565,7 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
          a.message === bm.message &&
          a.projectedItem === bm.projectedItem &&
          a.showAssistantMeta === bm.showAssistantMeta &&
@@ -4357,7 +4376,7 @@ index 34481f1e5b..babc796e13 100644
          a.suppressEmptyResponse === bm.suppressEmptyResponse &&
          a.showAssistantCopyButton === bm.showAssistantCopyButton &&
 diff --git a/apps/web/src/components/chat/MessagesTimeline.tsx b/apps/web/src/components/chat/MessagesTimeline.tsx
-index 9ea100de3d..cb9120e1d0 100644
+index 9ea100de3d..3e7c4b6323 100644
 --- a/apps/web/src/components/chat/MessagesTimeline.tsx
 +++ b/apps/web/src/components/chat/MessagesTimeline.tsx
 @@ -24,7 +24,7 @@ import { AudioPreviewUnmountContext } from "../files/AudioPreview";
@@ -4465,70 +4484,51 @@ index 9ea100de3d..cb9120e1d0 100644
      setExpandedWorkGroupIds(paintedExpandedWorkGroupIds);
      setExpandedAttemptIds(paintedExpandedAttemptIds);
    }
-@@ -591,20 +618,45 @@ const ConversationTimeline = memo(function ConversationTimeline({
+@@ -591,43 +618,6 @@ const ConversationTimeline = memo(function ConversationTimeline({
    const normalizedFindQuery = findQuery.trim();
    const findActive = findExpanded;
  
 -  const preserveDisclosurePosition = (anchorKey: string, pauseLiveFollow = false) => {
-+  const preserveDisclosurePosition = (
-+    anchorKey: string,
-+    opening: boolean,
-+    pauseLiveFollow = false,
-+  ) => {
-     const list = listRef.current;
+-    const list = listRef.current;
 -    if (!list || (!pauseLiveFollow && isWorking && list.getState().isFollowingEnd)) return;
-+    if (!list) return;
-+    const state = list.getState();
-+    if (!pauseLiveFollow && isWorking && state.isFollowingEnd) return;
-+    // A held header can move past the new scroll limit on every frame of a collapse.
-+    // Keep bottom follow intact there and release any previous header anchor elsewhere.
-+    if (!opening && state.isFollowingEnd && state.isAtEnd) return;
-     list.cancelScroll();
+-    list.cancelScroll();
 -    list.anchorVisibleContent({ key: anchorKey });
-+    if (opening) list.anchorVisibleContent({ key: anchorKey });
-   };
- 
-   // Turn and attempt folds reveal later rows rather than growing their own row.
-   const onToggleTurnFold = (runId: RunId) => {
+-  };
+-
+-  // Turn and attempt folds reveal later rows rather than growing their own row.
+-  const onToggleTurnFold = (runId: RunId) => {
 -    preserveDisclosurePosition(`turn-fold:${runId}`);
-+    const opening = !paintedRunFolds.expandedRunIds.has(runId);
-+    preserveDisclosurePosition(`turn-fold:${runId}`, opening);
-+    if (!prefersReducedMotion && !findActive) {
-+      setTurnMotion({
-+        runId,
-+        before: projectedRows,
-+        opening,
-+        following: isWorking && !!listRef.current?.getState().isFollowingEnd,
-+      });
-+    }
-     setRunFolds((folds) => toggleRunFold(folds, runId));
-   };
-   const onToggleWorkGroup = (groupId: string, anchorKey: string) => {
+-    setRunFolds((folds) => toggleRunFold(folds, runId));
+-  };
+-  const onToggleWorkGroup = (groupId: string, anchorKey: string) => {
 -    preserveDisclosurePosition(anchorKey, true);
-+    const opening = !paintedExpandedWorkGroupIds.has(groupId);
-+    preserveDisclosurePosition(anchorKey, opening, true);
-+    if (groupId.startsWith("work-group:") && !prefersReducedMotion) {
-+      setWorkMotion({
-+        groupId,
-+        phase: opening ? "opening" : "closing",
-+      });
-+    }
-     setExpandedWorkGroupIds((existing) => {
-       const next = new Set(existing);
-       if (next.has(groupId)) {
-@@ -616,7 +668,10 @@ const ConversationTimeline = memo(function ConversationTimeline({
-     });
-   };
-   const onToggleAttemptFold = (attemptId: RunAttemptId) => {
+-    setExpandedWorkGroupIds((existing) => {
+-      const next = new Set(existing);
+-      if (next.has(groupId)) {
+-        next.delete(groupId);
+-      } else {
+-        next.add(groupId);
+-      }
+-      return next;
+-    });
+-  };
+-  const onToggleAttemptFold = (attemptId: RunAttemptId) => {
 -    preserveDisclosurePosition(`attempt-fold:${attemptId}`);
-+    preserveDisclosurePosition(
-+      `attempt-fold:${attemptId}`,
-+      !paintedExpandedAttemptIds.has(attemptId),
-+    );
-     setExpandedAttemptIds((existing) => {
-       const next = new Set(existing);
-       if (next.has(attemptId)) {
-@@ -754,6 +809,11 @@ const ConversationTimeline = memo(function ConversationTimeline({
+-    setExpandedAttemptIds((existing) => {
+-      const next = new Set(existing);
+-      if (next.has(attemptId)) {
+-        next.delete(attemptId);
+-      } else {
+-        next.add(attemptId);
+-      }
+-      return next;
+-    });
+-  };
+-
+   const [observedLatestRun, setObservedLatestRun] = useState({
+     identity: listIdentityKey,
+     runId: latestRun?.runId,
+@@ -754,6 +744,11 @@ const ConversationTimeline = memo(function ConversationTimeline({
    const pendingApprovalRequestIds = new Set(
      pendingApprovals.filter(isVisiblePendingApproval).map((approval) => approval.requestId),
    );
@@ -4540,7 +4540,7 @@ index 9ea100de3d..cb9120e1d0 100644
    const rawRows = useIncrementalTimelineRows(`${listIdentityKey}\0${workspaceRoot ?? ""}`, {
      timelineEntries,
      pendingApprovalRequestIds,
-@@ -762,7 +822,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
+@@ -762,7 +757,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
      expandedRunIds,
      subagentRequests,
      expandedAttemptIds: visibleExpandedAttemptIds,
@@ -4549,12 +4549,81 @@ index 9ea100de3d..cb9120e1d0 100644
      isWorking,
      runlessWorkActive,
      activeTurnStartedAt,
-@@ -775,7 +835,11 @@ const ConversationTimeline = memo(function ConversationTimeline({
+@@ -775,7 +770,80 @@ const ConversationTimeline = memo(function ConversationTimeline({
      toolCallVisibility,
      revealedMessageId,
    });
 -  const rows = useStableRows(rawRows, listIdentityKey);
 +  const projectedRows = useStableRows(rawRows, listIdentityKey);
++  const preserveDisclosurePosition = (
++    anchorKey: string,
++    opening: boolean,
++    pauseLiveFollow = false,
++  ) => {
++    const list = listRef.current;
++    if (!list) return;
++    const state = list.getState();
++    if (!pauseLiveFollow && isWorking && state.isFollowingEnd) return;
++    // A held header can move past the new scroll limit on every frame of a collapse.
++    // Keep bottom follow intact there and release any previous header anchor elsewhere.
++    if (!opening && state.isFollowingEnd && state.isAtEnd) return;
++    list.cancelScroll();
++    if (opening) list.anchorVisibleContent({ key: anchorKey });
++  };
++
++  // Turn and attempt folds reveal later rows rather than growing their own row.
++  // Keep disclosure handlers referentially stable so sharedState / TimelineRowCtx
++  // stays memoized across streamed updates instead of re-rendering every row.
++  const onToggleTurnFold = useStableCallback((runId: RunId) => {
++    const opening = !paintedRunFolds.expandedRunIds.has(runId);
++    preserveDisclosurePosition(`turn-fold:${runId}`, opening);
++    if (!prefersReducedMotion && !findActive) {
++      setTurnMotion({
++        runId,
++        before: projectedRows,
++        opening,
++        following: isWorking && !!listRef.current?.getState().isFollowingEnd,
++      });
++    }
++    setRunFolds((folds) => toggleRunFold(folds, runId));
++  });
++  const onToggleWorkGroup = useStableCallback((groupId: string, anchorKey: string) => {
++    const opening = !paintedExpandedWorkGroupIds.has(groupId);
++    preserveDisclosurePosition(anchorKey, opening, true);
++    if (groupId.startsWith("work-group:") && !prefersReducedMotion) {
++      setWorkMotion({
++        groupId,
++        phase: opening ? "opening" : "closing",
++      });
++    }
++    setExpandedWorkGroupIds((existing) => {
++      const next = new Set(existing);
++      if (next.has(groupId)) {
++        next.delete(groupId);
++      } else {
++        next.add(groupId);
++      }
++      return next;
++    });
++  });
++  const onToggleAttemptFold = useStableCallback((attemptId: RunAttemptId) => {
++    preserveDisclosurePosition(
++      `attempt-fold:${attemptId}`,
++      !paintedExpandedAttemptIds.has(attemptId),
++    );
++    setExpandedAttemptIds((existing) => {
++      const next = new Set(existing);
++      if (next.has(attemptId)) {
++        next.delete(attemptId);
++      } else {
++        next.add(attemptId);
++      }
++      return next;
++    });
++  });
++  const onToggleWorkEntry = useStableCallback((anchorKey: string, opening: boolean) => {
++    preserveDisclosurePosition(anchorKey, opening, true);
++  });
 +  const { rows, reveal } = resolveTurnMotion(
 +    projectedRows,
 +    identityChanged || prefersReducedMotion || findActive ? null : turnMotion,
@@ -4562,7 +4631,93 @@ index 9ea100de3d..cb9120e1d0 100644
    // A long turn can page its user message out; that thread opens at the end like any other.
    const anchorLastUserMessage =
      openAtLastUserMessage &&
-@@ -1408,7 +1472,11 @@ const ConversationTimeline = memo(function ConversationTimeline({
+@@ -1127,7 +1195,19 @@ const ConversationTimeline = memo(function ConversationTimeline({
+     readonly threadKey: string;
+     readonly position: Parameters<typeof rememberTimelinePosition>[1];
+   } | null>(null);
+-  const rememberPosition = (followingEnd: boolean) => {
++  const rememberTimerRef = useRef<number | null>(null);
++  const lastRememberAtRef = useRef(-Infinity);
++  const rememberPendingFollowingRef = useRef<boolean | null>(null);
++  const clearRememberTimer = () => {
++    if (rememberTimerRef.current !== null) {
++      window.clearTimeout(rememberTimerRef.current);
++      rememberTimerRef.current = null;
++    }
++  };
++  const rememberPositionNow = (followingEnd: boolean) => {
++    clearRememberTimer();
++    rememberPendingFollowingRef.current = null;
++    lastRememberAtRef.current = performance.now();
+     const state = listRef.current?.getState?.();
+     if (restoringThreadPosition || state?.data !== rows) return;
+     const isAtEnd = resolveTimelineIsAtEnd(state);
+@@ -1155,14 +1235,48 @@ const ConversationTimeline = memo(function ConversationTimeline({
+     }
+     return isAtEnd;
+   };
++  const rememberPositionNowStable = useStableCallback(rememberPositionNow);
++  const rememberPosition = (followingEnd: boolean) => {
++    const state = listRef.current?.getState?.();
++    if (restoringThreadPosition || state?.data !== rows) return;
++    const isAtEnd = resolveTimelineIsAtEnd(state);
++    const last = lastRememberedRef.current;
++    const disclosuresChanged =
++      last?.threadKey !== listIdentityKey ||
++      last.position.disclosures?.runs !== paintedRunFolds ||
++      last.position.disclosures?.workGroups !== paintedExpandedWorkGroupIds ||
++      last.position.disclosures?.attempts !== paintedExpandedAttemptIds;
++    const now = performance.now();
++    const elapsed = now - lastRememberAtRef.current;
++    if (disclosuresChanged || elapsed >= 150) {
++      rememberPositionNow(followingEnd);
++    } else {
++      rememberPendingFollowingRef.current = followingEnd;
++      if (rememberTimerRef.current === null) {
++        rememberTimerRef.current = window.setTimeout(
++          () => {
++            rememberTimerRef.current = null;
++            const pending = rememberPendingFollowingRef.current;
++            if (pending !== null) rememberPositionNowStable(pending);
++          },
++          Math.max(16, 150 - elapsed),
++        );
++      }
++    }
++    return isAtEnd;
++  };
+   // A follow release without a scroll after it would leave the position
+   // remembered as following.
+-  const rememberReleasedPosition = () => {
++  const rememberReleasedPosition = useStableCallback(() => {
++    if (rememberPendingFollowingRef.current !== null) {
++      rememberPositionNowStable(false);
++      return;
++    }
+     const last = lastRememberedRef.current;
+     if (last && listRef.current?.getState().data === last.data) {
+       rememberTimelinePosition(last.threadKey, last.position, false);
+     }
+-  };
++  });
+ 
+   const gapSeamsByRow = historyGapSeamsByRow(
+     historyControls?.gaps,
+@@ -1341,8 +1455,11 @@ const ConversationTimeline = memo(function ConversationTimeline({
+     if (settledSameThread) handleScrollStable();
+   }, [citationPositioning, handleScrollStable, listIdentityKey]);
+ 
+-  const measureTimelineGutter = (viewportElement: HTMLElement) => {
+-    const lane = viewportElement.querySelector<HTMLElement>("[data-timeline-root]");
++  const measureTimelineGutter = (
++    viewportElement: HTMLElement,
++    laneElement?: HTMLElement | null,
++  ) => {
++    const lane = laneElement ?? viewportElement.querySelector<HTMLElement>("[data-timeline-root]");
+     // ChatCanvas can shift the lane off center, so measure the gutter the minimap sits in.
+     const sideGutter = lane
+       ? lane.getBoundingClientRect().left - viewportElement.getBoundingClientRect().left
+@@ -1408,7 +1525,11 @@ const ConversationTimeline = memo(function ConversationTimeline({
      });
    };
    const pinEndOnResize = useStableCallback((previousHeight?: number) => {
@@ -4575,7 +4730,7 @@ index 9ea100de3d..cb9120e1d0 100644
      const list = listRef.current;
      if (!list) return;
      const state = list.getState();
-@@ -1439,7 +1507,8 @@ const ConversationTimeline = memo(function ConversationTimeline({
+@@ -1439,13 +1560,14 @@ const ConversationTimeline = memo(function ConversationTimeline({
    );
    const handleItemSizeChanged = useStableCallback(() => {
      scheduleMinimapRefresh();
@@ -4585,7 +4740,26 @@ index 9ea100de3d..cb9120e1d0 100644
    });
    // The content lane only moves or changes width with the viewport, the chat
    // width setting or the canvas insets (which resize its row frame), never with
-@@ -1502,6 +1571,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
+   // streamed content; measuring per content frame would force a layout on every chunk.
+   const measuredLaneWidthRef = useRef<string | null>(null);
+-  const observeLaneWidth = (lane: HTMLDivElement | null) => {
++  const observeLaneWidth = useStableCallback((lane: HTMLDivElement | null) => {
+     const frame = lane?.parentElement;
+     if (!lane || !frame) return;
+     return observeResize([frame, lane], () => {
+@@ -1461,9 +1583,9 @@ const ConversationTimeline = memo(function ConversationTimeline({
+       if (widths === measuredLaneWidthRef.current) return;
+       measuredLaneWidthRef.current = widths;
+       const viewportElement = lane.closest<HTMLElement>("[data-assistant-citation-viewport]");
+-      if (viewportElement) measureTimelineGutter(viewportElement);
++      if (viewportElement) measureTimelineGutter(viewportElement, lane);
+     });
+-  };
++  });
+   const attachTimelineViewportElement = (viewportElement: HTMLDivElement | null) => {
+     setTimelineViewportElement(viewportElement);
+     if (!viewportElement) return;
+@@ -1502,6 +1624,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
      windowsHost,
      windowsDrivePaths,
      skills,
@@ -4593,7 +4767,7 @@ index 9ea100de3d..cb9120e1d0 100644
      runs,
      activeThreadEnvironmentId,
      onRevertToTurnCount,
-@@ -1515,6 +1585,8 @@ const ConversationTimeline = memo(function ConversationTimeline({
+@@ -1515,6 +1638,8 @@ const ConversationTimeline = memo(function ConversationTimeline({
      onFileDownload,
      openPullRequest,
      onOpenToolDiff,
@@ -4602,16 +4776,35 @@ index 9ea100de3d..cb9120e1d0 100644
      onOpenThread,
      subagentRequests,
      renderHtmlRender,
-@@ -1524,7 +1596,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
+@@ -1524,7 +1649,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
      onToggleTurnFold,
      onToggleAttemptFold,
      onToggleWorkGroup,
 -    onToggleWorkEntry: (anchorKey) => preserveDisclosurePosition(anchorKey, true),
-+    onToggleWorkEntry: (anchorKey, opening) => preserveDisclosurePosition(anchorKey, opening, true),
++    onToggleWorkEntry,
      onCancelWorktreeSetup: onCancelWorktreeSetup ?? null,
      retryableWorkspacePreparationRunIds,
      onRetryWorkspacePreparation: onRetryWorkspacePreparation ?? null,
-@@ -1800,6 +1872,14 @@ const ConversationTimeline = memo(function ConversationTimeline({
+@@ -1614,6 +1739,9 @@ const ConversationTimeline = memo(function ConversationTimeline({
+     );
+   const listHeader = (
+     <>
++      <div aria-hidden className="messages-timeline-row-frame h-0 overflow-hidden">
++        <div ref={observeLaneWidth} className="chat-content-lane h-0" />
++      </div>
+       {parentThreadLink === null ? listHeaderLeadingContent : null}
+       {historyControls ? <TimelineHistoryControl {...historyControls} /> : null}
+       {parentThreadLink !== null ? listHeaderLeadingContent : null}
+@@ -1685,6 +1813,8 @@ const ConversationTimeline = memo(function ConversationTimeline({
+     });
+     scheduleContentSizeChanged();
+     return () => {
++      clearRememberTimer();
++      rememberPendingFollowingRef.current = null;
+       stopListeningToContentSize?.();
+       stopListeningToHeaderSize?.();
+       stopListeningToViewportNavigation?.();
+@@ -1800,18 +1930,38 @@ const ConversationTimeline = memo(function ConversationTimeline({
        {gapControls(item.id)}
        <div
          className="messages-timeline-row-frame"
@@ -4626,7 +4819,11 @@ index 9ea100de3d..cb9120e1d0 100644
          onPlayCapture={(event) => onAudioPlaybackChange(item.id, event)}
          onPauseCapture={(event) => onAudioPlaybackChange(item.id, event)}
          onEndedCapture={(event) => onAudioPlaybackChange(item.id, event)}
-@@ -1811,7 +1891,20 @@ const ConversationTimeline = memo(function ConversationTimeline({
+       >
+         <div
+-          ref={observeLaneWidth}
+           // An HTML preview can run wider than this lane, which stays the chat column's width.
+           className={cn("chat-content-lane", item.kind !== "html-render" && "overflow-x-clip")}
            data-timeline-root="true"
          >
            <AudioPreviewUnmountContext value={onAudioUnmount}>
@@ -4648,7 +4845,7 @@ index 9ea100de3d..cb9120e1d0 100644
            </AudioPreviewUnmountContext>
          </div>
        </div>
-@@ -1819,6 +1912,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
+@@ -1819,6 +1969,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
    );
    const listExtraData = {
      identity: listIdentityKey,
@@ -4656,7 +4853,7 @@ index 9ea100de3d..cb9120e1d0 100644
      rowCount: rows.length,
      sharedState,
      gapRowsKey,
-@@ -2115,6 +2209,53 @@ function timelineRowSpanIndices(
+@@ -2115,6 +2266,53 @@ function timelineRowSpanIndices(
    return Array.from({ length: last - first + 1 }, (_, i) => first + i);
  }
  
@@ -4710,7 +4907,7 @@ index 9ea100de3d..cb9120e1d0 100644
  function createTimelineKeyExtractor() {
    return (item: MessagesTimelineRow) => item.id;
  }
-@@ -2129,7 +2270,13 @@ function getItemType(item: MessagesTimelineRow) {
+@@ -2129,7 +2327,13 @@ function getItemType(item: MessagesTimelineRow) {
      : `message:${item.message.id}`;
  }
  
@@ -4725,7 +4922,7 @@ index 9ea100de3d..cb9120e1d0 100644
    const isExpandedToolGroup = row.kind === "work" && row.isExpandedToolGroup;
    const isWorkLogEvent =
      row.kind === "event" &&
-@@ -2182,6 +2329,7 @@ const TimelineRowContent = memo(function TimelineRowContent({ row }: { row: Time
+@@ -2182,6 +2386,7 @@ const TimelineRowContent = memo(function TimelineRowContent({ row }: { row: Time
        {isWorkLogRow ? (
          <WorkLogBlock
            continues={row.continuesWorkLog}
@@ -6044,6 +6241,140 @@ index 0000000000..a23e04a4b6
 +    </div>
 +  );
 +}
+diff --git a/apps/web/src/components/chat/TimelineMinimap.tsx b/apps/web/src/components/chat/TimelineMinimap.tsx
+index 7376a6061d..91b727c974 100644
+--- a/apps/web/src/components/chat/TimelineMinimap.tsx
++++ b/apps/web/src/components/chat/TimelineMinimap.tsx
+@@ -1,5 +1,6 @@
+ import { resolveTimelineMinimapPreview, type TimelineMinimapItem } from "./timelineMinimapItems";
+ import {
++  memo,
+   useImperativeHandle,
+   useRef,
+   useState,
+@@ -139,10 +140,6 @@ export function TimelineMinimap({
+   // A rail too short for every item groups neighbours onto one strip; the pointer and
+   // keyboard still resolve single items.
+   const markCount = resolveTimelineMinimapMarkCount(items.length, railHeight);
+-  const marks: TimelineMinimapItem[][] = Array.from({ length: markCount }, () => []);
+-  for (const [index, item] of items.entries()) {
+-    marks[resolveTimelineMinimapMarkIndex(index, items.length, markCount)]?.push(item);
+-  }
+   const activeMarkIndex =
+     resolvedActiveIndex === null
+       ? null
+@@ -328,44 +325,12 @@ export function TimelineMinimap({
+               focusVisible={focus?.control === direction && focus.visible}
+             />
+           ))}
+-          {marks.map((markItems, index) => {
+-            const top = `${resolveTimelineMinimapTopPercent(index, markCount)}%`;
+-            const activeDistance =
+-              activeMarkIndex === null ? null : Math.abs(index - activeMarkIndex);
+-            return (
+-              // Compositor-friendly on purpose: in-view state and the hover
+-              // fisheye animate constantly (every scroll tick and streaming
+-              // update flips a band of strips), so the strip animates only
+-              // transform and opacity.
+-              <span
+-                aria-hidden="true"
+-                className={cn(
+-                  "pointer-events-none absolute left-0 h-0.5 w-6 origin-left -translate-y-1/2 rounded-full transition-transform duration-150 after:absolute after:inset-0 after:rounded-full after:bg-foreground/55 after:opacity-0 after:transition-opacity after:duration-150 data-[in-view=true]:after:opacity-100",
+-                  activeDistance === 0 ? "bg-muted-foreground/60" : "bg-muted-foreground/25",
+-                  activeDistance === 0
+-                    ? "scale-x-100"
+-                    : activeDistance === 1
+-                      ? "scale-x-[0.667]"
+-                      : activeDistance === 2
+-                        ? "scale-x-[0.417]"
+-                        : "scale-x-[0.333]",
+-                )}
+-                data-in-view="false"
+-                data-minimap-strip
+-                key={markItems[0]?.id ?? index}
+-                ref={(node) => {
+-                  if (!node) return;
+-                  for (const item of markItems) stripMap.set(item.id, node);
+-                  return () => {
+-                    for (const item of markItems) {
+-                      if (stripMap.get(item.id) === node) stripMap.delete(item.id);
+-                    }
+-                  };
+-                }}
+-                style={{ top }}
+-              />
+-            );
+-          })}
++          <TimelineMinimapMarks
++            items={items}
++            markCount={markCount}
++            activeMarkIndex={activeMarkIndex}
++            stripMap={stripMap}
++          />
+           {activeItem ? (
+             // Display-only: it overlaps the message column, and the strip keeps tracking beneath it.
+             <span
+@@ -396,6 +361,60 @@ export function TimelineMinimap({
+   );
+ }
+ 
++const TimelineMinimapMarks = memo(function TimelineMinimapMarks({
++  items,
++  markCount,
++  activeMarkIndex,
++  stripMap,
++}: {
++  items: ReadonlyArray<TimelineMinimapItem>;
++  markCount: number;
++  activeMarkIndex: number | null;
++  stripMap: Map<string, HTMLSpanElement>;
++}) {
++  const marks: TimelineMinimapItem[][] = Array.from({ length: markCount }, () => []);
++  for (const [index, item] of items.entries()) {
++    marks[resolveTimelineMinimapMarkIndex(index, items.length, markCount)]?.push(item);
++  }
++  return marks.map((markItems, index) => {
++    const top = `${resolveTimelineMinimapTopPercent(index, markCount)}%`;
++    const activeDistance = activeMarkIndex === null ? null : Math.abs(index - activeMarkIndex);
++    return (
++      // Compositor-friendly on purpose: in-view state and the hover
++      // fisheye animate constantly (every scroll tick and streaming
++      // update flips a band of strips), so the strip animates only
++      // transform and opacity.
++      <span
++        aria-hidden="true"
++        className={cn(
++          "pointer-events-none absolute left-0 h-0.5 w-6 origin-left -translate-y-1/2 rounded-full transition-transform duration-150 after:absolute after:inset-0 after:rounded-full after:bg-foreground/55 after:opacity-0 after:transition-opacity after:duration-150 data-[in-view=true]:after:opacity-100",
++          activeDistance === 0 ? "bg-muted-foreground/60" : "bg-muted-foreground/25",
++          activeDistance === 0
++            ? "scale-x-100"
++            : activeDistance === 1
++              ? "scale-x-[0.667]"
++              : activeDistance === 2
++                ? "scale-x-[0.417]"
++                : "scale-x-[0.333]",
++        )}
++        data-in-view="false"
++        data-minimap-strip
++        key={markItems[0]?.id ?? index}
++        ref={(node) => {
++          if (!node) return;
++          for (const item of markItems) stripMap.set(item.id, node);
++          return () => {
++            for (const item of markItems) {
++              if (stripMap.get(item.id) === node) stripMap.delete(item.id);
++            }
++          };
++        }}
++        style={{ top }}
++      />
++    );
++  });
++});
++
+ const NAVIGATION_PLACEMENT = {
+   previous: "absolute left-1 z-10 inline-flex -translate-x-1/2 bottom-[calc(100%+6px)]",
+   next: "absolute left-1 z-10 inline-flex -translate-x-1/2 top-[calc(100%+6px)]",
 diff --git a/apps/web/src/components/chat/TimelineUserMessageRow.tsx b/apps/web/src/components/chat/TimelineUserMessageRow.tsx
 index fe5c814e8d..9afdd88610 100644
 --- a/apps/web/src/components/chat/TimelineUserMessageRow.tsx
@@ -6065,7 +6396,7 @@ index fe5c814e8d..9afdd88610 100644
        lineBreaks
        parseRawHtml={false}
 diff --git a/apps/web/src/components/chat/TimelineWorkEntryRow.tsx b/apps/web/src/components/chat/TimelineWorkEntryRow.tsx
-index 130b149b60..7421655786 100644
+index 130b149b60..12fdc3df5f 100644
 --- a/apps/web/src/components/chat/TimelineWorkEntryRow.tsx
 +++ b/apps/web/src/components/chat/TimelineWorkEntryRow.tsx
 @@ -1,5 +1,6 @@
@@ -6153,7 +6484,7 @@ index 130b149b60..7421655786 100644
      setExpanded(next);
      syncLayout();
    };
-@@ -464,15 +485,22 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
+@@ -464,15 +485,23 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
    const labelOnly = item !== undefined && inspectorRepeatsLabel(item, previewText);
    // An opened edit row wraps a cut-off file name, since its panel no longer repeats the path.
    const opensFileName = expanded && item?.type === "file_change";
@@ -6164,6 +6495,7 @@ index 130b149b60..7421655786 100644
 -    const measures = labelOnly ? !expanded : opensFileName && !labelCutOff;
 -    if (!label || !measures || !previewText) return;
 -    const measure = () => setLabelCutOff(label.scrollWidth > label.clientWidth);
+-    measure();
 +    if (!label || !measureLabel || !previewText) return;
 +    const measure = () => {
 +      // Themes can hide the original text behind a short ::before label on collapsed buttons.
@@ -6173,14 +6505,15 @@ index 130b149b60..7421655786 100644
 +          (labelOnly && getComputedStyle(label).fontSize === "0px"),
 +      );
 +    };
-     measure();
++    // observeResize delivers an initial callback right after layout (before paint),
++    // avoiding forced synchronous style/layout flushes during virtualized row mounts.
      return observeResize(label, measure);
 -  }, [labelOnly, expanded, opensFileName, labelCutOff, previewText]);
 +  }, [labelOnly, measureLabel, previewText]);
    const labelUncut = expanded && (labelOnly || (opensFileName && labelCutOff));
    // Only a notice's summary names its threads; a question can repeat a thread's title by chance.
    const threadNames =
-@@ -658,7 +686,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
+@@ -658,7 +687,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
        viewedImage,
      );
    const expandedBody =
@@ -6189,7 +6522,7 @@ index 130b149b60..7421655786 100644
        ? plainOutput !== undefined
          ? plainOutput
          : buildToolCallExpandedBody(
-@@ -762,6 +790,8 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
+@@ -762,6 +791,8 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
            : undefined
        }
        toggle={rowToggleProps}
@@ -6198,7 +6531,7 @@ index 130b149b60..7421655786 100644
        wrapLabel={wrapLabel}
        icon={
          <span
-@@ -897,28 +927,10 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
+@@ -897,28 +928,10 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
            !toolIconAcceptsTint(entryToolIcon) ? (
              <XIcon aria-hidden className={cn("size-3 shrink-0", failedToolIconClassName)} />
            ) : null}
@@ -6228,7 +6561,7 @@ index 130b149b60..7421655786 100644
          <WorkLogDetails kind="media">
            <ChatMarkdownAssetImage
              environmentId={threadRef.environmentId}
-@@ -932,18 +944,18 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
+@@ -932,18 +945,18 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
            />
          </WorkLogDetails>
        ) : null}
@@ -7862,10 +8195,10 @@ index 7673db304c..8e48bf3646 100644
    driverKind: ProviderDriverKind | null | undefined,
 diff --git a/apps/web/src/components/chat/recordedEdit.ts b/apps/web/src/components/chat/recordedEdit.ts
 new file mode 100644
-index 0000000000..7f622aad9d
+index 0000000000..117f0bd407
 --- /dev/null
 +++ b/apps/web/src/components/chat/recordedEdit.ts
-@@ -0,0 +1,87 @@
+@@ -0,0 +1,133 @@
 +import { turnItemDetailRevision } from "@t3tools/client-runtime/work-log/item-detail";
 +import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 +import type { OrchestrationV2ProjectedTurnItem } from "@t3tools/contracts/orchestrationV2";
@@ -7888,13 +8221,19 @@ index 0000000000..7f622aad9d
 +  return normalized.replace(/^\.\//, "");
 +}
 +
++const patchCountsCache = new WeakMap<FileChange, Map<string, Map<string, DiffLineStat>>>();
++
 +function patchCounts(
 +  item: OrchestrationV2ProjectedTurnItem["item"] | null,
 +  paths: string[],
 +  root: string | undefined,
 +) {
++  if (item?.type !== "file_change") return new Map<string, DiffLineStat>();
++  const cacheKey = root ?? "";
++  let byRoot = patchCountsCache.get(item);
++  const cached = byRoot?.get(cacheKey);
++  if (cached) return cached;
 +  const counts = new Map<string, DiffLineStat>();
-+  if (item?.type !== "file_change") return counts;
 +  if (
 +    paths.length === 1 &&
 +    item.additions !== undefined &&
@@ -7902,29 +8241,61 @@ index 0000000000..7f622aad9d
 +    (item.changes?.length || !item.diffStr)
 +  ) {
 +    counts.set(paths[0]!, { additions: item.additions, deletions: item.deletions });
-+    return counts;
++  } else {
++    const diff = toolCallDiff(item, root);
++    const patch = !diff.truncated && getRenderablePatch(diff.patch, "turn-edits");
++    if (patch && patch.kind === "files") {
++      for (const file of patch.files) {
++        const path = resolveFileDiffPath(file);
++        const key =
++          paths.length === 1 && patch.files.length === 1 ? paths[0]! : editPath(path, root);
++        counts.set(key, getDiffLineStat([file]));
++      }
++    }
 +  }
-+  const diff = toolCallDiff(item, root);
-+  const patch = !diff.truncated && getRenderablePatch(diff.patch, "turn-edits");
-+  if (!patch || patch.kind !== "files") return counts;
-+  for (const file of patch.files) {
-+    const path = resolveFileDiffPath(file);
-+    const key = paths.length === 1 && patch.files.length === 1 ? paths[0]! : editPath(path, root);
-+    counts.set(key, getDiffLineStat([file]));
++  if (!byRoot) {
++    byRoot = new Map();
++    patchCountsCache.set(item, byRoot);
 +  }
++  byRoot.set(cacheKey, counts);
 +  return counts;
 +}
 +
 +export type FileChange = Extract<OrchestrationV2ProjectedTurnItem["item"], { type: "file_change" }>;
 +
++interface RecordedEditEntry {
++  readonly tool: {
++    readonly target: {
++      readonly threadId: OrchestrationV2ProjectedTurnItem["sourceThreadId"];
++      readonly itemId: OrchestrationV2ProjectedTurnItem["sourceItemId"];
++      readonly revision: ReturnType<typeof turnItemDetailRevision>;
++    };
++    readonly paths: string[];
++  };
++  readonly paths: string[];
++  readonly counts: Atom.Atom<Map<string, DiffLineStat> | null>;
++  readonly needsDetail: boolean;
++  readonly operations: Map<string, string>;
++}
++
++const recordedEditCache = new WeakMap<
++  OrchestrationV2ProjectedTurnItem,
++  Map<string, RecordedEditEntry>
++>();
++
 +// Keep paths available while the wire's omitted patch loads. One detail query covers
 +// every file in the call, even when both the trace and turn summary are visible.
 +export function recordedEdit(
 +  item: FileChange,
-+  { sourceThreadId, sourceItemId }: OrchestrationV2ProjectedTurnItem,
++  projected: OrchestrationV2ProjectedTurnItem,
 +  environmentId: EnvironmentId,
 +  root: string | undefined,
-+) {
++): RecordedEditEntry {
++  const cacheKey = `${environmentId}\0${root ?? ""}`;
++  let byKey = recordedEditCache.get(projected);
++  const cached = byKey?.get(cacheKey);
++  if (cached && projected.item === item) return cached;
++  const { sourceThreadId, sourceItemId } = projected;
 +  const operations = new Map<string, string>();
 +  for (const change of item.changes ?? []) {
 +    operations.set(editPath(change.path, root), change.operation);
@@ -7946,7 +8317,15 @@ index 0000000000..7f622aad9d
 +    if (detail._tag === "Initial") return null;
 +    return patchCounts(AsyncResult.getOrElse(detail, () => null)?.item ?? null, paths, root);
 +  });
-+  return { tool, paths, counts, needsDetail, operations };
++  const entry: RecordedEditEntry = { tool, paths, counts, needsDetail, operations };
++  if (projected.item === item) {
++    if (!byKey) {
++      byKey = new Map();
++      recordedEditCache.set(projected, byKey);
++    }
++    byKey.set(cacheKey, entry);
++  }
++  return entry;
 +}
 +
 +// Some providers omit the change list and only supply a multi-file unified diff.
@@ -8076,6 +8455,94 @@ index 58489767db..645be5accc 100644
  } | null>(null);
  
  export type TimelineWorkEntry = Extract<
+diff --git a/apps/web/src/components/chat/timelineViewport.ts b/apps/web/src/components/chat/timelineViewport.ts
+index fa721d2105..f822baf028 100644
+--- a/apps/web/src/components/chat/timelineViewport.ts
++++ b/apps/web/src/components/chat/timelineViewport.ts
+@@ -115,6 +115,19 @@ export function attachTimelineViewport(
+     middleScrollPending = false;
+   };
+   let lastDiagonalWheel = -Infinity;
++  const iframes = scrollNode.getElementsByTagName("iframe");
++  // Input inside an embedded frame reaches none of the listeners above, but
++  // its scroll still chains out to the timeline.
++  let scrolledUp = createUpwardScrollDetector({
++    top: scrollNode.scrollTop,
++    height: scrollNode.scrollHeight,
++  });
++  const seedUpwardScrollBaseline = () => {
++    scrolledUp = createUpwardScrollDetector({
++      top: scrollNode.scrollTop,
++      height: scrollNode.scrollHeight,
++    });
++  };
+   const handleWheel = (event: WheelEvent) => {
+     cancelMiddleScroll();
+     lastDiagonalWheel = -Infinity;
+@@ -122,6 +135,7 @@ export function attachTimelineViewport(
+     // A sideways swipe can scroll a table or move the timeline up. Wait for the native scroll.
+     if (event.deltaY < 0 && isHorizontalWheel(event.deltaY, event)) {
+       lastDiagonalWheel = event.timeStamp;
++      seedUpwardScrollBaseline();
+       return;
+     }
+     if (!isTimelineScrollTarget(event.target, scrollNode, event.deltaY, event)) return;
+@@ -152,6 +166,9 @@ export function attachTimelineViewport(
+       isElementOfAnyWindow(event.target) &&
+       !event.target.closest("a[href]");
+     mouseHeld = event.button === 0 && event.pointerType === "mouse";
++    if (middleScrollPending || mouseHeld) {
++      seedUpwardScrollBaseline();
++    }
+     emit({
+       source: "pointer",
+       onScrollbar:
+@@ -191,30 +208,29 @@ export function attachTimelineViewport(
+     }
+     emit({ source: "key", key: event.key, direction });
+   };
+-  // Input inside an embedded frame reaches none of the listeners above, but
+-  // its scroll still chains out to the timeline.
+-  const scrolledUp = createUpwardScrollDetector({
+-    top: scrollNode.scrollTop,
+-    height: scrollNode.scrollHeight,
+-  });
+   const frameHasInput = () =>
+-    scrollNode.querySelector("iframe:hover") !== null ||
+-    (doc.activeElement?.localName === "iframe" && scrollNode.contains(doc.activeElement));
++    iframes.length > 0 &&
++    (scrollNode.querySelector("iframe:hover") !== null ||
++      (doc.activeElement?.localName === "iframe" && scrollNode.contains(doc.activeElement)));
+   const handleScroll = (event: Event) => {
++    const diagonalWheelActive = event.timeStamp - lastDiagonalWheel < WHEEL_SCROLL_WINDOW_MS;
++    // Skip layout-forcing scrollHeight reads and iframe queries during ordinary scrolling.
++    if (!middleScrollPending && !diagonalWheelActive && !mouseHeld && iframes.length === 0) {
++      return;
++    }
++    const top = scrollNode.scrollTop;
++    const height = scrollNode.scrollHeight;
+     if (
+       scrolledUp({
+-        top: scrollNode.scrollTop,
+-        height: scrollNode.scrollHeight,
++        top,
++        height,
+         programmatic: programmaticHolds > 0,
+       }) &&
+-      (middleScrollPending ||
+-        event.timeStamp - lastDiagonalWheel < WHEEL_SCROLL_WINDOW_MS ||
+-        selectingText() ||
+-        frameHasInput()) &&
++      (middleScrollPending || diagonalWheelActive || selectingText() || frameHasInput()) &&
+       // LegendList updates its scroll state on the next animation frame.
+       resolveTimelineIsAtEnd({
+-        contentLength: scrollNode.scrollHeight,
+-        scroll: scrollNode.scrollTop,
++        contentLength: height,
++        scroll: top,
+         scrollLength: scrollNode.clientHeight,
+       }) === false
+     ) {
 diff --git a/apps/web/src/components/chat/turnDetailAnnouncement.ts b/apps/web/src/components/chat/turnDetailAnnouncement.ts
 index 008616a18c..5afd869c33 100644
 --- a/apps/web/src/components/chat/turnDetailAnnouncement.ts
@@ -8091,10 +8558,10 @@ index 008616a18c..5afd869c33 100644
    windowsHost: boolean,
 diff --git a/apps/web/src/components/chat/turnEdits.ts b/apps/web/src/components/chat/turnEdits.ts
 new file mode 100644
-index 0000000000..3e9fbc1761
+index 0000000000..c8ddd70cd4
 --- /dev/null
 +++ b/apps/web/src/components/chat/turnEdits.ts
-@@ -0,0 +1,61 @@
+@@ -0,0 +1,74 @@
 +import type { MessageId, RunId } from "@t3tools/contracts/baseSchemas";
 +import type { OrchestrationV2ProjectedTurnItem } from "@t3tools/contracts/orchestrationV2";
 +import { shallow } from "zustand/vanilla/shallow";
@@ -8108,11 +8575,19 @@ index 0000000000..3e9fbc1761
 +  readonly turnCount?: number;
 +}
 +
++const turnEditsCache = new WeakMap<
++  readonly TimelineEntry[],
++  WeakMap<readonly TurnDiffSummary[], Map<RunId, TurnEdits>>
++>();
++
 +// Collect references before the timeline folds or hides tools. Only mounted cards parse patches.
 +export function collectTurnEdits(
 +  entries: readonly TimelineEntry[],
 +  summaries: readonly TurnDiffSummary[],
 +) {
++  let bySummaries = turnEditsCache.get(entries);
++  const cached = bySummaries?.get(summaries);
++  if (cached) return cached;
 +  const edits = new Map<RunId, TurnEdits>();
 +  for (const checkpoint of summaries) {
 +    if (checkpoint.status === "stale") continue;
@@ -8142,6 +8617,11 @@ index 0000000000..3e9fbc1761
 +    else tools.set(item.runId, [projected]);
 +  }
 +  for (const [runId, items] of tools) edits.set(runId, { tools: items });
++  if (!bySummaries) {
++    bySummaries = new WeakMap();
++    turnEditsCache.set(entries, bySummaries);
++  }
++  bySummaries.set(summaries, edits);
 +  return edits;
 +}
 +
@@ -9337,7 +9817,7 @@ index 4b6a9ff1db..bbd6539861 100644
 +  "4f2eea92d1368cf3": "已编辑"
  }
 diff --git a/apps/web/src/index.css b/apps/web/src/index.css
-index 0d5a58d8eb..5c9c960d21 100644
+index 0d5a58d8eb..195f0e97d7 100644
 --- a/apps/web/src/index.css
 +++ b/apps/web/src/index.css
 @@ -1,6 +1,8 @@
@@ -9361,6 +9841,191 @@ index 0d5a58d8eb..5c9c960d21 100644
  /* Markdown delimiters shown, as editable text, around styled text with the caret in it. */
  .composer-rich-marker {
    color: var(--muted-foreground);
+@@ -2990,9 +2997,7 @@ code {
+   outline: none;
+ }
+ [data-workspace-keyboard-focus]:focus,
+-[data-workspace-area="conversation"]:has(
+-  .messages-timeline-scroll[data-workspace-keyboard-focus]:focus
+-) {
++[data-workspace-area="conversation"][data-workspace-keyboard-focus-within] {
+   outline: 2px solid var(--contrast-ring);
+   outline-offset: -2px;
+ }
+diff --git a/apps/web/src/lib/preserveReadingPosition.ts b/apps/web/src/lib/preserveReadingPosition.ts
+index 1a65193d81..620fe39593 100644
+--- a/apps/web/src/lib/preserveReadingPosition.ts
++++ b/apps/web/src/lib/preserveReadingPosition.ts
+@@ -39,8 +39,20 @@ export function preserveReadingPosition(
+   let width: number | null = null;
+   let anchor: { range: Range; top: number; container: Node } | null = null;
+   let frame: number | null = null;
++  let settleTimer: number | null = null;
++  let gesturing = false;
++  let lastBareScrollCaptureAt = -Infinity;
++  const SCROLL_SETTLE_MS = 150;
++
++  const clearSettleTimer = () => {
++    if (settleTimer !== null) {
++      window.clearTimeout(settleTimer);
++      settleTimer = null;
++    }
++  };
+ 
+   const capture = () => {
++    clearSettleTimer();
+     width ??= scroller.clientWidth;
+     if (frame !== null || scroller.clientWidth !== width) return;
+     anchor = null;
+@@ -83,6 +95,17 @@ export function preserveReadingPosition(
+       }
+     }
+   };
++  const scheduleSettleCapture = () => {
++    clearSettleTimer();
++    settleTimer = window.setTimeout(() => {
++      settleTimer = null;
++      if (gesturing) {
++        gesturing = false;
++        width = scroller.clientWidth;
++      }
++      capture();
++    }, SCROLL_SETTLE_MS);
++  };
+   const restore = () => {
+     // Replacing an anchored node relocates a live Range onto its parent element.
+     if (
+@@ -101,7 +124,7 @@ export function preserveReadingPosition(
+     const nextWidth = scroller.clientWidth;
+     if (width === null) width = nextWidth;
+     if (nextWidth === width) {
+-      capture();
++      if (!gesturing) capture();
+       return;
+     }
+     width = nextWidth;
+@@ -114,28 +137,44 @@ export function preserveReadingPosition(
+       capture();
+     });
+   });
+-  scroller.addEventListener("scroll", capture, { passive: true });
++  const handleScroll = () => {
++    // Active wheel/touch scrolling only needs a text anchor once scrolling settles,
++    // avoiding repeated caretPositionFromPoint() hit-tests on every scroll frame.
++    if (gesturing) {
++      scheduleSettleCapture();
++      return;
++    }
++    const now = performance.now();
++    if (now - lastBareScrollCaptureAt >= SCROLL_SETTLE_MS) {
++      lastBareScrollCaptureAt = now;
++      capture();
++      return;
++    }
++    scheduleSettleCapture();
++  };
++  scroller.addEventListener("scroll", handleScroll, { passive: true });
+   scroller.addEventListener("input", capture);
+   const captureSelection = () => {
+     if (document.activeElement === scroller) capture();
+   };
+   if (scroller.isContentEditable) document.addEventListener("selectionchange", captureSelection);
+   const interrupt = () => {
+-    if (frame !== null) cancelAnimationFrame(frame);
+-    anchor = null;
+-    // Scrolling wins over a pending resize correction; the next frame captures the reader's new place.
+-    frame = requestAnimationFrame(() => {
++    if (frame !== null) {
++      cancelAnimationFrame(frame);
+       frame = null;
+-      width = scroller.clientWidth;
+-      capture();
+-    });
++    }
++    anchor = null;
++    gesturing = true;
++    // Scrolling wins over a pending resize correction; capture the reader's new place once settled.
++    scheduleSettleCapture();
+   };
+   scroller.addEventListener("wheel", interrupt, { passive: true });
+   scroller.addEventListener("touchmove", interrupt, { passive: true });
+   return () => {
+     stop();
+     if (frame !== null) cancelAnimationFrame(frame);
+-    scroller.removeEventListener("scroll", capture);
++    clearSettleTimer();
++    scroller.removeEventListener("scroll", handleScroll);
+     scroller.removeEventListener("input", capture);
+     document.removeEventListener("selectionchange", captureSelection);
+     scroller.removeEventListener("wheel", interrupt);
+diff --git a/apps/web/src/lib/workspaceFocus.ts b/apps/web/src/lib/workspaceFocus.ts
+index 5c2647751f..059c0d5f84 100644
+--- a/apps/web/src/lib/workspaceFocus.ts
++++ b/apps/web/src/lib/workspaceFocus.ts
+@@ -109,18 +109,25 @@ export function createWorkspaceFocusController(doc: Document) {
+   // conversation's scroller) standing in for it. Chromium's :focus-visible also matches a
+   // clicked area after any later key press, so the ring and window return read this mark.
+   let keyboardArea: HTMLElement | undefined;
++  let keyboardAreaContainer: HTMLElement | undefined;
+   let previousTarget: EventTarget | null = null;
+   const unmarkKeyboardArea = () => {
+     keyboardArea?.removeAttribute("data-workspace-keyboard-focus");
++    keyboardAreaContainer?.removeAttribute("data-workspace-keyboard-focus-within");
+     keyboardArea = undefined;
++    keyboardAreaContainer = undefined;
+   };
+   const standsInFor = (element: HTMLElement, area: HTMLElement) =>
+     element === area ||
+     (element.tabIndex < 0 && element.hasAttribute("data-workspace-focus-default"));
+-  const markKeyboardArea = (target: HTMLElement) => {
++  const markKeyboardArea = (target: HTMLElement, area: HTMLElement) => {
+     if (!target.matches(":focus-visible")) return;
+     keyboardArea = target;
+     target.setAttribute("data-workspace-keyboard-focus", "");
++    if (target !== area && area.dataset.workspaceArea === "conversation") {
++      keyboardAreaContainer = area;
++      area.setAttribute("data-workspace-keyboard-focus-within", "");
++    }
+   };
+   let busyRecovery: MutationObserver | undefined;
+   const cancelBusyRecovery = () => {
+@@ -130,13 +137,16 @@ export function createWorkspaceFocusController(doc: Document) {
+   const remember = (event: FocusEvent) => {
+     cancelBusyRecovery();
+     if (event.target !== keyboardArea) unmarkKeyboardArea();
++    else if (keyboardAreaContainer) {
++      keyboardAreaContainer.setAttribute("data-workspace-keyboard-focus-within", "");
++    }
+     // Window activation refocuses the same element; only focus arriving from elsewhere counts.
+     const arrived = event.target !== previousTarget;
+     previousTarget = event.target;
+     if (!(event.target instanceof HTMLElement)) return;
+     const area = workspaceArea(event.target);
+     if (!area?.dataset.workspaceArea) return;
+-    if (arrived && standsInFor(event.target, area)) markKeyboardArea(event.target);
++    if (arrived && standsInFor(event.target, area)) markKeyboardArea(event.target, area);
+     lastArea = area.dataset.workspaceArea;
+     const key = area.dataset.workspaceFocusKey ?? lastArea;
+     lastFocused.delete(key);
+@@ -218,7 +228,7 @@ export function createWorkspaceFocusController(doc: Document) {
+       if (active === target || (active && target.contains(active))) {
+         if (target !== area && !isConversation && !keepScroll) revealInScrollers(target);
+         // Focusing the already focused area fires no focusin, as when F6 has nowhere else to go.
+-        if (standsInFor(target, area)) markKeyboardArea(target);
++        if (standsInFor(target, area)) markKeyboardArea(target, area);
+         return true;
+       }
+     }
+@@ -321,6 +331,9 @@ export function createWorkspaceFocusController(doc: Document) {
+   // returns to a remounted control, else its area, or the composer for a finished timeline prompt.
+   const recover = (event: FocusEvent) => {
+     const lost = event.target;
++    if (lost === keyboardArea) {
++      keyboardAreaContainer?.removeAttribute("data-workspace-keyboard-focus-within");
++    }
+     if (!(lost instanceof HTMLElement) || event.relatedTarget) return;
+     const dialog = lost.closest<HTMLElement>(DIALOG_SELECTOR);
+     const area = workspaceArea(lost);
 diff --git a/apps/web/src/localApi.ts b/apps/web/src/localApi.ts
 index a717f1fa6b..e08491800b 100644
 --- a/apps/web/src/localApi.ts
