@@ -1,0 +1,1 @@
+import{CB as e,Ei as t,Gv as n,Sz as r,Ti as i,wB as a}from"./ownerWindow-DBKoNI3V.js";import{gs as o,nl as s,ss as c}from"./main-CqHspmqb.js";function l(l){let u=t(l,e),d=t(l,a),f=i(l),p=r(s(l),`connect`),m=c(l).data;return o({linkableHere:m?.linkableHere??!0,cloudConfigured:n(),canReadRelay:u,canWriteRelay:d&&f,connectDenial:p})}export{l as t};

@@ -1,0 +1,1 @@
+import{n as e}from"./IntegrationsSettings-Dzgkks-7.js";var t=e;export{t as component};

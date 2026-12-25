@@ -2,23 +2,31 @@
 
 An unofficial customization of [T3 Code](https://github.com/pingdotgg/t3code) for personal use. This project is independent of T3 Tools, Inc.
 
-[**Download the ready-to-load ZIP**](https://github.com/Yuruzuu/t3-codex-frontend/releases/download/v1.31.0/t3-codex-frontend-v1.31.0.zip) · [Releases](https://github.com/Yuruzuu/t3-codex-frontend/releases)
+[**Download the ready-to-load ZIP**](https://github.com/Yuruzuu/t3-codex-frontend/releases/download/v1.32.0/t3-codex-frontend-v1.32.0.zip) · [Releases](https://github.com/Yuruzuu/t3-codex-frontend/releases)
 
 **Windows setup**
 
-1. Download `t3-codex-frontend-v1.31.0.zip` and choose **Extract All**.
-2. In T3 Code Nightly 6701 or a compatible build, press **Alt** to reveal the menu and select **View → Use Custom Frontend…**.
+1. Download `t3-codex-frontend-v1.32.0.zip` and choose **Extract All**.
+2. In T3 Code Nightly 6774 or a compatible build, press **Alt** to reveal the menu and select **View → Use Custom Frontend…**.
 3. Browse to the extracted **frontend** folder containing `index.html` and select **Trust and Use**.
 
 Keep the extracted folder in place. **View → Restore Bundled Frontend** switches back. No Node.js or build step is required.
 
-Built from [v0.1.18-nightly.20261223.6701](https://github.com/pingdotgg/t3code/tree/62611089b92bf7d378cbec5692f8f6c2e58570e8). The Windows desktop host has not been tested. The [Clawd Nyx theme](https://github.com/Yuruzuu/t3-themes/blob/main/Clawd/t3-clawd-nyx.json) is separate.
+Built from [v0.1.18-nightly.20261225.6774](https://github.com/pingdotgg/t3code/tree/b601fc05787820e078977df3fa6e1fd23e87f52e). The Windows desktop host has not been tested. The [Clawd Nyx theme](https://github.com/Yuruzuu/t3-themes/blob/main/Clawd/t3-clawd-nyx.json) is separate.
 
 The folder contains the web interface only. The installed desktop app supplies the server, sign-in, settings, providers, and conversations. Use a compatible desktop build and save unsent work before switching. A custom frontend runs with your desktop permissions.
 
-If you already cloned this repository, select its `frontend` directory directly. To verify the release ZIP in PowerShell, run `Get-FileHash .\t3-codex-frontend-v1.31.0.zip -Algorithm SHA256` and compare the result with [SHA256SUMS](SHA256SUMS).
+If you already cloned this repository, select its `frontend` directory directly. To verify the release ZIP in PowerShell, run `Get-FileHash .\t3-codex-frontend-v1.32.0.zip -Algorithm SHA256` and compare the result with [SHA256SUMS](SHA256SUMS).
 
 ## Included changes
+
+- Based on [Nightly 6774](https://github.com/pingdotgg/t3code/releases/tag/v0.1.18-nightly.20261225.6774), including the changes in 6717, 6720, 6733, 6746 and 6761.
+- First release with the compact composer and live working pill adapted from [Refurnish](https://github.com/maria-rcks/refurnish). Long chats also scroll more smoothly while an agent works.
+- Typing no longer stutters while unsent drafts hold screenshots. Attachments keep the order you added them in.
+- With the matching server, **GitHub Copilot** is a built-in provider. Sign in and out from T3 Code and see its past token use and API costs.
+- **Settings → Sharing & access** switches change every environment in scope. The layers menu can apply a setting to every environment.
+- The compact picker still opens **Favorites** first when compatible favorites exist, and now shows model notices. The manual **Check for updates** button, task drawer, thinking animation, slash-command highlighting, per-turn diffs and rewind controls are preserved.
+- [Complete 6701 to 6774 change list](CHANGELOG-1.32.0.md)
 
 - The source and built folder include a compact composer and live working pill adapted from [Refurnish](https://github.com/maria-rcks/refurnish/tree/3865f026663c5c205d9ff96d4464e92bef11dde3) by maria-rcks ([MIT license](frontend/REFURNISH-LICENSE.txt)). The workspace and model controls sit below the prompt. While a command runs, click the pill to see it and press Escape to close the details.
 - While an agent works, scrolling through long chats no longer makes the browser recalculate styles across the entire timeline for each new row, re-render mounted rows on streamed chunks, re-parse file-edit diffs on scroll, or run mid-scroll layout/caret probes (`timelineViewport`, `preserveReadingPosition`, `observeLaneWidth`, and `TimelineMinimap` marks). The controls below the prompt keep their own background at lower glass opacity.
@@ -235,16 +243,16 @@ Update the server and all connected clients before setting GitHub account overri
 
 ## Rebuild from source
 
-[frontend.patch](frontend.patch) contains the complete source changes against the pinned upstream revision, including new files and regression tests. To rebuild from this repository's root with Git and [Vite+](https://github.com/pingdotgg/t3code/blob/62611089b92bf7d378cbec5692f8f6c2e58570e8/docs/operations/00_development.md) installed, run the following commands.
+[frontend.patch](frontend.patch) contains the complete source changes against the pinned upstream revision, including new files and regression tests. To rebuild from this repository's root with Git and [Vite+](https://github.com/pingdotgg/t3code/blob/b601fc05787820e078977df3fa6e1fd23e87f52e/docs/operations/00_development.md) installed, run the following commands.
 
 ```sh
-git clone --depth 1 --branch v0.1.18-nightly.20261223.6701 https://github.com/pingdotgg/t3code.git t3code
+git clone --depth 1 --branch v0.1.18-nightly.20261225.6774 https://github.com/pingdotgg/t3code.git t3code
 cd t3code
 git apply --check ../frontend.patch
 git apply ../frontend.patch
 vp i
 cd apps/web
-APP_VERSION=0.1.18-nightly.20261223.6701 T3CODE_WEB_SOURCEMAP=0 vp build
+APP_VERSION=0.1.18-nightly.20261225.6774 T3CODE_WEB_SOURCEMAP=0 vp build
 ```
 
 The resulting folder is `t3code/apps/web/dist`. Leave `VITE_HTTP_URL` and `VITE_WS_URL` unset so the desktop app supplies the connection.

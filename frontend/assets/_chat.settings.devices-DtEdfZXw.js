@@ -1,1 +1,0 @@
-import{n as e}from"./IntegrationsSettings-DWFOvUoE.js";var t=e;export{t as component};
