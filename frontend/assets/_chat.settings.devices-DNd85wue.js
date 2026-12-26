@@ -1,1 +1,0 @@
-import{n as e}from"./IntegrationsSettings-DM7GGxzw.js";var t=e;export{t as component};

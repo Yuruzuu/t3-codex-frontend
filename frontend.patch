@@ -65,7 +65,7 @@ index 270de7c85f0524b3c71021f1b69ff9adcf3a3361..9f643924df58a1fecc886ac859a82493
  
  it("loads a host image through the page's own route when there is no environment", async () => {
 diff --git a/apps/web/src/components/ChatMarkdown.tsx b/apps/web/src/components/ChatMarkdown.tsx
-index fb4f46d842f75ab0a1d30453c9498b74ee617ae0..b8f1730ee465cd44900b8a28b28e3655c8aeb5da 100644
+index cb476eecd0198e78a91451b62543ba6ebd34d160..e93c38a9dec5c8d804e631a18fefa614fb5a6eb1 100644
 --- a/apps/web/src/components/ChatMarkdown.tsx
 +++ b/apps/web/src/components/ChatMarkdown.tsx
 @@ -305,6 +305,7 @@ interface ChatMarkdownProps {
@@ -156,10 +156,10 @@ index fb4f46d842f75ab0a1d30453c9498b74ee617ae0..b8f1730ee465cd44900b8a28b28e3655
          markdown={markdown}
          cache={!props.isStreaming}
 diff --git a/apps/web/src/components/ChatView.browser.test.tsx b/apps/web/src/components/ChatView.browser.test.tsx
-index 82fb81fc8b19807677b5748b0088e7ecfe4a04ad..d8f6ec7d1883de8f93ada194080b41aafe5b073e 100644
+index c7688684745cb590123f59274c6aaded3e8cd442..3438c0334cb6493760040154f92a925ba5e33002 100644
 --- a/apps/web/src/components/ChatView.browser.test.tsx
 +++ b/apps/web/src/components/ChatView.browser.test.tsx
-@@ -14,6 +14,7 @@ import {
+@@ -15,6 +15,7 @@ import {
    EnvironmentId,
    EventId,
    MessageId,
@@ -167,7 +167,7 @@ index 82fb81fc8b19807677b5748b0088e7ecfe4a04ad..d8f6ec7d1883de8f93ada194080b41aa
    ProjectId,
    ProviderThreadId,
    RunId,
-@@ -726,6 +727,52 @@ it("a send leaves a queued message alone that was opened for an edit before it e
+@@ -767,6 +768,52 @@ it("a send leaves a queued message alone that was opened for an edit before it e
    );
  });
  
@@ -220,7 +220,7 @@ index 82fb81fc8b19807677b5748b0088e7ecfe4a04ad..d8f6ec7d1883de8f93ada194080b41aa
  it("Enter on an empty prompt resumes an interrupted thread", async () => {
    const history = threadWithHistory("interrupted", 1);
    const interruptedRun = { ...history.runs[0]!, status: "interrupted" as const };
-@@ -1532,7 +1579,10 @@ it("a model picked for an existing thread reaches the server before any message
+@@ -1573,7 +1620,10 @@ it("a model picked for an existing thread reaches the server before any message
      ...threadWithHistory("thread-model-alias", 1),
      modelSelection: { ...stored, model: "gpt-5-codex" },
    };
@@ -232,7 +232,7 @@ index 82fb81fc8b19807677b5748b0088e7ecfe4a04ad..d8f6ec7d1883de8f93ada194080b41aa
    await using app = await openApp(`/${ENVIRONMENT_ID}/${thread.id}`);
    await expect.element(page.getByText("Answer 0 for thread-model-pick.")).toBeVisible();
  
-@@ -1540,6 +1590,10 @@ it("a model picked for an existing thread reaches the server before any message
+@@ -1581,6 +1631,10 @@ it("a model picked for an existing thread reaches the server before any message
      dispatchedCommands().filter((command) => command.type === "thread.model-selection.set");
  
    await page.getByRole("button", { name: "GPT-5.4", exact: true }).click();
@@ -243,7 +243,7 @@ index 82fb81fc8b19807677b5748b0088e7ecfe4a04ad..d8f6ec7d1883de8f93ada194080b41aa
    await page.getByRole("option", { name: /GPT-5\.5/ }).click();
    await vi.waitFor(() =>
      expect(modelSets()).toEqual([
-@@ -1555,6 +1609,9 @@ it("a model picked for an existing thread reaches the server before any message
+@@ -1596,6 +1650,9 @@ it("a model picked for an existing thread reaches the server before any message
    await app.router.navigate({ href: `/${ENVIRONMENT_ID}/${aliasThread.id}` });
    await expect.element(page.getByText("Answer 0 for thread-model-alias.")).toBeVisible();
    await page.getByRole("button", { name: "GPT-5.4", exact: true }).click();
@@ -253,7 +253,7 @@ index 82fb81fc8b19807677b5748b0088e7ecfe4a04ad..d8f6ec7d1883de8f93ada194080b41aa
    await page.getByRole("option", { name: /GPT-5\.4/ }).click();
    await vi.waitFor(() =>
      expect(modelSets().at(-1)).toEqual(
-@@ -1609,8 +1666,10 @@ it("sends a Codex follow-up on a cold Claude thread without compacting first", a
+@@ -1650,8 +1707,10 @@ it("sends a Codex follow-up on a cold Claude thread without compacting first", a
    await expect.element(compactAndSend).toBeVisible();
  
    await page.getByRole("button", { name: "Claude Opus 4.6", exact: true }).click();
@@ -266,7 +266,7 @@ index 82fb81fc8b19807677b5748b0088e7ecfe4a04ad..d8f6ec7d1883de8f93ada194080b41aa
    await page.getByRole("option", { name: "GPT-5.4", exact: false }).click();
    await expect.element(page.getByRole("button", { name: "GPT-5.4", exact: true })).toBeVisible();
    await expect.element(compactAndSend).not.toBeInTheDocument();
-@@ -1758,6 +1817,13 @@ it("a tool call's start and finish reach the timeline without rendering the chat
+@@ -1799,6 +1858,13 @@ it("a tool call's start and finish reach the timeline without rendering the chat
        .map((row) => [row.item.id, row.item.status]);
    // The first tool row releases what the open thread still holds; the count starts after it.
    command("warm-up", 2, "running");
@@ -280,7 +280,7 @@ index 82fb81fc8b19807677b5748b0088e7ecfe4a04ad..d8f6ec7d1883de8f93ada194080b41aa
    command("warm-up", 2, "completed");
    await vi.waitFor(() => expect(delivered()).toContainEqual(["warm-up", "completed"]));
    const renders = vi.mocked(deriveTimelineWorking);
-@@ -1786,7 +1852,8 @@ it("opening the sidebar sheet with its shortcut closes the composer model picker
+@@ -1827,7 +1893,8 @@ it("opening the sidebar sheet with its shortcut closes the composer model picker
    const trigger = document.querySelector<HTMLElement>("[data-chat-provider-model-picker]");
    if (!trigger) throw new Error("composer model picker trigger missing");
    await userEvent.click(trigger);
@@ -291,7 +291,7 @@ index 82fb81fc8b19807677b5748b0088e7ecfe4a04ad..d8f6ec7d1883de8f93ada194080b41aa
  
    await userEvent.keyboard("{ControlOrMeta>}b{/ControlOrMeta}");
 diff --git a/apps/web/src/components/ChatView.tsx b/apps/web/src/components/ChatView.tsx
-index 7934a470d1baf40c21894d25a3ab24891d35dd90..171bbb37db6a4c49ef556dce4e2680a430b3be7d 100644
+index b36873a62dbd028c49979c083f0840acc22cf2cf..e88b043c5d378b32227d2315ff3443a368d3a215 100644
 --- a/apps/web/src/components/ChatView.tsx
 +++ b/apps/web/src/components/ChatView.tsx
 @@ -59,6 +59,7 @@ import { useQueuedRunEdit } from "./chat/useQueuedRunEdit";
@@ -350,16 +350,7 @@ index 7934a470d1baf40c21894d25a3ab24891d35dd90..171bbb37db6a4c49ef556dce4e2680a4
    const activeWorkspaceRoot = activeThreadWorktreePath ?? activeProjectCwd ?? undefined;
    const activeTerminalLaunchContext =
      terminalUiLaunchContext?.threadId === activeThreadId ? terminalUiLaunchContext : null;
-@@ -2186,7 +2199,7 @@ export default function ChatView(props: ChatViewProps) {
-     !embedded &&
-     shouldShowComposerContextStrip({
-       isDraftHeroState,
--      persistInActiveThreads: settings.persistComposerContextStrip,
-+      persistInActiveThreads: settings.persistComposerContextStrip || isGitRepo,
-       hasActiveProject: activeProject !== null && !showProviderSubagentBar,
-       isGitRepo,
-       showEnvironmentIndicator: showComposerEnvironmentIndicator,
-@@ -2383,7 +2396,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -2374,7 +2387,7 @@ export default function ChatView(props: ChatViewProps) {
      chatCanvasStore,
      (state) =>
        resolveChatCanvasModel({
@@ -368,6 +359,15 @@ index 7934a470d1baf40c21894d25a3ab24891d35dd90..171bbb37db6a4c49ef556dce4e2680a4
          detailsCardMeasurement: state.detailsCardMeasurement,
          threadRef: detailsCardThread,
          preview: canvasPreview,
+@@ -2751,7 +2764,7 @@ export default function ChatView(props: ChatViewProps) {
+     !embedded &&
+     shouldShowComposerContextStrip({
+       isDraftHeroState,
+-      persistInActiveThreads: settings.persistComposerContextStrip,
++      persistInActiveThreads: settings.persistComposerContextStrip || workspaceModesOffered,
+       hasActiveProject: activeProject !== null && !showProviderSubagentBar,
+       workspaceModesOffered,
+       showEnvironmentIndicator: showComposerEnvironmentIndicator,
 @@ -2849,25 +2862,45 @@ export default function ChatView(props: ChatViewProps) {
      publishComposerOverlayHeightStable,
    ]);
@@ -434,7 +434,7 @@ index 7934a470d1baf40c21894d25a3ab24891d35dd90..171bbb37db6a4c49ef556dce4e2680a4
    const threadFindEnabled = isServerThread && serverConfig?.threadFind === true;
    const isThreadFindActive = useThreadFindOpen(activeThreadRef, threadFindEnabled);
    const openThreadFindStable = useStableCallback((threadRef: ScopedThreadRef) => {
-@@ -3956,6 +3993,13 @@ export default function ChatView(props: ChatViewProps) {
+@@ -3960,6 +3997,13 @@ export default function ChatView(props: ChatViewProps) {
    const threadOwesWorkStable = useStableCallback(
      () => hasQueuedTurns || backgroundWorkHoldsCompletion(pendingBackgroundTasks),
    );
@@ -448,7 +448,7 @@ index 7934a470d1baf40c21894d25a3ab24891d35dd90..171bbb37db6a4c49ef556dce4e2680a4
    const scrollToEndSummary =
      [
        childInputNow?.waitingLabel ?? null,
-@@ -4277,6 +4321,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4281,6 +4325,7 @@ export default function ChatView(props: ChatViewProps) {
              detailsCardTopInset={isThreadFindActive ? THREAD_FIND_BAR_RESERVED_HEIGHT : 0}
              composerOverlayElement={isDraftHeroState ? null : composerOverlayElement}
              data-chat-workspace-drop-target="true"
@@ -456,7 +456,7 @@ index 7934a470d1baf40c21894d25a3ab24891d35dd90..171bbb37db6a4c49ef556dce4e2680a4
              onDragEnter={workspaceFileDropHandlers.onDragEnter}
              onDragOver={workspaceFileDropHandlers.onDragOver}
              onDragLeave={workspaceFileDropHandlers.onDragLeave}
-@@ -4394,6 +4439,13 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4398,6 +4443,13 @@ export default function ChatView(props: ChatViewProps) {
                    displayThreadKey={displayedTimelineKey}
                    announceTurnStatus={!isProviderSubagent}
                    onOpenToolDiff={parentPanel?.openToolDiff ?? onOpenToolDiffStable}
@@ -470,7 +470,7 @@ index 7934a470d1baf40c21894d25a3ab24891d35dd90..171bbb37db6a4c49ef556dce4e2680a4
                    {...(canForkInView ? { onForkFromRun: onForkFromRunStable } : {})}
                    onOpenThread={onOpenRelatedThreadStable}
                    subagentRequests={subagentRequests}
-@@ -4414,6 +4466,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4418,6 +4470,7 @@ export default function ChatView(props: ChatViewProps) {
                    timestampFormat={timestampFormat}
                    workspaceRoot={activeWorkspaceRoot}
                    skills={timelineSkills}
@@ -478,7 +478,7 @@ index 7934a470d1baf40c21894d25a3ab24891d35dd90..171bbb37db6a4c49ef556dce4e2680a4
                    anchorMessageId={timelineAnchorMessageId}
                    onAnchorReady={onTimelineAnchorReadyStable}
                    onAnchorSizeChanged={onTimelineAnchorSizeChangedStable}
-@@ -4431,7 +4484,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4435,7 +4488,7 @@ export default function ChatView(props: ChatViewProps) {
                  />
                </ThreadWorkspaceMutationIdProvider>
  
@@ -487,7 +487,7 @@ index 7934a470d1baf40c21894d25a3ab24891d35dd90..171bbb37db6a4c49ef556dce4e2680a4
                  <ScrollToEndButton
                    bottom={scrollToEndClearance + 4}
                    summary={scrollToEndSummary}
-@@ -4497,6 +4550,31 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4501,6 +4554,31 @@ export default function ChatView(props: ChatViewProps) {
                        onOpenThread={onOpenRelatedThreadStable}
                      />
                      <div className="relative">
@@ -519,7 +519,7 @@ index 7934a470d1baf40c21894d25a3ab24891d35dd90..171bbb37db6a4c49ef556dce4e2680a4
                        <ComposerSurface.Shell contextRow={showComposerContextStrip}>
                          <ComposerSurface.Host
                            inert={queuedRunEdit.isSaving}
-@@ -4596,6 +4674,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4601,6 +4679,7 @@ export default function ChatView(props: ChatViewProps) {
                                  }
                                  isPreparingWorktree={isPreparingWorktree && !sendQueuesBehindSetup}
                                  scrollToEndShown={showScrollToBottom && !isThreadFindActive}
@@ -527,7 +527,7 @@ index 7934a470d1baf40c21894d25a3ab24891d35dd90..171bbb37db6a4c49ef556dce4e2680a4
                                  bannerItems={
                                    isDraftHeroState || composerBannerItems.length === 0
                                      ? EMPTY_COMPOSER_BANNER_ITEMS
-@@ -4708,7 +4787,10 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4713,7 +4792,10 @@ export default function ChatView(props: ChatViewProps) {
                              )}
                            </div>
                          </ComposerSurface.Host>
@@ -553,7 +553,7 @@ index eb22c7f9e3e14d172feb85887b4f459b30a85dcd..0c33026be154312824d95441dc6cb1fc
                  data-composer-context-control
                />
 diff --git a/apps/web/src/components/ComposerPromptEditorTiptap.input.browser.test.tsx b/apps/web/src/components/ComposerPromptEditorTiptap.input.browser.test.tsx
-index 45b53e4c3709a138899fb012785a6f55033bb8dd..4620356c6d068c4921692d4fa90f7eeea13271f4 100644
+index 38156f95aa9d65d28ea638090a32fe56b8e640ee..2e775352fcd7cfcfd4b2174634d9bd4f11952421 100644
 --- a/apps/web/src/components/ComposerPromptEditorTiptap.input.browser.test.tsx
 +++ b/apps/web/src/components/ComposerPromptEditorTiptap.input.browser.test.tsx
 @@ -72,6 +72,7 @@ function Composer({
@@ -859,17 +859,17 @@ index 39009ce3624eb4e0862f0120bed4041be58713ed..addda22853fca281281aef658572442f
    using context = setup("origin/orphan");
    state.diffFilesCollapsed = true;
 diff --git a/apps/web/src/components/DiffPanel.tsx b/apps/web/src/components/DiffPanel.tsx
-index 5f25600e271bbcd622b5bd6a7e49f68e8aa14ca6..c0b28ce63557ca69051408b62994eb7822142d58 100644
+index d0521409abd5babea3f14473fd34d77fd359d51c..7bf3c0c9e20f728b09a9b087d8bfb78d2e142a28 100644
 --- a/apps/web/src/components/DiffPanel.tsx
 +++ b/apps/web/src/components/DiffPanel.tsx
-@@ -137,6 +137,7 @@ import { createGitDiffFileContentsLoader } from "../lib/diffFileContents";
+@@ -136,6 +136,7 @@ import { createGitDiffFileContentsLoader } from "../lib/diffFileContents";
  
  import { observeIntersection } from "~/lib/observeIntersection";
  import { useReviewFilePatches } from "./diffs/useReviewFilePatches";
 +import { additionalFileEditsAtom } from "./diffs/additionalFileEdits";
  import { DiffFileLoadingBoundary } from "./diffs/DiffFileLoadingBoundary";
  import { DiffFileStatus } from "./diffs/DiffFileStatus";
- import { projectCommitUrl } from "@t3tools/client-runtime/change-request-links";
+ import { RelativeTime } from "./RelativeTime";
 @@ -550,9 +551,16 @@ export default function DiffPanel({
      diffSelection.kind === "branch" || diffSelection.kind === "commit"
        ? diffSelection.baseRef
@@ -907,7 +907,7 @@ index 5f25600e271bbcd622b5bd6a7e49f68e8aa14ca6..c0b28ce63557ca69051408b62994eb78
      shownSections.length > 0
        ? getRenderablePatchSections(
            shownSections,
-@@ -858,9 +866,28 @@ export default function DiffPanel({
+@@ -859,9 +867,28 @@ export default function DiffPanel({
        ? (toolCallItem.changes?.length ?? 0)
        : 0;
    const omittedToolCallFiles =
@@ -938,7 +938,7 @@ index 5f25600e271bbcd622b5bd6a7e49f68e8aa14ca6..c0b28ce63557ca69051408b62994eb78
    const fileStats = new Map(lazySource?.files?.map((file) => [file.path, file]));
    const sourceLineStat =
      isGitSelection && selectedGitSource?.files
-@@ -1020,7 +1047,7 @@ export default function DiffPanel({
+@@ -1021,7 +1048,7 @@ export default function DiffPanel({
    const shownFileEntries = renderableFileEntries.filter(({ fileDiff }) => isFileShown(fileDiff));
    const shownFileKeys = shownFileEntries.map((file) => file.fileKey);
    const defaultCollapsedDiffFileKeys =
@@ -947,7 +947,7 @@ index 5f25600e271bbcd622b5bd6a7e49f68e8aa14ca6..c0b28ce63557ca69051408b62994eb78
        ? new Set(diffFileKeys)
        : EMPTY_COLLAPSED_DIFF_FILE_KEYS;
    const storedCollapsedDiffFileKeys = useDiffPanelSessionStore((state) =>
-@@ -1107,7 +1134,11 @@ export default function DiffPanel({
+@@ -1108,7 +1135,11 @@ export default function DiffPanel({
          return current;
        }
        const next = new Set(current);
@@ -960,7 +960,7 @@ index 5f25600e271bbcd622b5bd6a7e49f68e8aa14ca6..c0b28ce63557ca69051408b62994eb78
        return next;
      });
      if (lazySource) requestFile(filePath);
-@@ -2003,7 +2034,21 @@ export default function DiffPanel({
+@@ -2004,7 +2035,21 @@ export default function DiffPanel({
                  <p className="mb-2 text-2xs text-error/80">{selectedPatchError}</p>
                </div>
              )}
@@ -3637,7 +3637,7 @@ index 8370d99b1258d9195ac891b696e4e0aeaee37d68..5ffc7d4606f0f830be40c7983aba4fb9
    const brandIcon = sourceControlHostIcon(host);
    const faviconUrl = brandIcon ? null : faviconUrlForOrigin(`https://${host}`);
 diff --git a/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx b/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
-index 47b39895750784e812c32f5bc770e91ba2f12bca..4d8c8c9b647f4508470303000fffb98ccfad92e0 100644
+index b8e871d0bf093b165ad0e9ad2fbb4b7cfe4d3ce9..a3b551d875d7a3a0481f2b3612618c7561aae5eb 100644
 --- a/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
 +++ b/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
 @@ -15,7 +15,10 @@ import {
@@ -4060,7 +4060,7 @@ index 47b39895750784e812c32f5bc770e91ba2f12bca..4d8c8c9b647f4508470303000fffb98c
    it("keeps following a streaming turn after a heading is expanded at the bottom", async () => {
      const props = { ...baseProps(), isWorking: true };
      const runId = RunId.make("live-run");
-@@ -882,7 +1271,9 @@ describe("MessagesTimeline work rows", () => {
+@@ -884,7 +1273,9 @@ describe("MessagesTimeline work rows", () => {
      await click(output);
      expect(toggle.getAttribute("aria-expanded")).toBe("true");
      await click(toggle);
@@ -4071,7 +4071,7 @@ index 47b39895750784e812c32f5bc770e91ba2f12bca..4d8c8c9b647f4508470303000fffb98c
    });
  
    it("shows the absolute path once in an expanded missing-file error", async () => {
-@@ -1043,6 +1434,71 @@ describe("MessagesTimeline work rows", () => {
+@@ -1045,6 +1436,71 @@ describe("MessagesTimeline work rows", () => {
      expect(consoleError).not.toHaveBeenCalled();
    });
  
@@ -4143,7 +4143,7 @@ index 47b39895750784e812c32f5bc770e91ba2f12bca..4d8c8c9b647f4508470303000fffb98c
    it("shows empty answers to a question in the row and its details", async () => {
      setup();
      await using screen = await renderTimeline(
-@@ -2463,6 +2919,58 @@ describe("MessagesTimeline thread find", () => {
+@@ -2465,6 +2921,58 @@ describe("MessagesTimeline thread find", () => {
    });
  });
  
@@ -4202,7 +4202,7 @@ index 47b39895750784e812c32f5bc770e91ba2f12bca..4d8c8c9b647f4508470303000fffb98c
  describe("compact reasoning math", () => {
    it.each([
      [
-@@ -2813,6 +3321,53 @@ it("keeps concurrent approvals actionable outside collapsed work and restores se
+@@ -2815,6 +3323,53 @@ it("keeps concurrent approvals actionable outside collapsed work and restores se
    await expect.element(screen.getByText("Open the current tab", { exact: true })).toBeVisible();
  });
  
@@ -4377,7 +4377,7 @@ index 78c17ed7568c127a1420d9a210eeda44d09b428f..e15e64ba0540d238640939a775e856cc
          a.suppressEmptyResponse === bm.suppressEmptyResponse &&
          a.showAssistantCopyButton === bm.showAssistantCopyButton &&
 diff --git a/apps/web/src/components/chat/MessagesTimeline.tsx b/apps/web/src/components/chat/MessagesTimeline.tsx
-index 1bb08471fd77146563ea275a220594984b8f99e3..e14bf46c1b7f97d1c04bc20265612253729cf82e 100644
+index 37e374211c5afc437a02d8ec090869c47ea2e563..0a8fc544102b26986c2d49bf4d6e3b08c54e0eb5 100644
 --- a/apps/web/src/components/chat/MessagesTimeline.tsx
 +++ b/apps/web/src/components/chat/MessagesTimeline.tsx
 @@ -24,7 +24,7 @@ import { AudioPreviewUnmountContext } from "../files/AudioPreview";
@@ -5992,10 +5992,10 @@ index 7dab776ebd3667442bbac98fa4328a194faf1d79..ab014d6171038c4f8e390dbb5c00bfa6
    setup();
    const deletedSideChat = "deleted-side-chat";
 diff --git a/apps/web/src/components/chat/ThreadRelationshipsControl.tsx b/apps/web/src/components/chat/ThreadRelationshipsControl.tsx
-index 0186529c59adb87b681e39425b8ae7edebf288a4..1db3b4c5f0e694891f55294add86f313cf0b3993 100644
+index 710e78db693b2c76d81927a913149a57d07be7ba..10e4647381f2dba856f3a0713bb74f773c013e15 100644
 --- a/apps/web/src/components/chat/ThreadRelationshipsControl.tsx
 +++ b/apps/web/src/components/chat/ThreadRelationshipsControl.tsx
-@@ -822,6 +822,7 @@ export const ThreadRelationshipsPanel = memo(function ThreadRelationshipsPanel(p
+@@ -826,6 +826,7 @@ export const ThreadRelationshipsPanel = memo(function ThreadRelationshipsPanel(p
    // A linked environment's agent may have delegated this thread from there.
    const delegatedFrom = currentThread?.delegatedFrom;
  
@@ -6003,7 +6003,7 @@ index 0186529c59adb87b681e39425b8ae7edebf288a4..1db3b4c5f0e694891f55294add86f313
    const lineageVisible =
      props.showLineage &&
      (related.length > 0 ||
-@@ -832,9 +833,8 @@ export const ThreadRelationshipsPanel = memo(function ThreadRelationshipsPanel(p
+@@ -836,9 +837,8 @@ export const ThreadRelationshipsPanel = memo(function ThreadRelationshipsPanel(p
        remotePrevious.length > 0 ||
        threadHasSubagents ||
        delegatedFrom !== undefined ||
@@ -6015,7 +6015,7 @@ index 0186529c59adb87b681e39425b8ae7edebf288a4..1db3b4c5f0e694891f55294add86f313
    const runningSideChats = sideChats.filter(({ edge }) => edge.status === "running").length;
  
    if (!lineageVisible && !sideChatsVisible) {
-@@ -1221,6 +1221,30 @@ export const ThreadRelationshipsPanel = memo(function ThreadRelationshipsPanel(p
+@@ -1226,6 +1226,30 @@ export const ThreadRelationshipsPanel = memo(function ThreadRelationshipsPanel(p
      subagentsOpen || active.length > 0 || remoteActive.length > 0 || threadHasSubagents;
    const panelLabel = subagentsOpen ? gt`Close right panel` : gt`Open subagents in panel`;
  
@@ -6046,7 +6046,7 @@ index 0186529c59adb87b681e39425b8ae7edebf288a4..1db3b4c5f0e694891f55294add86f313
    return (
      <TooltipProvider>
        {lineageVisible ? (
-@@ -1264,29 +1288,7 @@ export const ThreadRelationshipsPanel = memo(function ThreadRelationshipsPanel(p
+@@ -1269,29 +1293,7 @@ export const ThreadRelationshipsPanel = memo(function ThreadRelationshipsPanel(p
                      <PanelRightIcon className="size-3.5" />
                    </SharedTooltipTrigger>
                  ) : null}
@@ -6077,7 +6077,7 @@ index 0186529c59adb87b681e39425b8ae7edebf288a4..1db3b4c5f0e694891f55294add86f313
                </div>
              ) : null
            }
-@@ -1340,6 +1342,7 @@ export const ThreadRelationshipsPanel = memo(function ThreadRelationshipsPanel(p
+@@ -1345,6 +1347,7 @@ export const ThreadRelationshipsPanel = memo(function ThreadRelationshipsPanel(p
              runningSideChats > 0 ? gt`Side chats · ${{ runningSideChats }} running` : gt`Side chats`
            }
            data-thread-side-chats-panel
@@ -6551,7 +6551,7 @@ index 130b149b606d54edaacedf60d02b1b64e37a9e6e..12fdc3df5fc8fe02803173ced458f23e
        !labelOnly &&
        !workEntry.questionAnswer &&
 diff --git a/apps/web/src/components/chat/TimelineWorkGroupRows.tsx b/apps/web/src/components/chat/TimelineWorkGroupRows.tsx
-index d3f2bbd0e1a5fccd3ffbe70e1a0d187c934f7fe4..4b6a4d567d2ae27ea65ce30f3bd874cde703fadb 100644
+index 12f5b37f1e3529fe11599ce0244a345fe5f73c6b..396553380b785bb4f0e9039499099e917f46f7de 100644
 --- a/apps/web/src/components/chat/TimelineWorkGroupRows.tsx
 +++ b/apps/web/src/components/chat/TimelineWorkGroupRows.tsx
 @@ -4,7 +4,7 @@ import {
@@ -6680,7 +6680,7 @@ index d3f2bbd0e1a5fccd3ffbe70e1a0d187c934f7fe4..4b6a4d567d2ae27ea65ce30f3bd874cd
        <div
          className={cn(
            "flex min-w-0 gap-2 text-sm leading-relaxed text-muted-foreground tabular-nums",
-@@ -550,6 +561,7 @@ export function ThinkingTimelineRow({ row }: { row: Extract<TimelineRow, { kind:
+@@ -551,6 +562,7 @@ export function ThinkingTimelineRow({ row }: { row: Extract<TimelineRow, { kind:
        onClick={() => ctx.onToggleWorkGroup(groupId, row.id)}
      >
        {activity}
@@ -6688,7 +6688,7 @@ index d3f2bbd0e1a5fccd3ffbe70e1a0d187c934f7fe4..4b6a4d567d2ae27ea65ce30f3bd874cd
      </button>
    );
  }
-@@ -709,15 +721,64 @@ export function LiveWorkEntryTimelineRow({
+@@ -710,15 +722,64 @@ export function LiveWorkEntryTimelineRow({
    if (pendingApproval) return <TimelinePendingApprovalRow approval={pendingApproval} />;
  
    const failed = workEntryDisplayIndicatesToolFailure(row.entry);
@@ -6760,7 +6760,7 @@ index d3f2bbd0e1a5fccd3ffbe70e1a0d187c934f7fe4..4b6a4d567d2ae27ea65ce30f3bd874cd
  
    return (
      <button
-@@ -732,66 +793,29 @@ export function LiveWorkEntryTimelineRow({
+@@ -733,66 +794,29 @@ export function LiveWorkEntryTimelineRow({
            : undefined
        }
        aria-expanded={row.expanded}
@@ -6842,7 +6842,7 @@ index d3f2bbd0e1a5fccd3ffbe70e1a0d187c934f7fe4..4b6a4d567d2ae27ea65ce30f3bd874cd
      </button>
    );
  }
-@@ -831,6 +855,7 @@ function WorkGroupHeader(props: {
+@@ -832,6 +856,7 @@ function WorkGroupHeader(props: {
    return (
      <WorkLogButton
        aria-label={props.failed ? gt`${{ label: props.label }}, tool call failed` : props.label}
@@ -8897,10 +8897,10 @@ index 16205ef6fd6d173f6968cba2e494f0a227460e50..ddcca5320b344dab18712f372ee8c0fc
    it("checks this app too when it has no update on offer", async () => {
      const upToDate: DesktopUpdateState = {
 diff --git a/apps/web/src/components/sidebar/SidebarUpdatePill.tsx b/apps/web/src/components/sidebar/SidebarUpdatePill.tsx
-index 1c2d737e31dbaa4b77359a0860cd948e1344f62e..fc29f4be0271755cbc74f3df2b7bd12115b9a5f1 100644
+index f46d659cf268e31a1df6bf74c7ea74badc497998..ca93e1887cc526a769e0434e227ae04510895218 100644
 --- a/apps/web/src/components/sidebar/SidebarUpdatePill.tsx
 +++ b/apps/web/src/components/sidebar/SidebarUpdatePill.tsx
-@@ -529,14 +529,17 @@ function SidebarUpdateControl() {
+@@ -534,14 +534,17 @@ function SidebarUpdateControl() {
      />
    );
  
@@ -9292,7 +9292,7 @@ index 3097e9bd075495b435cbf5e207a0259f8be96a60..317648dce26fcde9879408f4a3d7e98e
      sameOptionalArray(left.anchoredMessages, right.anchoredMessages) &&
      sameOptionalMap(left.attachmentUrlById, right.attachmentUrlById) &&
 diff --git a/apps/web/src/i18n/translations/de.json b/apps/web/src/i18n/translations/de.json
-index 2ee7f5892ec244bc9653f7f9937929208a6494d8..5aa23a900865dad3bb8e747b07b3a82c0f15a462 100644
+index e66e71aa4fbed8cb26dec93bf6e1def27cfd291b..0afd5007896cee96b3419963dae517e3de034775 100644
 --- a/apps/web/src/i18n/translations/de.json
 +++ b/apps/web/src/i18n/translations/de.json
 @@ -1,4 +1,6 @@
@@ -9302,7 +9302,7 @@ index 2ee7f5892ec244bc9653f7f9937929208a6494d8..5aa23a900865dad3bb8e747b07b3a82c
    "aba00bc39c08e837": ["Bereits hinzugefügt auf ", ["environments"]],
    "6b938dd7b55e7e27": ["Nicht verfügbar auf ", ["environments"]],
    "a412efdadf33bfca": "Dieses Modell unterstützt Audio. Du kannst Originalaudio in den Spracheinstellungen aktivieren.",
-@@ -4722,8 +4724,6 @@
+@@ -4726,8 +4728,6 @@
    "5247616dc4bf5c38": "Aus",
    "d8f19562174b57a4": "Optionen",
    "3fbd7249c987df12": "Aufwand",
@@ -9311,7 +9311,7 @@ index 2ee7f5892ec244bc9653f7f9937929208a6494d8..5aa23a900865dad3bb8e747b07b3a82c
    "1ed68d1bf9db2d7a": "Keine Aufwandsstufen",
    "c4a614427d045f96": "Abbrechen",
    "b4707ca271ed6492": "Ablehnen",
-@@ -13391,5 +13391,21 @@
+@@ -13395,5 +13395,21 @@
    "bb1270b2126e33f3": ["Auf ", ["count"], " Umgebungen"],
    "7411bdeb7cecff5d": ["Alle anderen Clients auf ", ["environment"], " abmelden?"],
    "a3ba97233cdeb61c": ["Alle anderen Clients auf ", ["count"], " Umgebungen abmelden?"],
@@ -9335,7 +9335,7 @@ index 2ee7f5892ec244bc9653f7f9937929208a6494d8..5aa23a900865dad3bb8e747b07b3a82c
 +  "4f2eea92d1368cf3": "Bearbeitet"
  }
 diff --git a/apps/web/src/i18n/translations/en.json b/apps/web/src/i18n/translations/en.json
-index a73ec03bcc7e6c1c97aa6ddce25d860ab00091ee..57b1daab3f403b42b6f6217e0067a8b0edb3dc9f 100644
+index bab569724f606b5b8ace6a675179bffeb8e705ef..dca7698016142970ed4ec5c24591e79f41a03ce4 100644
 --- a/apps/web/src/i18n/translations/en.json
 +++ b/apps/web/src/i18n/translations/en.json
 @@ -1,4 +1,6 @@
@@ -9345,7 +9345,7 @@ index a73ec03bcc7e6c1c97aa6ddce25d860ab00091ee..57b1daab3f403b42b6f6217e0067a8b0
    "aba00bc39c08e837": ["Already added on ", ["environments"]],
    "6b938dd7b55e7e27": ["Not available on ", ["environments"]],
    "a412efdadf33bfca": "This model accepts audio. You can turn on raw audio in Voice settings.",
-@@ -4058,8 +4060,6 @@
+@@ -4062,8 +4064,6 @@
    "5247616dc4bf5c38": "Off",
    "d8f19562174b57a4": "Options",
    "3fbd7249c987df12": "Effort",
@@ -9354,7 +9354,7 @@ index a73ec03bcc7e6c1c97aa6ddce25d860ab00091ee..57b1daab3f403b42b6f6217e0067a8b0
    "1ed68d1bf9db2d7a": "No effort levels",
    "c4a614427d045f96": "Cancel",
    "b4707ca271ed6492": "Decline",
-@@ -12603,5 +12603,21 @@
+@@ -12607,5 +12607,21 @@
    "bb1270b2126e33f3": ["On ", ["count"], " environments"],
    "7411bdeb7cecff5d": ["Sign out all other clients on ", ["environment"], "?"],
    "a3ba97233cdeb61c": ["Sign out all other clients on ", ["count"], " environments?"],
@@ -9378,7 +9378,7 @@ index a73ec03bcc7e6c1c97aa6ddce25d860ab00091ee..57b1daab3f403b42b6f6217e0067a8b0
 +  "4f2eea92d1368cf3": "Edited"
  }
 diff --git a/apps/web/src/i18n/translations/es.json b/apps/web/src/i18n/translations/es.json
-index a158ce505b5c4e9257765c78a95005af4954f028..9a4995cea66178be19be418fa2b1bbcc37825ebc 100644
+index 79b1248c9a9c138f5b87688ec20bd1e52fb28912..09f76be08e87b82737ba3cde8aa1531e0b7ecba6 100644
 --- a/apps/web/src/i18n/translations/es.json
 +++ b/apps/web/src/i18n/translations/es.json
 @@ -1,4 +1,6 @@
@@ -9388,7 +9388,7 @@ index a158ce505b5c4e9257765c78a95005af4954f028..9a4995cea66178be19be418fa2b1bbcc
    "aba00bc39c08e837": ["Ya añadido en ", ["environments"]],
    "6b938dd7b55e7e27": ["No disponible en ", ["environments"]],
    "a412efdadf33bfca": "Este modelo admite audio. Puedes activar el audio original en los ajustes de voz.",
-@@ -4552,8 +4554,6 @@
+@@ -4556,8 +4558,6 @@
    "5247616dc4bf5c38": "Desactivado",
    "d8f19562174b57a4": "Opciones",
    "3fbd7249c987df12": "Esfuerzo",
@@ -9397,7 +9397,7 @@ index a158ce505b5c4e9257765c78a95005af4954f028..9a4995cea66178be19be418fa2b1bbcc
    "1ed68d1bf9db2d7a": "Sin niveles de esfuerzo",
    "c4a614427d045f96": "Cancelar",
    "b4707ca271ed6492": "Rechazar",
-@@ -13137,5 +13137,21 @@
+@@ -13141,5 +13141,21 @@
    "bb1270b2126e33f3": ["En ", ["count"], " entornos"],
    "7411bdeb7cecff5d": ["¿Cerrar la sesión de los demás clientes en ", ["environment"], "?"],
    "a3ba97233cdeb61c": ["¿Cerrar la sesión de los demás clientes en ", ["count"], " entornos?"],
@@ -9421,7 +9421,7 @@ index a158ce505b5c4e9257765c78a95005af4954f028..9a4995cea66178be19be418fa2b1bbcc
 +  "4f2eea92d1368cf3": "Editado"
  }
 diff --git a/apps/web/src/i18n/translations/fr.json b/apps/web/src/i18n/translations/fr.json
-index 1161249cd85aa30aac2487b0d870107e5807f33e..1be089222f4cf0c414bb625b898c2cfab4f67572 100644
+index 08b4539ae503e0a5d20c3be60578e1d2f481bcf1..54fe411948304624dd3e79937aee26ab03a1ea14 100644
 --- a/apps/web/src/i18n/translations/fr.json
 +++ b/apps/web/src/i18n/translations/fr.json
 @@ -1,4 +1,6 @@
@@ -9431,7 +9431,7 @@ index 1161249cd85aa30aac2487b0d870107e5807f33e..1be089222f4cf0c414bb625b898c2cfa
    "aba00bc39c08e837": ["Déjà ajouté sur ", ["environments"]],
    "6b938dd7b55e7e27": ["Non disponible sur ", ["environments"]],
    "a412efdadf33bfca": "Ce modèle accepte les fichiers audio. Vous pouvez activer l’audio brut dans les paramètres vocaux.",
-@@ -4583,8 +4585,6 @@
+@@ -4587,8 +4589,6 @@
    "5247616dc4bf5c38": "Désactivé",
    "d8f19562174b57a4": "Options",
    "3fbd7249c987df12": "Effort",
@@ -9440,7 +9440,7 @@ index 1161249cd85aa30aac2487b0d870107e5807f33e..1be089222f4cf0c414bb625b898c2cfa
    "1ed68d1bf9db2d7a": "Aucun niveau d’effort",
    "c4a614427d045f96": "Annuler",
    "b4707ca271ed6492": "Refuser",
-@@ -13196,5 +13196,21 @@
+@@ -13200,5 +13200,21 @@
    "bb1270b2126e33f3": ["Sur ", ["count"], " environnements"],
    "7411bdeb7cecff5d": ["Déconnecter tous les autres clients sur ", ["environment"], " ?"],
    "a3ba97233cdeb61c": ["Déconnecter tous les autres clients sur ", ["count"], " environnements ?"],
@@ -9464,7 +9464,7 @@ index 1161249cd85aa30aac2487b0d870107e5807f33e..1be089222f4cf0c414bb625b898c2cfa
 +  "4f2eea92d1368cf3": "Modifié"
  }
 diff --git a/apps/web/src/i18n/translations/ja.json b/apps/web/src/i18n/translations/ja.json
-index d0467fd5b1ca14ca0e07325619af3fcf94cf2aff..04c40054081b0b8165b665e86f3e328257c22f9d 100644
+index 7c32adb7eef7003b26f8a7265be3b96701661f7d..ab9fd300d125716c491096dedb57f3989556e82a 100644
 --- a/apps/web/src/i18n/translations/ja.json
 +++ b/apps/web/src/i18n/translations/ja.json
 @@ -1,4 +1,6 @@
@@ -9474,7 +9474,7 @@ index d0467fd5b1ca14ca0e07325619af3fcf94cf2aff..04c40054081b0b8165b665e86f3e3282
    "aba00bc39c08e837": [["environments"], " に追加済み"],
    "6b938dd7b55e7e27": [["environments"], " では利用できません"],
    "a412efdadf33bfca": "このモデルは音声に対応しています。音声設定で「音声をそのまま送信」をオンにできます。",
-@@ -4626,8 +4628,6 @@
+@@ -4630,8 +4632,6 @@
    "5247616dc4bf5c38": "オフ",
    "d8f19562174b57a4": "オプション",
    "3fbd7249c987df12": "推論レベル",
@@ -9483,7 +9483,7 @@ index d0467fd5b1ca14ca0e07325619af3fcf94cf2aff..04c40054081b0b8165b665e86f3e3282
    "1ed68d1bf9db2d7a": "推論レベルはありません",
    "c4a614427d045f96": "キャンセル",
    "b4707ca271ed6492": "拒否",
-@@ -11037,7 +11037,7 @@
+@@ -11039,7 +11039,7 @@
    "0ee7299e06421f87": ["「", ["level"], "」を使用"],
    "2521a9e6a981eb30": "テレメトリのレベル",
    "5fbc215fa4304404": "以下のコンピューターからも多く送信",
@@ -9492,7 +9492,7 @@ index d0467fd5b1ca14ca0e07325619af3fcf94cf2aff..04c40054081b0b8165b665e86f3e3282
    "16d979b18d797ea4": "すべてに適用",
    "97585565390197f6": "破棄",
    "9d751177d2dfe094": "接続",
-@@ -13219,5 +13219,21 @@
+@@ -13223,5 +13223,21 @@
    "bb1270b2126e33f3": [["count"], " 個の環境"],
    "7411bdeb7cecff5d": [["environment"], " の他のクライアントをすべてサインアウトしますか？"],
    "a3ba97233cdeb61c": [["count"], " 個の環境で他のクライアントをすべてサインアウトしますか？"],
@@ -9516,7 +9516,7 @@ index d0467fd5b1ca14ca0e07325619af3fcf94cf2aff..04c40054081b0b8165b665e86f3e3282
 +  "4f2eea92d1368cf3": "編集"
  }
 diff --git a/apps/web/src/i18n/translations/ko.json b/apps/web/src/i18n/translations/ko.json
-index f088b196bbc66fc4deea6a584bc27f52e4b59a69..3e274dc55a9cd83f0f75da71e4c65fde3db71579 100644
+index ae4cf985f07e185f101c870a55e14ba5be572305..23e291740e31179da02db3bab61be371d1653088 100644
 --- a/apps/web/src/i18n/translations/ko.json
 +++ b/apps/web/src/i18n/translations/ko.json
 @@ -1,4 +1,6 @@
@@ -9526,7 +9526,7 @@ index f088b196bbc66fc4deea6a584bc27f52e4b59a69..3e274dc55a9cd83f0f75da71e4c65fde
    "aba00bc39c08e837": [["environments"], "에 이미 추가됨"],
    "6b938dd7b55e7e27": [["environments"], "에서 사용할 수 없음"],
    "a412efdadf33bfca": "이 모델은 오디오를 지원합니다. 음성 설정에서 원본 오디오를 켤 수 있습니다.",
-@@ -3864,8 +3866,6 @@
+@@ -3868,8 +3870,6 @@
    "5247616dc4bf5c38": "꺼짐",
    "d8f19562174b57a4": "옵션",
    "3fbd7249c987df12": "추론 수준",
@@ -9535,7 +9535,7 @@ index f088b196bbc66fc4deea6a584bc27f52e4b59a69..3e274dc55a9cd83f0f75da71e4c65fde
    "1ed68d1bf9db2d7a": "추론 수준 없음",
    "c4a614427d045f96": "취소",
    "b4707ca271ed6492": "거부",
-@@ -12377,5 +12377,21 @@
+@@ -12381,5 +12381,21 @@
    "bb1270b2126e33f3": ["환경 ", ["count"], "개에서"],
    "7411bdeb7cecff5d": [["environment"], "에서 다른 클라이언트를 모두 로그아웃할까요?"],
    "a3ba97233cdeb61c": ["환경 ", ["count"], "개에서 다른 클라이언트를 모두 로그아웃할까요?"],
@@ -9559,7 +9559,7 @@ index f088b196bbc66fc4deea6a584bc27f52e4b59a69..3e274dc55a9cd83f0f75da71e4c65fde
 +  "4f2eea92d1368cf3": "수정됨"
  }
 diff --git a/apps/web/src/i18n/translations/pl.json b/apps/web/src/i18n/translations/pl.json
-index 0ca1bd5461541113ae86e128e09e239a652f307b..3885cf9ee185e5576a75adcfe61e190a3617a289 100644
+index 027f42beb66bbd5eb2296703e31f80fb7eb494a7..ffeb7ee1d7e05290cbd294da2112d2d951d25e97 100644
 --- a/apps/web/src/i18n/translations/pl.json
 +++ b/apps/web/src/i18n/translations/pl.json
 @@ -1,4 +1,6 @@
@@ -9569,7 +9569,7 @@ index 0ca1bd5461541113ae86e128e09e239a652f307b..3885cf9ee185e5576a75adcfe61e190a
    "aba00bc39c08e837": ["Już dodano w: ", ["environments"]],
    "6b938dd7b55e7e27": ["Niedostępne w: ", ["environments"]],
    "a412efdadf33bfca": "Ten model obsługuje dźwięk. W ustawieniach głosu możesz włączyć oryginalne audio.",
-@@ -5061,8 +5063,6 @@
+@@ -5076,8 +5078,6 @@
    "5247616dc4bf5c38": "Wyłączone",
    "d8f19562174b57a4": "Opcje",
    "3fbd7249c987df12": "Wysiłek",
@@ -9578,7 +9578,7 @@ index 0ca1bd5461541113ae86e128e09e239a652f307b..3885cf9ee185e5576a75adcfe61e190a
    "1ed68d1bf9db2d7a": "Brak poziomów wysiłku",
    "c4a614427d045f96": "Anuluj",
    "b4707ca271ed6492": "Odrzuć",
-@@ -13951,5 +13951,21 @@
+@@ -13966,5 +13966,21 @@
    "bb1270b2126e33f3": ["W środowiskach: ", ["count"]],
    "7411bdeb7cecff5d": ["Wylogować wszystkich pozostałych klientów na ", ["environment"], "?"],
    "a3ba97233cdeb61c": ["Wylogować wszystkich pozostałych klientów w środowiskach (", ["count"], ")?"],
@@ -9602,7 +9602,7 @@ index 0ca1bd5461541113ae86e128e09e239a652f307b..3885cf9ee185e5576a75adcfe61e190a
 +  "4f2eea92d1368cf3": "Edytowano"
  }
 diff --git a/apps/web/src/i18n/translations/pt-BR.json b/apps/web/src/i18n/translations/pt-BR.json
-index 9f39b28d34d6d5a382dbc7c3cfe3004fcd99712f..87033dd96b6b1f9c99523f6a9f8e3b65dc0c508c 100644
+index d72153405cdf90916b939bcf17c50dea3e45f2e0..612b01add6ba3e9afbd6235e05b473e4f128d070 100644
 --- a/apps/web/src/i18n/translations/pt-BR.json
 +++ b/apps/web/src/i18n/translations/pt-BR.json
 @@ -1,4 +1,6 @@
@@ -9612,7 +9612,7 @@ index 9f39b28d34d6d5a382dbc7c3cfe3004fcd99712f..87033dd96b6b1f9c99523f6a9f8e3b65
    "aba00bc39c08e837": ["Já adicionado em ", ["environments"]],
    "6b938dd7b55e7e27": ["Não disponível em ", ["environments"]],
    "a412efdadf33bfca": "Este modelo aceita áudio. Você pode ativar o áudio original nas configurações de voz.",
-@@ -4516,8 +4518,6 @@
+@@ -4520,8 +4522,6 @@
    "5247616dc4bf5c38": "Desativado",
    "d8f19562174b57a4": "Opções",
    "3fbd7249c987df12": "Esforço",
@@ -9621,7 +9621,7 @@ index 9f39b28d34d6d5a382dbc7c3cfe3004fcd99712f..87033dd96b6b1f9c99523f6a9f8e3b65
    "1ed68d1bf9db2d7a": "Nenhum nível de esforço",
    "c4a614427d045f96": "Cancelar",
    "b4707ca271ed6492": "Recusar",
-@@ -13097,5 +13097,21 @@
+@@ -13101,5 +13101,21 @@
    "bb1270b2126e33f3": ["Em ", ["count"], " ambientes"],
    "7411bdeb7cecff5d": ["Desconectar todos os outros clientes em ", ["environment"], "?"],
    "a3ba97233cdeb61c": ["Desconectar todos os outros clientes em ", ["count"], " ambientes?"],
@@ -9645,7 +9645,7 @@ index 9f39b28d34d6d5a382dbc7c3cfe3004fcd99712f..87033dd96b6b1f9c99523f6a9f8e3b65
 +  "4f2eea92d1368cf3": "Editado"
  }
 diff --git a/apps/web/src/i18n/translations/ru.json b/apps/web/src/i18n/translations/ru.json
-index 90cee890d235233a29dd2a391f0a33af01880a82..be9bcdcfef1e8f369649ec022977ad08694e429d 100644
+index a1f756504ad36290b65e583e9c7ea08de803c974..8a908b128d1e9adbc2481e8cbcff67fa24ffe55d 100644
 --- a/apps/web/src/i18n/translations/ru.json
 +++ b/apps/web/src/i18n/translations/ru.json
 @@ -1,4 +1,6 @@
@@ -9655,7 +9655,7 @@ index 90cee890d235233a29dd2a391f0a33af01880a82..be9bcdcfef1e8f369649ec022977ad08
    "aba00bc39c08e837": ["Уже добавлено в: ", ["environments"]],
    "6b938dd7b55e7e27": ["Недоступно в: ", ["environments"]],
    "a412efdadf33bfca": "Эта модель поддерживает аудио. В настройках голоса можно включить исходное аудио.",
-@@ -4949,8 +4951,6 @@
+@@ -4964,8 +4966,6 @@
    "5247616dc4bf5c38": "Выкл.",
    "d8f19562174b57a4": "Параметры",
    "3fbd7249c987df12": "Усилие",
@@ -9664,7 +9664,7 @@ index 90cee890d235233a29dd2a391f0a33af01880a82..be9bcdcfef1e8f369649ec022977ad08
    "1ed68d1bf9db2d7a": "Нет уровней усилия",
    "c4a614427d045f96": "Отменить",
    "b4707ca271ed6492": "Отклонить",
-@@ -13881,5 +13881,21 @@
+@@ -13896,5 +13896,21 @@
    "bb1270b2126e33f3": ["В средах: ", ["count"]],
    "7411bdeb7cecff5d": ["Выйти на всех остальных клиентах в ", ["environment"], "?"],
    "a3ba97233cdeb61c": ["Выйти на всех остальных клиентах в средах (", ["count"], ")?"],
@@ -9688,7 +9688,7 @@ index 90cee890d235233a29dd2a391f0a33af01880a82..be9bcdcfef1e8f369649ec022977ad08
 +  "4f2eea92d1368cf3": "Изменено"
  }
 diff --git a/apps/web/src/i18n/translations/sv.json b/apps/web/src/i18n/translations/sv.json
-index 165255cce3425b4a018f223ff9d5018151ce6659..00f3024fd53bba129e85d89d179a0f07617cbf0a 100644
+index ab7dc49fc828c5094c7653bf3e711cc7b3db8cfa..5a6688d196ba27c17e5aea21964b9949e281da58 100644
 --- a/apps/web/src/i18n/translations/sv.json
 +++ b/apps/web/src/i18n/translations/sv.json
 @@ -1,4 +1,6 @@
@@ -9698,7 +9698,7 @@ index 165255cce3425b4a018f223ff9d5018151ce6659..00f3024fd53bba129e85d89d179a0f07
    "aba00bc39c08e837": ["Redan tillagd på ", ["environments"]],
    "6b938dd7b55e7e27": ["Inte tillgänglig på ", ["environments"]],
    "a412efdadf33bfca": "Den här modellen stöder ljud. Du kan aktivera originalljud i röstinställningarna.",
-@@ -4310,8 +4312,6 @@
+@@ -4314,8 +4316,6 @@
    "5247616dc4bf5c38": "Av",
    "d8f19562174b57a4": "Alternativ",
    "3fbd7249c987df12": "Ansträngning",
@@ -9707,7 +9707,7 @@ index 165255cce3425b4a018f223ff9d5018151ce6659..00f3024fd53bba129e85d89d179a0f07
    "1ed68d1bf9db2d7a": "Inga ansträngningsnivåer",
    "c4a614427d045f96": "Avbryt",
    "b4707ca271ed6492": "Avböj",
-@@ -12877,5 +12877,21 @@
+@@ -12881,5 +12881,21 @@
    "bb1270b2126e33f3": ["På ", ["count"], " miljöer"],
    "7411bdeb7cecff5d": ["Logga ut alla andra klienter på ", ["environment"], "?"],
    "a3ba97233cdeb61c": ["Logga ut alla andra klienter på ", ["count"], " miljöer?"],
@@ -9731,7 +9731,7 @@ index 165255cce3425b4a018f223ff9d5018151ce6659..00f3024fd53bba129e85d89d179a0f07
 +  "4f2eea92d1368cf3": "Redigerad"
  }
 diff --git a/apps/web/src/i18n/translations/zh.json b/apps/web/src/i18n/translations/zh.json
-index 2286aee49a52e22ae041dbfba5542ab797b2eef6..9e3df88a01361c7a0db6dcaf6c7270bfca5c05fd 100644
+index ec7fb9dc2a3284d9232e035b016f3bba67a19af8..126ef6dfcd7fbdc510df4e4ab509297b91f04fb6 100644
 --- a/apps/web/src/i18n/translations/zh.json
 +++ b/apps/web/src/i18n/translations/zh.json
 @@ -1,4 +1,6 @@
@@ -9741,7 +9741,7 @@ index 2286aee49a52e22ae041dbfba5542ab797b2eef6..9e3df88a01361c7a0db6dcaf6c7270bf
    "aba00bc39c08e837": ["已添加到 ", ["environments"]],
    "6b938dd7b55e7e27": ["在 ", ["environments"], " 上不可用"],
    "a412efdadf33bfca": "此模型支持音频。你可以在语音设置中开启原始音频。",
-@@ -3661,8 +3663,6 @@
+@@ -3665,8 +3667,6 @@
    "5247616dc4bf5c38": "关闭",
    "d8f19562174b57a4": "选项",
    "3fbd7249c987df12": "推理强度",
@@ -9750,7 +9750,7 @@ index 2286aee49a52e22ae041dbfba5542ab797b2eef6..9e3df88a01361c7a0db6dcaf6c7270bf
    "1ed68d1bf9db2d7a": "没有可选的推理强度",
    "c4a614427d045f96": "取消",
    "b4707ca271ed6492": "拒绝",
-@@ -9985,7 +9985,7 @@
+@@ -9987,7 +9987,7 @@
    "0ee7299e06421f87": ["使用“", ["level"], "”"],
    "2521a9e6a981eb30": "遥测级别",
    "5fbc215fa4304404": "同时从以下位置发送更多",
@@ -9759,7 +9759,7 @@ index 2286aee49a52e22ae041dbfba5542ab797b2eef6..9e3df88a01361c7a0db6dcaf6c7270bf
    "16d979b18d797ea4": "应用到全部",
    "97585565390197f6": "放弃",
    "9d751177d2dfe094": "连接",
-@@ -12164,5 +12164,21 @@
+@@ -12168,5 +12168,21 @@
    "bb1270b2126e33f3": ["在 ", ["count"], " 个环境上"],
    "7411bdeb7cecff5d": ["退出 ", ["environment"], " 上的其他所有客户端？"],
    "a3ba97233cdeb61c": ["退出 ", ["count"], " 个环境上的其他所有客户端？"],
@@ -9783,7 +9783,7 @@ index 2286aee49a52e22ae041dbfba5542ab797b2eef6..9e3df88a01361c7a0db6dcaf6c7270bf
 +  "4f2eea92d1368cf3": "已编辑"
  }
 diff --git a/apps/web/src/index.css b/apps/web/src/index.css
-index 26eff263309a0822d5e212573a52757aa55a7b35..0826dcb6c57d4fa656662e93b47faef129841d51 100644
+index 4451b61d814efebf4905263439a14067c93ecc34..bfd318d33b5a2d54e7a58166f7527b82e7f9e866 100644
 --- a/apps/web/src/index.css
 +++ b/apps/web/src/index.css
 @@ -1,6 +1,8 @@
@@ -9795,7 +9795,7 @@ index 26eff263309a0822d5e212573a52757aa55a7b35..0826dcb6c57d4fa656662e93b47faef1
  /* The terminal surface builds its DOM with utility classes from the shared package. */
  @source "../../../packages/terminal-ghostty/src";
  
-@@ -2864,6 +2866,11 @@ code {
+@@ -2863,6 +2865,11 @@ code {
    padding: 0.05em 0.25em;
  }
  
@@ -9807,7 +9807,7 @@ index 26eff263309a0822d5e212573a52757aa55a7b35..0826dcb6c57d4fa656662e93b47faef1
  /* Markdown delimiters shown, as editable text, around styled text with the caret in it. */
  .composer-rich-marker {
    color: var(--muted-foreground);
-@@ -3009,9 +3016,7 @@ code {
+@@ -3008,9 +3015,7 @@ code {
    outline: none;
  }
  [data-workspace-keyboard-focus]:focus,
@@ -10007,10 +10007,10 @@ index a717f1fa6b5cd310ae71f91d3d1b0cad8f7ef17d..e08491800bc74ad81891421b37d078f0
        },
        close: async () => {
 diff --git a/apps/web/src/session-logic.ts b/apps/web/src/session-logic.ts
-index f695c8f66d0582b580d7fb618db3638204876b5b..8293db8a8c8439a8c88da92f00aafa68ce81f712 100644
+index e8080cced992fa92e549cfc5871c7f233af6ce2b..0f519aeaffad1ca1f94cae8d320e6ddd47fefa5c 100644
 --- a/apps/web/src/session-logic.ts
 +++ b/apps/web/src/session-logic.ts
-@@ -260,6 +260,29 @@ const TASK_LIST_LIVE_RUN_STATUSES = new Set<OrchestrationV2RunStatus>([
+@@ -261,6 +261,29 @@ const TASK_LIST_LIVE_RUN_STATUSES = new Set<OrchestrationV2RunStatus>([
    "waiting",
  ]);
  
@@ -10040,7 +10040,7 @@ index f695c8f66d0582b580d7fb618db3638204876b5b..8293db8a8c8439a8c88da92f00aafa68
  // Snapshots do not load plans in run order, so the run ordinal decides which list is newest.
  // The server never closes a todo list when its run ends, so a step of an ended run that was
  // still running is shown as not started. A later turn can update a list an earlier run wrote;
-@@ -367,7 +390,7 @@ function projectedWorkEntryTone(item: OrchestrationV2TurnItem): WorkLogEntry["to
+@@ -368,7 +391,7 @@ function projectedWorkEntryTone(item: OrchestrationV2TurnItem): WorkLogEntry["to
    }
  }
  
@@ -10049,7 +10049,7 @@ index f695c8f66d0582b580d7fb618db3638204876b5b..8293db8a8c8439a8c88da92f00aafa68
    row: OrchestrationV2ProjectedTurnItem,
    resolve: MessageResolver,
    locale?: string,
-@@ -544,6 +567,7 @@ function projectedWorkEntry(
+@@ -545,6 +568,7 @@ function projectedWorkEntry(
  
  /** Preserve visibleTurnItems' committed order; interleave client messages by timestamp. */
  export interface TimelineEntriesInput {
@@ -10057,7 +10057,7 @@ index f695c8f66d0582b580d7fb618db3638204876b5b..8293db8a8c8439a8c88da92f00aafa68
    readonly visibleTurnItems: ReadonlyArray<OrchestrationV2ProjectedTurnItem>;
    readonly optimisticMessages: ReadonlyArray<ChatMessage>;
    readonly anchoredMessages?: ReadonlyArray<ChatMessage>;
-@@ -600,7 +624,8 @@ export function deriveTimelineEntriesFromVisibleTurnItems(
+@@ -601,7 +625,8 @@ export function deriveTimelineEntriesFromVisibleTurnItems(
    for (const row of input.visibleTurnItems) {
      const { item } = row;
      if (turnItemIsWorkspacePreparation(item) && !item.deferredWork) continue;
@@ -10067,7 +10067,7 @@ index f695c8f66d0582b580d7fb618db3638204876b5b..8293db8a8c8439a8c88da92f00aafa68
      if (turnItemIsWithdrawnReply(item)) continue;
      if (
        item.type === "user_message" &&
-@@ -1003,6 +1028,7 @@ function reuseTimelineEntries(
+@@ -1004,6 +1029,7 @@ function reuseTimelineEntries(
    const before = previous.input;
    if (
      input.visibleTurnItems.length < before.visibleTurnItems.length ||

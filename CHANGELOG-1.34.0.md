@@ -1,0 +1,153 @@
+# v1.34.0 · Nightly 6820 → 6846
+
+- Updated to [Nightly 6846](https://github.com/pingdotgg/t3code/releases/tag/v0.1.19-nightly.20261226.6846), including [6833](https://github.com/pingdotgg/t3code/releases/tag/v0.1.19-nightly.20261226.6833).
+- The compact composer keeps the workspace strip visible for projects with one Git repository or several. New drafts follow changes to the default workspace until you pick one.
+- Large diffs reuse parsed results, and the Diff panel remembers which folders you collapsed. Streaming tool updates reuse unchanged activity rows.
+- Long answers stay visible when a delegated task finishes. Running timers account for differences between your clock and the host's.
+- The Favorites-first model picker, live working pill, task drawer, animated traces, per-turn file edits, usage tiles and manual update button carry forward.
+
+## Other changes
+
+- Thread search recognizes the displayed project name. Go to File clears results from the previous project when you change projects.
+- A page that finishes loading leaves keyboard focus where you are typing. Widening the window dismisses the narrow sidebar.
+- Messages send on older Safari versions again. Windows voice typing can send without crashing, and Windows file paths use file-specific icons.
+- Returning attachments to a full draft prompts a warning. Closing the last terminal preserves the drawer height.
+- A server that declined an update shows an explanation in the update dialog. The manual check remains available when the desktop is up to date.
+
+## With the matching desktop and server
+
+- The desktop window stays on screen after a monitor disconnects. Checking for updates during an existing check returns a response.
+- On macOS, ending an ACP session stops its leftover jobs. T3 Connect clients appear under their own names in Sharing & access.
+- Listing finished threads avoids loading every thread. Recovering a stopped turn preserves the provider's reason for stopping.
+
+All [121 upstream commits](https://github.com/pingdotgg/t3code/compare/1cb8aa630f83e6fcf1f8b441683a4ea9b4c5d512...8ff118a4fd562d6cf56dbee217ed4ff0f3609ca5) appear once below. The ZIP contains the web build. Server, desktop, CLI and mobile changes require their respective updates.
+
+## Web application and tests (43)
+
+- [c0bd74b036](https://github.com/pingdotgg/t3code/commit/c0bd74b036fa5f7375c0d1900dbf7da8d3c4d9af) fix(web): [Bug Hunter] device preferences stay editable on General and Chat after opening a project [#65547](https://github.com/pingdotgg/t3code/pull/65547)
+- [e54af8940f](https://github.com/pingdotgg/t3code/commit/e54af8940fd98fd908fa83bc144f2af7280eb118) fix(web): separate model switches start from a model the environments have [#66209](https://github.com/pingdotgg/t3code/pull/66209)
+- [d674dd6631](https://github.com/pingdotgg/t3code/commit/d674dd6631ac501a1825b27a11d4d2f27442b16e) fix(web): show uploaded GitLab images when previewing issue description edits [#66269](https://github.com/pingdotgg/t3code/pull/66269)
+- [178b6f125d](https://github.com/pingdotgg/t3code/commit/178b6f125dbd510f71495b4a2bdceea8237c0aa8) fix(web): show dividers between unavailable settings rows [#65697](https://github.com/pingdotgg/t3code/pull/65697)
+- [3060b72580](https://github.com/pingdotgg/t3code/commit/3060b7258021359193a01c162942c49f641a4a9d) fix(clients): thread search finds the project name shown on the row [#66268](https://github.com/pingdotgg/t3code/pull/66268)
+- [8012cd49f7](https://github.com/pingdotgg/t3code/commit/8012cd49f71db13deb291d405e020026f8dfbc50) fix(web): Save's tooltip no longer covers the citation comment after a small mouse move [#66299](https://github.com/pingdotgg/t3code/pull/66299)
+- [909867a4fa](https://github.com/pingdotgg/t3code/commit/909867a4fab7599d9fb3c35fdaa2ac944dc4dd6e) fix(clients): running timers count correctly when the host's clock differs [#66297](https://github.com/pingdotgg/t3code/pull/66297)
+- [5271b43a30](https://github.com/pingdotgg/t3code/commit/5271b43a3006109534ac6bbac64361afd0e44f0a) fix(web): use graphemeBounds in ProjectFilePicker wholeGraphemes [#65706](https://github.com/pingdotgg/t3code/pull/65706)
+- [beda2cc1f4](https://github.com/pingdotgg/t3code/commit/beda2cc1f487096106753136c11073ec1f74d608) test(web): HTML preview Cite test no longer presses its shortcut too early [#66308](https://github.com/pingdotgg/t3code/pull/66308)
+- [a23742aca4](https://github.com/pingdotgg/t3code/commit/a23742aca439c86a33304266b1e505f1bd3a0afc) fix(clients): attachments returned to a full draft no longer vanish silently [#66332](https://github.com/pingdotgg/t3code/pull/66332)
+- [fbc6b19a95](https://github.com/pingdotgg/t3code/commit/fbc6b19a9575cb84847c664e599f1891007b674c) fix(clients): ages on idle pull request and issue screens keep counting up [#66303](https://github.com/pingdotgg/t3code/pull/66303)
+- [4776746418](https://github.com/pingdotgg/t3code/commit/477674641855987c2b4074188cfdf473840a1154) fix(web): Shift-clicking a closer thread shrinks the selection [#65785](https://github.com/pingdotgg/t3code/pull/65785)
+- [dc0da33a94](https://github.com/pingdotgg/t3code/commit/dc0da33a94d2250421d77fa1ac1664896cb0e037) fix(web): an open new thread follows a changed workspace default [#65766](https://github.com/pingdotgg/t3code/pull/65766)
+- [c3751336ad](https://github.com/pingdotgg/t3code/commit/c3751336adc6aeb3a9085d695ccd86d2551f97c3) fix(web): closing the last terminal keeps the drawer height [#65802](https://github.com/pingdotgg/t3code/pull/65802)
+- [60e99af0fc](https://github.com/pingdotgg/t3code/commit/60e99af0fccd3c68ab3f5207fdfb498ae8cf9556) fix(web): sending with Windows voice typing no longer crashes the app [#65817](https://github.com/pingdotgg/t3code/pull/65817)
+- [34d0912249](https://github.com/pingdotgg/t3code/commit/34d0912249c271e943c82cdbdb8a1555da2b3bf8) fix(web): guest link previews show the app title instead of a script comment [#65884](https://github.com/pingdotgg/t3code/pull/65884)
+- [194d7c77cc](https://github.com/pingdotgg/t3code/commit/194d7c77ccffd4ed85d61f5b4abca9df50768f4d) fix(updates): updates a server already refused are no longer offered [#66385](https://github.com/pingdotgg/t3code/pull/66385)
+- [7c2a5c2a38](https://github.com/pingdotgg/t3code/commit/7c2a5c2a38cc6ca3162586cd658c1a08f548a16e) fix(web,mobile): a long answer stays visible when a delegated task's row lands after it [#66424](https://github.com/pingdotgg/t3code/pull/66424)
+- [feb433be1e](https://github.com/pingdotgg/t3code/commit/feb433be1e343bbc24ae8be987ac127382ff10f3) fix(client-runtime): timeline no longer claims a watch on an ended pull request [#66440](https://github.com/pingdotgg/t3code/pull/66440)
+- [9793a2a213](https://github.com/pingdotgg/t3code/commit/9793a2a213709b1d39588d3e51cd5688cccf88b9) fix(web): project names in the import list are no longer cut off by their folder path [#66453](https://github.com/pingdotgg/t3code/pull/66453)
+- [524d6b0bc0](https://github.com/pingdotgg/t3code/commit/524d6b0bc096ece0b1ed5a9a15d1db92d3a4adbf) fix(web): whitespace-only Find queries no longer highlight spaces in rendered Markdown [#66433](https://github.com/pingdotgg/t3code/pull/66433)
+- [5511fd2d64](https://github.com/pingdotgg/t3code/commit/5511fd2d6422147c0bf5198b190cf3e3c2585b0e) fix(web): Windows file paths show filename-specific icons [#66460](https://github.com/pingdotgg/t3code/pull/66460)
+- [18f200679b](https://github.com/pingdotgg/t3code/commit/18f200679b0be20069162581c18c4803c291c39f) fix(web): keep bare Windows paths as text in Markdown Find and file chips on non-Windows hosts [#66459](https://github.com/pingdotgg/t3code/pull/66459)
+- [252fe84de1](https://github.com/pingdotgg/t3code/commit/252fe84de19fd2ac9ea8e60ea1173689d1ff80bc) fix(markdown): display math with a lone = or - line renders as one formula [#66458](https://github.com/pingdotgg/t3code/pull/66458)
+- [54c4234aae](https://github.com/pingdotgg/t3code/commit/54c4234aaeb664270a05ad97331c545ba07922e3) perf(web): cache parsed large turn and tool call diffs across renders [#65898](https://github.com/pingdotgg/t3code/pull/65898)
+- [89f537cdd9](https://github.com/pingdotgg/t3code/commit/89f537cdd9906b7760fbdaa885073756e3dfa9e6) perf(shared): a file path in a heading no longer re-parses the whole reply on every update [#65849](https://github.com/pingdotgg/t3code/pull/65849)
+- [f7b9de6b49](https://github.com/pingdotgg/t3code/commit/f7b9de6b49ffa59d9b9081a008fb291754011bd0) perf(web): bound and release code-block WASM stream tokenizers [#65892](https://github.com/pingdotgg/t3code/pull/65892)
+- [c8e3c48ada](https://github.com/pingdotgg/t3code/commit/c8e3c48ada72c80890932391440554ee693e6f5f) fix: link instructions name the Clients section in Sharing & access [#66493](https://github.com/pingdotgg/t3code/pull/66493)
+- [3938440ed4](https://github.com/pingdotgg/t3code/commit/3938440ed43c5f9880ce55ca1ed41db2bd98b591) fix(web): hide the previous project's files when switching projects in Go to File [#66432](https://github.com/pingdotgg/t3code/pull/66432)
+- [e8744d0b58](https://github.com/pingdotgg/t3code/commit/e8744d0b582e85e2ea4b59adfcf9149f295701cd) perf(client-runtime): reuse work-log feed prefix and unchanged rows during live tool updates [#65905](https://github.com/pingdotgg/t3code/pull/65905)
+- [ba5c1cb183](https://github.com/pingdotgg/t3code/commit/ba5c1cb183f66b1191d7d50d4e4a1d11db6a42c1) fix(web): a page that finishes loading no longer takes the letters you type [#65944](https://github.com/pingdotgg/t3code/pull/65944)
+- [79f82c4468](https://github.com/pingdotgg/t3code/commit/79f82c446898c1f01cce79ed0c63b8a697fb23ab) perf(web): isolate content search row selection from dialog renders and drop sticky backdrop blur [#65899](https://github.com/pingdotgg/t3code/pull/65899)
+- [c285374d40](https://github.com/pingdotgg/t3code/commit/c285374d400a8e36e3b84089b4e80a7a36382be7) fix(web): Sharing & access hides Settings when no environment is connected [#66525](https://github.com/pingdotgg/t3code/pull/66525)
+- [3b5a299969](https://github.com/pingdotgg/t3code/commit/3b5a2999695d3cec8e1d818651194e1691a130fe) fix(web): Diff panel keeps folders collapsed when you come back [#65938](https://github.com/pingdotgg/t3code/pull/65938)
+- [75e6cd8d4c](https://github.com/pingdotgg/t3code/commit/75e6cd8d4cbe839a51da6202f1727051bd1eed96) fix(web): touch screens show the remove buttons of comments and recent addresses [#66003](https://github.com/pingdotgg/t3code/pull/66003)
+- [2178082885](https://github.com/pingdotgg/t3code/commit/2178082885ea9040bbd1ef0963429333bc1850b5) fix(web): keep the tool shimmer from drawing an ellipsis over short labels [#66013](https://github.com/pingdotgg/t3code/pull/66013)
+- [5560c5f682](https://github.com/pingdotgg/t3code/commit/5560c5f682e047909de5552e6415d6c894ce5a02) fix(web): RTF previews hide Doxygen bookmark names [#66034](https://github.com/pingdotgg/t3code/pull/66034)
+- [fc6022c798](https://github.com/pingdotgg/t3code/commit/fc6022c79823acdfb9069bb7bff7c1bdab6e16d0) fix(web): keep ScrollToEndButton out of timeline text selections [#66031](https://github.com/pingdotgg/t3code/pull/66031)
+- [25bb8066fa](https://github.com/pingdotgg/t3code/commit/25bb8066fa7c7fb834ee17bfaf91f64e4d01d4a7) fix(web): messages send again in Safari before 17.4 [#66599](https://github.com/pingdotgg/t3code/pull/66599)
+- [e757f82a9f](https://github.com/pingdotgg/t3code/commit/e757f82a9f690001cfcb258fc3e6ced2aa75510e) fix: archived clones no longer block picking the project on a linked machine [#66604](https://github.com/pingdotgg/t3code/pull/66604)
+- [d061292126](https://github.com/pingdotgg/t3code/commit/d0612921264a9f88e49a15c8c5436fce40e2b1de) perf(mobile): narrow threadAtom subscriptions so streaming deltas stop waking unrelated views [#65907](https://github.com/pingdotgg/t3code/pull/65907)
+- [d79492653a](https://github.com/pingdotgg/t3code/commit/d79492653acde68d23e3949cd38c5c22fe6ec84d) fix(web): multi-repo folder threads keep the workspace strip below the composer [#66015](https://github.com/pingdotgg/t3code/pull/66015)
+- [e2183789b2](https://github.com/pingdotgg/t3code/commit/e2183789b2eafa3c66846655a812b8b095c10996) fix(web): narrow sidebar no longer reopens over the chat after the window was widened [#66644](https://github.com/pingdotgg/t3code/pull/66644)
+
+## Shared packages, tooling and dependencies (40)
+
+- [60d560c779](https://github.com/pingdotgg/t3code/commit/60d560c7794ecb3b98e47d08d018cd7b78c96979) fix(shared): count Rails schema dumps as generated in diffs [#65577](https://github.com/pingdotgg/t3code/pull/65577)
+- [56c042330a](https://github.com/pingdotgg/t3code/commit/56c042330aec5d6dfd32a0e3b46d23c10f522738) fix(client-runtime): deleting a thread removes its saved copy from the device [#65563](https://github.com/pingdotgg/t3code/pull/65563)
+- [f7cea306e0](https://github.com/pingdotgg/t3code/commit/f7cea306e020b61b16398d80943a32f1e262f94d) fix(server): comments and excerpts reach the agent you switch to [#66224](https://github.com/pingdotgg/t3code/pull/66224)
+- [a120ddf89b](https://github.com/pingdotgg/t3code/commit/a120ddf89b89a540bd4ea8c8e4c7e5dcad0dfe16) fix(shared): count Uniwind theme outputs as generated in PR diffs [#65593](https://github.com/pingdotgg/t3code/pull/65593)
+- [4e4cdab55e](https://github.com/pingdotgg/t3code/commit/4e4cdab55ea19418f9e3659bfb0e93a75e4c872c) fix(client-runtime): resuming no longer switches to a withdrawn route [#66246](https://github.com/pingdotgg/t3code/pull/66246)
+- [48bc56b235](https://github.com/pingdotgg/t3code/commit/48bc56b23537943693677747a1607e7cb078bb4f) fix(acp): restore replayed prompts with attachments [#65574](https://github.com/pingdotgg/t3code/pull/65574)
+- [0fbfdfe2c7](https://github.com/pingdotgg/t3code/commit/0fbfdfe2c7e9db12a7f92d01aad14841dfe62859) fix(provider-acp): a turn ends when its agent stays busy and silent [#66233](https://github.com/pingdotgg/t3code/pull/66233)
+- [44780302e1](https://github.com/pingdotgg/t3code/commit/44780302e1a7cabf81e76439f19d79cfc770be07) fix(mobile-nitro): file paths in a reply's text open the file [#66256](https://github.com/pingdotgg/t3code/pull/66256)
+- [69307b065c](https://github.com/pingdotgg/t3code/commit/69307b065cd78530e48f894d11c2c8946fda8196) fix(acp): compacted Antigravity conversations keep the user's request [#65542](https://github.com/pingdotgg/t3code/pull/65542)
+- [02c339af55](https://github.com/pingdotgg/t3code/commit/02c339af55b8a8cf31af0d1f81f7b073170935b4) fix(gitlab): skip mention autolink after [bot] in noreply emails [#65707](https://github.com/pingdotgg/t3code/pull/65707)
+- [c95a7f2c1d](https://github.com/pingdotgg/t3code/commit/c95a7f2c1da04ea4566fc0734da933a8761a30db) fix(cli): thread send no longer treats a named choice as Other [#66298](https://github.com/pingdotgg/t3code/pull/66298)
+- [e5538026ec](https://github.com/pingdotgg/t3code/commit/e5538026ec99d245caf9869933152b768063de3d) fix(client-runtime): keep both repository prefixes in binary diff summaries [#65723](https://github.com/pingdotgg/t3code/pull/65723)
+- [15f0fa7724](https://github.com/pingdotgg/t3code/commit/15f0fa77248e669074d0597d9f822d70786573b1) fix(opencode): threads keep waiting on a command that a steer moved to the background [#66311](https://github.com/pingdotgg/t3code/pull/66311)
+- [00381a7e8c](https://github.com/pingdotgg/t3code/commit/00381a7e8c8e1166e7832df643d07326f1afbcea) fix(web): replacing a folder with a file no longer crashes the app [#65765](https://github.com/pingdotgg/t3code/pull/65765)
+- [91d205e1b9](https://github.com/pingdotgg/t3code/commit/91d205e1b99f20fdf48ad1d4ff3447b17bce48a4) fix(shared): preview RTF attachments that Windows labels as Word documents [#65797](https://github.com/pingdotgg/t3code/pull/65797)
+- [05d967080d](https://github.com/pingdotgg/t3code/commit/05d967080d3ad25483ddcb2cedb403c1d5c18aa7) fix(opencode): timeline says Created or Edited for OpenCode 1 file changes [#65810](https://github.com/pingdotgg/t3code/pull/65810)
+- [e55214b340](https://github.com/pingdotgg/t3code/commit/e55214b3408e87543485a81ec3220bca7daae515) fix(server): threads and tasks started without a model skip a hidden default [#66374](https://github.com/pingdotgg/t3code/pull/66374)
+- [5a09406d4c](https://github.com/pingdotgg/t3code/commit/5a09406d4c7ac1cdad2b14d8505c715e0a6f4949) fix(shared): count Playwright snapshot folders as test files in diffs [#65732](https://github.com/pingdotgg/t3code/pull/65732)
+- [6d0e5b0153](https://github.com/pingdotgg/t3code/commit/6d0e5b0153d225231284cf73276d8deba16a0aab) ci: cache vitest tasks for 17 remaining packages [#65807](https://github.com/pingdotgg/t3code/pull/65807)
+- [149c8924c1](https://github.com/pingdotgg/t3code/commit/149c8924c19c2b1e9587bf4172e83f7d18ad4e54) fix(server): a model error no longer ends Antigravity's running commands [#65747](https://github.com/pingdotgg/t3code/pull/65747)
+- [40261ac6b3](https://github.com/pingdotgg/t3code/commit/40261ac6b309919bfd3575cea003d3e3d515c431) fix(web): imported themes color CSS class, id and pseudo-class selectors [#65857](https://github.com/pingdotgg/t3code/pull/65857)
+- [e90224daa6](https://github.com/pingdotgg/t3code/commit/e90224daa6a15e56ac80b6b6374d57b8267cf52a) fix(server): removed MCP servers no longer return to Needs attention [#66405](https://github.com/pingdotgg/t3code/pull/66405)
+- [6a821f181a](https://github.com/pingdotgg/t3code/commit/6a821f181adebcce86264d66823eb150734a6e52) fix(claude): reverting a refused message no longer ends background work [#66406](https://github.com/pingdotgg/t3code/pull/66406)
+- [b1aef3d8ff](https://github.com/pingdotgg/t3code/commit/b1aef3d8ffbb796729d5220f915e285c8f2db9ef) fix(opencode): a steered command keeps the thread waiting across a reconnect [#66435](https://github.com/pingdotgg/t3code/pull/66435)
+- [3467f21582](https://github.com/pingdotgg/t3code/commit/3467f21582a07ab1cbe79ab8afed0cdb66ee3097) fix(server): preserve multiline inline code in thread search [#65889](https://github.com/pingdotgg/t3code/pull/65889)
+- [dec8daca0e](https://github.com/pingdotgg/t3code/commit/dec8daca0e22c2de6ab2bd698dc788e6241963ce) fix(server): replies that quote a skill now join the running turn [#65914](https://github.com/pingdotgg/t3code/pull/65914)
+- [5c4ae93c17](https://github.com/pingdotgg/t3code/commit/5c4ae93c17bdc37b817d9a613cf49d07486511f0) perf(github): checks polls no longer reread a pull request that waits for approval [#65929](https://github.com/pingdotgg/t3code/pull/65929)
+- [55ad261170](https://github.com/pingdotgg/t3code/commit/55ad26117091f9fb5ebe04734eac76588fe1d0a1) perf(clients): skip unchanged thread list rows on deltas and pre-filter file-link command scans [#65902](https://github.com/pingdotgg/t3code/pull/65902)
+- [ca45823a60](https://github.com/pingdotgg/t3code/commit/ca45823a60032a4a773b7947485d0c1211829972) fix(clients): Bitbucket Data Center links keep the server's port and path in SSH checkouts [#66523](https://github.com/pingdotgg/t3code/pull/66523)
+- [53518ffade](https://github.com/pingdotgg/t3code/commit/53518ffade61092b8657282ff9dfd6c5fc27b66a) fix(client-runtime): Clone from a Bitbucket Data Center link uses the address Git accepts [#66524](https://github.com/pingdotgg/t3code/pull/66524)
+- [fe041fbc57](https://github.com/pingdotgg/t3code/commit/fe041fbc576eaaa1bb9d4f5c16acd6700050bd52) perf(markdown): patch micromark and GFM extensions to parse long tables and unclosed brackets in linear time [#65922](https://github.com/pingdotgg/t3code/pull/65922)
+- [d2964ea6ab](https://github.com/pingdotgg/t3code/commit/d2964ea6ab717b97f70a278e8511d5f55350c8a0) fix(scripts): scenario runs no longer leave demo Git repositories behind [#65972](https://github.com/pingdotgg/t3code/pull/65972)
+- [99f285c671](https://github.com/pingdotgg/t3code/commit/99f285c6719b3aedafbdb3ed44091d337146f4a9) fix(source-control): GitLab repositories below projects/x/repos keep their full path [#66544](https://github.com/pingdotgg/t3code/pull/66544)
+- [ef6bddb90d](https://github.com/pingdotgg/t3code/commit/ef6bddb90dc2a8d4bf34efcffe29cf2115a7fdc5) fix(install): install.sh keeps a desktop app's newer t3 command [#66548](https://github.com/pingdotgg/t3code/pull/66548)
+- [470d1a3934](https://github.com/pingdotgg/t3code/commit/470d1a39344075286d2d925c29bd4928e8fec87d) perf(mobile): parse PR guide diff pages once and hash appended diff pages incrementally [#65910](https://github.com/pingdotgg/t3code/pull/65910)
+- [71a0e00402](https://github.com/pingdotgg/t3code/commit/71a0e00402c5d079f4ae7fb39ddf3d118dd45bf6) fix(server): agents no longer leave urgent messages queued behind a busy thread [#66559](https://github.com/pingdotgg/t3code/pull/66559)
+- [73e9abd2e8](https://github.com/pingdotgg/t3code/commit/73e9abd2e8bc529eae93cb32703d28ae4a47b07e) perf(terminal): coalesce small PTY writes into the tail chunk [#65903](https://github.com/pingdotgg/t3code/pull/65903)
+- [63ee0d0e57](https://github.com/pingdotgg/t3code/commit/63ee0d0e57116d1c63e2fb371797b7371b193326) fix(shared): keep command output backgrounds opaque when dimming text [#66025](https://github.com/pingdotgg/t3code/pull/66025)
+- [abf57893e4](https://github.com/pingdotgg/t3code/commit/abf57893e4008b49ffe03f1f068908387f09ef7e) fix(server): on macOS, ending an ACP session stops the jobs it left running [#66613](https://github.com/pingdotgg/t3code/pull/66613)
+- [107b40334d](https://github.com/pingdotgg/t3code/commit/107b40334d751cd920f1acb0975a0cc209b52699) fix(wrapped): work handed to the retired Grok provider counts as Grok Build [#66090](https://github.com/pingdotgg/t3code/pull/66090)
+
+## Desktop, server, mobile and other changes (38)
+
+- [7d35022dad](https://github.com/pingdotgg/t3code/commit/7d35022dadd0143b0c2579ec860c823ef94b91aa) fix(mobile-nitro): a settled thread ends with Settled · Un-settle [#66255](https://github.com/pingdotgg/t3code/pull/66255)
+- [46dda70a42](https://github.com/pingdotgg/t3code/commit/46dda70a42be35f3d9617540b3008e2077305341) fix(server): queue a user composer steer that reaches a stopping run [#65554](https://github.com/pingdotgg/t3code/pull/65554)
+- [d36eb1d8eb](https://github.com/pingdotgg/t3code/commit/d36eb1d8eb6f3f857a624b91b8f48ee5363ba7e3) fix(server): a browser recording start that times out no longer records later [#66180](https://github.com/pingdotgg/t3code/pull/66180)
+- [b7eee9dcc1](https://github.com/pingdotgg/t3code/commit/b7eee9dcc1d73dcd65d423cd8529a8038849d2e2) fix(mobile-nitro): sound clips in a message play in place [#66257](https://github.com/pingdotgg/t3code/pull/66257)
+- [b0c1732a54](https://github.com/pingdotgg/t3code/commit/b0c1732a54944d1dbd1bb650e4f86a36207af498) fix(mobile-nitro): a settle or snooze queued offline survives closing the app [#66265](https://github.com/pingdotgg/t3code/pull/66265)
+- [ef157e9156](https://github.com/pingdotgg/t3code/commit/ef157e9156b7caa7e5f7e989f31ce327658b4dfa) fix(mobile-nitro): a stopped run's fold opens by itself, as in the other clients [#66266](https://github.com/pingdotgg/t3code/pull/66266)
+- [6a1b378f9e](https://github.com/pingdotgg/t3code/commit/6a1b378f9e93d1fc7c8ede580bc6e32c35a533a7) fix(server): t3_thread_read says an unknown thread was not found [#65677](https://github.com/pingdotgg/t3code/pull/65677)
+- [37881d3c18](https://github.com/pingdotgg/t3code/commit/37881d3c1870284819bd359c539fee6f11887ad1) fix(server): match symlink globs using the same UTF-8 byte widths as fff [#65682](https://github.com/pingdotgg/t3code/pull/65682)
+- [1b015096f8](https://github.com/pingdotgg/t3code/commit/1b015096f8b8049cad6f2a958512c725789eab48) fix(server): keep the computer awake while Claude background agents run [#65590](https://github.com/pingdotgg/t3code/pull/65590)
+- [7a9673e049](https://github.com/pingdotgg/t3code/commit/7a9673e049b622f8f71d58013a3a5d0d1c532bbf) fix(server): storage cleanup no longer lists a scratch folder as unused while a thread works inside it [#65742](https://github.com/pingdotgg/t3code/pull/65742)
+- [41d71e9a92](https://github.com/pingdotgg/t3code/commit/41d71e9a9237f83795810c5610ff0e04af84fbb6) fix(server): notify agents about workflow approvals missed before an update [#65760](https://github.com/pingdotgg/t3code/pull/65760)
+- [5a6a059577](https://github.com/pingdotgg/t3code/commit/5a6a059577e6c1cefcd624a8b209f893a2d44688) perf(server): reading the current branch no longer starts Git when its ref is packed [#65768](https://github.com/pingdotgg/t3code/pull/65768)
+- [db915211e6](https://github.com/pingdotgg/t3code/commit/db915211e601eea460e10c31affe49122fc54810) fix(server): keep delegated results while background work blocks the parent [#66328](https://github.com/pingdotgg/t3code/pull/66328)
+- [836b26f385](https://github.com/pingdotgg/t3code/commit/836b26f38549a425074559442862f7fa3f4c3154) fix(server): a workflow no longer stops a healthy agent after a linked machine drops out [#66335](https://github.com/pingdotgg/t3code/pull/66335)
+- [953b6a3a5c](https://github.com/pingdotgg/t3code/commit/953b6a3a5c7dfa2d9c06e9247273490c28fbfaca) fix(server): Send now keeps a queued answer for the session that asked [#65782](https://github.com/pingdotgg/t3code/pull/65782)
+- [ce5fb0428f](https://github.com/pingdotgg/t3code/commit/ce5fb0428fe97b7a1579f384f356981081cc2e67) fix(server): storage cleanup keeps worktrees with a paused cherry-pick, revert or submodule rebase [#65736](https://github.com/pingdotgg/t3code/pull/65736)
+- [6c56d43234](https://github.com/pingdotgg/t3code/commit/6c56d432348ec99a48cb8e3e46313e03c5e7e193) fix(server): archive own thread after Stop ends its last subagent [#65786](https://github.com/pingdotgg/t3code/pull/65786)
+- [c0a3fbbcb6](https://github.com/pingdotgg/t3code/commit/c0a3fbbcb61e0b6d888aa915e1f8a31fe3221972) fix(desktop): Check for Updates answers when a check is already running [#65803](https://github.com/pingdotgg/t3code/pull/65803)
+- [5877060ee0](https://github.com/pingdotgg/t3code/commit/5877060ee0d0fd0730fac3c9e372c44a225787e9) fix(server): offer folder recovery when a project's mapped drive is disconnected [#66364](https://github.com/pingdotgg/t3code/pull/66364)
+- [40fd934085](https://github.com/pingdotgg/t3code/commit/40fd9340852e8779cb28309eeb4686d29dce5ea0) fix(server): the browser no longer goes blank after you leave with a page dialog open [#65815](https://github.com/pingdotgg/t3code/pull/65815)
+- [9db2dcf5c6](https://github.com/pingdotgg/t3code/commit/9db2dcf5c60648802876e0a86fe7570b30ef0f4c) perf(server): posting an MCP sign-in notice no longer reads the thread's finished runs [#65830](https://github.com/pingdotgg/t3code/pull/65830)
+- [bd4434deca](https://github.com/pingdotgg/t3code/commit/bd4434deca4c508645199965958292a5d31a8a80) perf(server): detaching a thread from a shared session no longer reads every past provider turn [#65829](https://github.com/pingdotgg/t3code/pull/65829)
+- [142829be33](https://github.com/pingdotgg/t3code/commit/142829be3352fce8ab2553835b320c5cb4ebbeff) fix(server): post-checkout hooks work in worktrees prepared while you type [#66141](https://github.com/pingdotgg/t3code/pull/66141)
+- [26f84015fa](https://github.com/pingdotgg/t3code/commit/26f84015fa3b2f29ace111cf9f06986be81c4635) fix(server): a T3 home renamed with a symlink left behind keeps one "No project" [#65879](https://github.com/pingdotgg/t3code/pull/65879)
+- [3fd3773d7f](https://github.com/pingdotgg/t3code/commit/3fd3773d7fbd77f9c52a99f2aea0563bd8cdb146) fix(desktop,server): relative XDG paths no longer put files in the working directory [#66443](https://github.com/pingdotgg/t3code/pull/66443)
+- [4e39e3d6ee](https://github.com/pingdotgg/t3code/commit/4e39e3d6ee1c9ab53fdf8b214e98e0fa3e9ffdff) fix(server): Sharing & access lists T3 Connect clients under their own names [#66449](https://github.com/pingdotgg/t3code/pull/66449)
+- [7fa1e81ed5](https://github.com/pingdotgg/t3code/commit/7fa1e81ed55a2489cbf5ae39c02915a4b69802bd) fix(desktop): keep the window on screen after its display is disconnected [#66450](https://github.com/pingdotgg/t3code/pull/66450)
+- [369dc5b2bb](https://github.com/pingdotgg/t3code/commit/369dc5b2bb81027ed476c59c8c05184f748fb6dd) fix(desktop): a malformed shell locale no longer crashes the app on macOS [#66463](https://github.com/pingdotgg/t3code/pull/66463)
+- [dbef48a3e1](https://github.com/pingdotgg/t3code/commit/dbef48a3e1fc7131aa392d6d28ee41c893c43bef) fix(mobile): settings search finds Automatic updates, Status checks and Compact idle threads [#66469](https://github.com/pingdotgg/t3code/pull/66469)
+- [73e433a3e5](https://github.com/pingdotgg/t3code/commit/73e433a3e55f5c42057eb336bf314a3c9ad967a8) fix(server): listing finished threads no longer loads every thread [#66502](https://github.com/pingdotgg/t3code/pull/66502)
+- [62836059ac](https://github.com/pingdotgg/t3code/commit/62836059ace37c2964a06044f679573209f8cdc2) fix(server): recovering a stopped turn keeps how the provider said it ended [#66516](https://github.com/pingdotgg/t3code/pull/66516)
+- [93fb77472b](https://github.com/pingdotgg/t3code/commit/93fb77472b7a392fbbe99ddf18434cb0637e9028) fix(test): compressed ping test no longer flakes when the compressed pong arrives first [#66528](https://github.com/pingdotgg/t3code/pull/66528)
+- [52d843430e](https://github.com/pingdotgg/t3code/commit/52d843430ec240fb544ef671cf9fa7c47db34bf4) fix(server): preserve the last line of truncated GBK and CP949 diffs [#65977](https://github.com/pingdotgg/t3code/pull/65977)
+- [6e79e77b73](https://github.com/pingdotgg/t3code/commit/6e79e77b733f61a7a24aad7b54d4d07ca364aa9f) fix(server): MCP servers get Antigravity's argument keys without extra quotes [#66538](https://github.com/pingdotgg/t3code/pull/66538)
+- [96b4f7e0fe](https://github.com/pingdotgg/t3code/commit/96b4f7e0fe1f2afb8e3d7aa91790b07819ef8282) fix(server): a stopped turn that completes during the history check stays completed [#66594](https://github.com/pingdotgg/t3code/pull/66594)
+- [e14a26c1d0](https://github.com/pingdotgg/t3code/commit/e14a26c1d0d5a6a20d5c52fa930dcfae4c2b45cc) fix(mobile): subfolder projects no longer take your own checkout for another worktree [#66062](https://github.com/pingdotgg/t3code/pull/66062)
+- [32043ffb36](https://github.com/pingdotgg/t3code/commit/32043ffb36de7af8ad101e1691fb00f788bccaaa) fix(server): quitting on Linux stops the agents T3 Code started [#66647](https://github.com/pingdotgg/t3code/pull/66647)
+- [8ff118a4fd](https://github.com/pingdotgg/t3code/commit/8ff118a4fd562d6cf56dbee217ed4ff0f3609ca5) fix(server): thread list pages no longer contradict their status filter [#66650](https://github.com/pingdotgg/t3code/pull/66650)

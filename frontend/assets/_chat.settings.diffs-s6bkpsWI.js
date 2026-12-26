@@ -1,1 +1,0 @@
-import{i as e}from"./SettingsPanels-C-Foya8w.js";var t=e;export{t as component};
