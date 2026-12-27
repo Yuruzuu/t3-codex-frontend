@@ -1,0 +1,1 @@
+import{t as e}from"./IntegrationsSettings-C7Hv-WNB.js";var t=e;export{t as component};
