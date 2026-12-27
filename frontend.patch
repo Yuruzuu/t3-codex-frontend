@@ -859,10 +859,10 @@ index 39009ce3624eb4e0862f0120bed4041be58713ed..addda22853fca281281aef658572442f
    using context = setup("origin/orphan");
    state.diffFilesCollapsed = true;
 diff --git a/apps/web/src/components/DiffPanel.tsx b/apps/web/src/components/DiffPanel.tsx
-index d0521409abd5babea3f14473fd34d77fd359d51c..7bf3c0c9e20f728b09a9b087d8bfb78d2e142a28 100644
+index cb5606e637a534b45c135d7d0955aad835f4a1c7..88a2443833aeceb22a6f1e311deec08e8853fa1e 100644
 --- a/apps/web/src/components/DiffPanel.tsx
 +++ b/apps/web/src/components/DiffPanel.tsx
-@@ -136,6 +136,7 @@ import { createGitDiffFileContentsLoader } from "../lib/diffFileContents";
+@@ -138,6 +138,7 @@ import { createGitDiffFileContentsLoader } from "../lib/diffFileContents";
  
  import { observeIntersection } from "~/lib/observeIntersection";
  import { useReviewFilePatches } from "./diffs/useReviewFilePatches";
@@ -870,7 +870,7 @@ index d0521409abd5babea3f14473fd34d77fd359d51c..7bf3c0c9e20f728b09a9b087d8bfb78d
  import { DiffFileLoadingBoundary } from "./diffs/DiffFileLoadingBoundary";
  import { DiffFileStatus } from "./diffs/DiffFileStatus";
  import { RelativeTime } from "./RelativeTime";
-@@ -550,9 +551,16 @@ export default function DiffPanel({
+@@ -552,9 +553,16 @@ export default function DiffPanel({
      diffSelection.kind === "branch" || diffSelection.kind === "commit"
        ? diffSelection.baseRef
        : null;
@@ -889,7 +889,7 @@ index d0521409abd5babea3f14473fd34d77fd359d51c..7bf3c0c9e20f728b09a9b087d8bfb78d
    const selectedTurn =
      selectedRunId === null
        ? undefined
-@@ -567,7 +575,7 @@ export default function DiffPanel({
+@@ -569,7 +577,7 @@ export default function DiffPanel({
          ? `commit:${selectedCommitSha}`
          : selectedGitScope;
    const collapseScopeKey = panelThreadRef
@@ -898,7 +898,7 @@ index d0521409abd5babea3f14473fd34d77fd359d51c..7bf3c0c9e20f728b09a9b087d8bfb78d
      : null;
    const codeViewMountKey = collapseScopeKey ?? reviewSectionId;
    const selectedCheckpointRange =
-@@ -836,7 +844,7 @@ export default function DiffPanel({
+@@ -838,7 +846,7 @@ export default function DiffPanel({
      selectedGitSource.files?.length
        ? selectedGitSource
        : null;
@@ -907,7 +907,7 @@ index d0521409abd5babea3f14473fd34d77fd359d51c..7bf3c0c9e20f728b09a9b087d8bfb78d
      shownSections.length > 0
        ? getRenderablePatchSections(
            shownSections,
-@@ -859,9 +867,28 @@ export default function DiffPanel({
+@@ -861,9 +869,28 @@ export default function DiffPanel({
        ? (toolCallItem.changes?.length ?? 0)
        : 0;
    const omittedToolCallFiles =
@@ -938,7 +938,7 @@ index d0521409abd5babea3f14473fd34d77fd359d51c..7bf3c0c9e20f728b09a9b087d8bfb78d
    const fileStats = new Map(lazySource?.files?.map((file) => [file.path, file]));
    const sourceLineStat =
      isGitSelection && selectedGitSource?.files
-@@ -1021,7 +1048,7 @@ export default function DiffPanel({
+@@ -1028,7 +1055,7 @@ export default function DiffPanel({
    const shownFileEntries = renderableFileEntries.filter(({ fileDiff }) => isFileShown(fileDiff));
    const shownFileKeys = shownFileEntries.map((file) => file.fileKey);
    const defaultCollapsedDiffFileKeys =
@@ -947,7 +947,7 @@ index d0521409abd5babea3f14473fd34d77fd359d51c..7bf3c0c9e20f728b09a9b087d8bfb78d
        ? new Set(diffFileKeys)
        : EMPTY_COLLAPSED_DIFF_FILE_KEYS;
    const storedCollapsedDiffFileKeys = useDiffPanelSessionStore((state) =>
-@@ -1108,7 +1135,11 @@ export default function DiffPanel({
+@@ -1115,7 +1142,11 @@ export default function DiffPanel({
          return current;
        }
        const next = new Set(current);
@@ -960,7 +960,7 @@ index d0521409abd5babea3f14473fd34d77fd359d51c..7bf3c0c9e20f728b09a9b087d8bfb78d
        return next;
      });
      if (lazySource) requestFile(filePath);
-@@ -2004,7 +2035,21 @@ export default function DiffPanel({
+@@ -2015,7 +2046,21 @@ export default function DiffPanel({
                  <p className="mb-2 text-2xs text-error/80">{selectedPatchError}</p>
                </div>
              )}
@@ -1103,7 +1103,7 @@ index f91b8135febd30cfd60c05fa1fef3f1c48c88960..393db328ee72e0cb06c575758b518c92
            } as CSSProperties
          }
 diff --git a/apps/web/src/components/chat/ChatComposer.tsx b/apps/web/src/components/chat/ChatComposer.tsx
-index 4f2ecd00844ed8fcde211063d9cc85586c1d89fe..79f4a6a6a607f81583ea91a0e2cd0bd78269efa2 100644
+index a94ad8940b92cf68435a1c94aa2862fb222c2da2..323228c2639c0462ae4dc05ced090042c5500609 100644
 --- a/apps/web/src/components/chat/ChatComposer.tsx
 +++ b/apps/web/src/components/chat/ChatComposer.tsx
 @@ -127,6 +127,7 @@ import {
@@ -1181,7 +1181,7 @@ index 4f2ecd00844ed8fcde211063d9cc85586c1d89fe..79f4a6a6a607f81583ea91a0e2cd0bd7
      freshSessionAvailable: props.onFreshSession !== undefined,
      compactSlashCommandAvailable,
      slashCommandAtPromptStart,
-@@ -5037,9 +5050,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -5046,9 +5059,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
        <ComposerAttachButton
          onOpenPicker={() => composerAttachInputRef.current?.click()}
          onPickFolder={canPickLocalFolder ? pickComposerFolderStable : undefined}
@@ -1192,7 +1192,7 @@ index 4f2ecd00844ed8fcde211063d9cc85586c1d89fe..79f4a6a6a607f81583ea91a0e2cd0bd7
        />
      ) : null;
    // Resolved outside the footer's JSX: inline, the prompt becomes a dependency of the whole footer and every typed character rebuilds it.
-@@ -5134,6 +5145,12 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -5143,6 +5154,12 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
        <ComposerBanner.Dock>
          <ComposerBanner.Column>
            <ComposerBannerStack items={shelfItems} />
@@ -1205,7 +1205,7 @@ index 4f2ecd00844ed8fcde211063d9cc85586c1d89fe..79f4a6a6a607f81583ea91a0e2cd0bd7
            <ReadAloudBar />
            {showComposerTopDrawer ? (
              <ComposerBanner.Attachment>
-@@ -5185,9 +5202,21 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -5194,9 +5211,21 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
            <div
              ref={composerSurfaceRef}
              data-chat-composer-surface="true"
@@ -1228,7 +1228,7 @@ index 4f2ecd00844ed8fcde211063d9cc85586c1d89fe..79f4a6a6a607f81583ea91a0e2cd0bd7
                "in-data-[thread-context-over]:bg-accent/45 in-data-[thread-context-over]:ring-1 in-data-[thread-context-over]:ring-inset in-data-[thread-context-over]:ring-primary/70",
                isDragOverComposer ? "bg-accent/45 ring-1 ring-inset ring-primary/70" : null,
                projectSelectionRequired ? "opacity-75" : null,
-@@ -5288,11 +5317,14 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -5297,11 +5326,14 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                  };
                }}
                data-chat-composer-body="true"
@@ -1248,7 +1248,7 @@ index 4f2ecd00844ed8fcde211063d9cc85586c1d89fe..79f4a6a6a607f81583ea91a0e2cd0bd7
              >
                {isStashMenuOpen && !composerMenuOpen && (
                  <ComposerCommandMenuLayer anchor={composerMenuAnchor} canOverflowTop>
-@@ -5359,6 +5391,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -5368,6 +5400,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                </div>
  
                <div
@@ -1256,7 +1256,7 @@ index 4f2ecd00844ed8fcde211063d9cc85586c1d89fe..79f4a6a6a607f81583ea91a0e2cd0bd7
                  className={cn(
                    "relative transition-opacity duration-150",
                    composerSendHeld && "opacity-65",
-@@ -5400,7 +5433,11 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -5409,7 +5442,11 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                      buildContextClipboardFragment={buildContextClipboardFragmentStable}
                      importContextFragment={importContextFragmentStable}
                      skills={selectedProviderSkills}
@@ -1269,7 +1269,7 @@ index 4f2ecd00844ed8fcde211063d9cc85586c1d89fe..79f4a6a6a607f81583ea91a0e2cd0bd7
                      onChange={onPromptChangeStable}
                      onCommandKeyDown={onComposerCommandKeyStable}
                      onPageScrollKeyDown={onPageScrollKeyDown}
-@@ -5525,7 +5562,11 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -5534,7 +5571,11 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                      "hidden sm:flex",
                  )}
                >
@@ -1282,7 +1282,7 @@ index 4f2ecd00844ed8fcde211063d9cc85586c1d89fe..79f4a6a6a607f81583ea91a0e2cd0bd7
                  {keys.length > 0 ? (
                    <Button
                      type="button"
-@@ -5550,7 +5591,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -5559,7 +5600,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                      ref={attachExpandedComposerControls}
                      data-chat-composer-controls="footer"
                      data-chat-composer-footer-controls="true"
@@ -9292,7 +9292,7 @@ index 3097e9bd075495b435cbf5e207a0259f8be96a60..317648dce26fcde9879408f4a3d7e98e
      sameOptionalArray(left.anchoredMessages, right.anchoredMessages) &&
      sameOptionalMap(left.attachmentUrlById, right.attachmentUrlById) &&
 diff --git a/apps/web/src/i18n/translations/de.json b/apps/web/src/i18n/translations/de.json
-index 82b0b6b479698357a9a5da55ce19a00c946d734b..84e8ecadf8fcd1236352810c3798d39d122c4004 100644
+index fe208937135d576b5a872ce6607a672d7d4e6892..81887632f08a795a77d66a03da4cf3c06e69348d 100644
 --- a/apps/web/src/i18n/translations/de.json
 +++ b/apps/web/src/i18n/translations/de.json
 @@ -1,4 +1,6 @@
@@ -9335,7 +9335,7 @@ index 82b0b6b479698357a9a5da55ce19a00c946d734b..84e8ecadf8fcd1236352810c3798d39d
 +  "4f2eea92d1368cf3": "Bearbeitet"
  }
 diff --git a/apps/web/src/i18n/translations/en.json b/apps/web/src/i18n/translations/en.json
-index 71520489c9cfdb8bdce17687f7c755d949a10d24..018d8b47d4b88c0c82be25d34506fd20032820fa 100644
+index 4dff70c253aad0e97dc899e0ef9842a0bbfbaddb..e4dd32e4ae48377924dc93cb3a2c4c113e8979c5 100644
 --- a/apps/web/src/i18n/translations/en.json
 +++ b/apps/web/src/i18n/translations/en.json
 @@ -1,4 +1,6 @@
@@ -9378,7 +9378,7 @@ index 71520489c9cfdb8bdce17687f7c755d949a10d24..018d8b47d4b88c0c82be25d34506fd20
 +  "4f2eea92d1368cf3": "Edited"
  }
 diff --git a/apps/web/src/i18n/translations/es.json b/apps/web/src/i18n/translations/es.json
-index a9bd1cf637edbd023b6220703c7bc2a2408be6a6..b64a74e0c86927b1e3e12fd27df8fc14c2f447dd 100644
+index 54abbff29756e9829cf6368b43d767d843e323d6..c7474354703e83ce044ec9c7bcf543f53151502b 100644
 --- a/apps/web/src/i18n/translations/es.json
 +++ b/apps/web/src/i18n/translations/es.json
 @@ -1,4 +1,6 @@
@@ -9421,7 +9421,7 @@ index a9bd1cf637edbd023b6220703c7bc2a2408be6a6..b64a74e0c86927b1e3e12fd27df8fc14
 +  "4f2eea92d1368cf3": "Editado"
  }
 diff --git a/apps/web/src/i18n/translations/fr.json b/apps/web/src/i18n/translations/fr.json
-index 50d3d4766294a1069424d1e48b5e30e80bc1135c..58303dc7375fbf19087b03050cc4f853f9ff67c3 100644
+index 2f1fdccf9002cfcb0ad1b658b1e1c0345a341908..dfe0ad415fa88307e1b92d356a49603320b5e145 100644
 --- a/apps/web/src/i18n/translations/fr.json
 +++ b/apps/web/src/i18n/translations/fr.json
 @@ -1,4 +1,6 @@
@@ -9464,7 +9464,7 @@ index 50d3d4766294a1069424d1e48b5e30e80bc1135c..58303dc7375fbf19087b03050cc4f853
 +  "4f2eea92d1368cf3": "Modifié"
  }
 diff --git a/apps/web/src/i18n/translations/ja.json b/apps/web/src/i18n/translations/ja.json
-index 6545d922f4499b08f1500188a6354fed8a8c001b..5d43c395bd152995c385c31f9ba4951b7af1eb20 100644
+index d9cb591d8b5fad50d79165d35169d9de14cefe95..ecd7954b770195b61a1e4efec5b0478e199c6116 100644
 --- a/apps/web/src/i18n/translations/ja.json
 +++ b/apps/web/src/i18n/translations/ja.json
 @@ -1,4 +1,6 @@
@@ -9516,7 +9516,7 @@ index 6545d922f4499b08f1500188a6354fed8a8c001b..5d43c395bd152995c385c31f9ba4951b
 +  "4f2eea92d1368cf3": "編集"
  }
 diff --git a/apps/web/src/i18n/translations/ko.json b/apps/web/src/i18n/translations/ko.json
-index 157a9696345f4ac3c58d7b958a81404b8190bcbe..4f9e0cdc76ec3b2a708a6a9a19bf325b7fbad114 100644
+index caf3aa2a56c74b14f19ea5bb6e1c8b734b9d5bd6..745dd99ce2390ed5820b77cb444b7af0440a8666 100644
 --- a/apps/web/src/i18n/translations/ko.json
 +++ b/apps/web/src/i18n/translations/ko.json
 @@ -1,4 +1,6 @@
@@ -9559,7 +9559,7 @@ index 157a9696345f4ac3c58d7b958a81404b8190bcbe..4f9e0cdc76ec3b2a708a6a9a19bf325b
 +  "4f2eea92d1368cf3": "수정됨"
  }
 diff --git a/apps/web/src/i18n/translations/pl.json b/apps/web/src/i18n/translations/pl.json
-index f3e8061442d6b6def79c72e03ff13998bbab8dd3..a2eea825932b1cb298265f828566a8fac69b734a 100644
+index 78439a2ee4931c236abf4967eab65b2209d3e384..bdee840993d6c812bea8d90779472f4891812d48 100644
 --- a/apps/web/src/i18n/translations/pl.json
 +++ b/apps/web/src/i18n/translations/pl.json
 @@ -1,4 +1,6 @@
@@ -9602,7 +9602,7 @@ index f3e8061442d6b6def79c72e03ff13998bbab8dd3..a2eea825932b1cb298265f828566a8fa
 +  "4f2eea92d1368cf3": "Edytowano"
  }
 diff --git a/apps/web/src/i18n/translations/pt-BR.json b/apps/web/src/i18n/translations/pt-BR.json
-index ecbf205aa2be73258eaefa9e416d0233e9fabf93..6bede0386729d19b1e485a5fce46e466f4eedd93 100644
+index 67f6285d425c3528936d83f9b6f78716df710838..f9e970c0eba098332519982dcec98997ce6f30ff 100644
 --- a/apps/web/src/i18n/translations/pt-BR.json
 +++ b/apps/web/src/i18n/translations/pt-BR.json
 @@ -1,4 +1,6 @@
@@ -9645,7 +9645,7 @@ index ecbf205aa2be73258eaefa9e416d0233e9fabf93..6bede0386729d19b1e485a5fce46e466
 +  "4f2eea92d1368cf3": "Editado"
  }
 diff --git a/apps/web/src/i18n/translations/ru.json b/apps/web/src/i18n/translations/ru.json
-index 1ceadc1c9a2efa1620b19e9c431e29e26ff1ed95..ab7d0d0e953745ec22a73a2d0b20f1bdabb46326 100644
+index 8226246aa928b10bb8380abaac4da43ef89c46a6..445c642647f5666d8c2cfe83460f8f0b93507545 100644
 --- a/apps/web/src/i18n/translations/ru.json
 +++ b/apps/web/src/i18n/translations/ru.json
 @@ -1,4 +1,6 @@
@@ -9688,7 +9688,7 @@ index 1ceadc1c9a2efa1620b19e9c431e29e26ff1ed95..ab7d0d0e953745ec22a73a2d0b20f1bd
 +  "4f2eea92d1368cf3": "Изменено"
  }
 diff --git a/apps/web/src/i18n/translations/sv.json b/apps/web/src/i18n/translations/sv.json
-index d4ebf30edfc62962bc32206697b5c14c2cdd5e39..4eb1190a2fc3f8d3bf8eaaa7b1b0c1fefb858ecb 100644
+index 16aec98a46633cc3ff8884a14cf2f33d8f452266..bc60935decd072df5d16bb221f05af6450376697 100644
 --- a/apps/web/src/i18n/translations/sv.json
 +++ b/apps/web/src/i18n/translations/sv.json
 @@ -1,4 +1,6 @@
@@ -9731,7 +9731,7 @@ index d4ebf30edfc62962bc32206697b5c14c2cdd5e39..4eb1190a2fc3f8d3bf8eaaa7b1b0c1fe
 +  "4f2eea92d1368cf3": "Redigerad"
  }
 diff --git a/apps/web/src/i18n/translations/zh.json b/apps/web/src/i18n/translations/zh.json
-index 494081140507f8576fe27239baf458932965a9f4..268c9da9c7440afd95670f416b28f783c34d8cf2 100644
+index f2ac1d19493dac03a2efdb86afcc498660a18f2b..9cccbcf5769955eeb87c619cc6e37c85e114369a 100644
 --- a/apps/web/src/i18n/translations/zh.json
 +++ b/apps/web/src/i18n/translations/zh.json
 @@ -1,4 +1,6 @@
