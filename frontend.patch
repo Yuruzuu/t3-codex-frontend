@@ -65,7 +65,7 @@ index 270de7c85f0524b3c71021f1b69ff9adcf3a3361..9f643924df58a1fecc886ac859a82493
  
  it("loads a host image through the page's own route when there is no environment", async () => {
 diff --git a/apps/web/src/components/ChatMarkdown.tsx b/apps/web/src/components/ChatMarkdown.tsx
-index cb476eecd0198e78a91451b62543ba6ebd34d160..e93c38a9dec5c8d804e631a18fefa614fb5a6eb1 100644
+index 951ab4107e54b822db320fda8b799acffc2db0a5..5191da3f1e6dcfcf2d021024accc7f97244496f0 100644
 --- a/apps/web/src/components/ChatMarkdown.tsx
 +++ b/apps/web/src/components/ChatMarkdown.tsx
 @@ -305,6 +305,7 @@ interface ChatMarkdownProps {
@@ -76,7 +76,7 @@ index cb476eecd0198e78a91451b62543ba6ebd34d160..e93c38a9dec5c8d804e631a18fefa614
    className?: string;
    lineBreaks?: boolean;
    parseRawHtml?: boolean;
-@@ -2558,14 +2559,37 @@ function markdownIslandOptions(state: ChatMarkdownComponentState): MarkdownIslan
+@@ -2581,14 +2582,37 @@ function markdownIslandOptions(state: ChatMarkdownComponentState): MarkdownIslan
    return options;
  }
  
@@ -114,7 +114,7 @@ index cb476eecd0198e78a91451b62543ba6ebd34d160..e93c38a9dec5c8d804e631a18fefa614
    markdown: MarkdownParseOptions;
    /** The text will not change again; streamed text would only fill the cache with prefixes. */
    cache: boolean;
-@@ -2580,7 +2604,10 @@ const MarkdownSource = memo(function MarkdownSource({
+@@ -2603,7 +2627,10 @@ const MarkdownSource = memo(function MarkdownSource({
    return (
      <ChatMarkdownTextContext value={text}>
        {islandState
@@ -126,7 +126,7 @@ index cb476eecd0198e78a91451b62543ba6ebd34d160..e93c38a9dec5c8d804e631a18fefa614
          : render.element(entry)}
      </ChatMarkdownTextContext>
    );
-@@ -2627,6 +2654,7 @@ function getFinishedMarkdownElements(
+@@ -2650,6 +2677,7 @@ function getFinishedMarkdownElements(
  function ChatMarkdown({
    text,
    tree,
@@ -134,7 +134,7 @@ index cb476eecd0198e78a91451b62543ba6ebd34d160..e93c38a9dec5c8d804e631a18fefa614
    className,
    inline = false,
    lineBreaks = false,
-@@ -2653,7 +2681,11 @@ function ChatMarkdown({
+@@ -2676,7 +2704,11 @@ function ChatMarkdown({
    // Streaming re-renders only the last block; offsets for task edits, and extensions that read
    // the whole message, need the whole text.
    const canSplitStreamingBlocks =
@@ -147,7 +147,7 @@ index cb476eecd0198e78a91451b62543ba6ebd34d160..e93c38a9dec5c8d804e631a18fefa614
    const streamingBlocks = canSplitStreamingBlocks ? splitMarkdownStreamBlocks(text) : null;
    const { componentState, handleCopy, markdownRef, localMediaPreview, closeLocalMediaPreview } =
      useChatMarkdownState(
-@@ -2689,6 +2721,7 @@ function ChatMarkdown({
+@@ -2712,6 +2744,7 @@ function ChatMarkdown({
        <MarkdownSource
          key={0}
          text={text}
@@ -156,7 +156,7 @@ index cb476eecd0198e78a91451b62543ba6ebd34d160..e93c38a9dec5c8d804e631a18fefa614
          markdown={markdown}
          cache={!props.isStreaming}
 diff --git a/apps/web/src/components/ChatView.browser.test.tsx b/apps/web/src/components/ChatView.browser.test.tsx
-index 01591e7a76055c00a5ca6886e992e2b749242772..cb6322994093458047e8e8320bcf42bccc539bbb 100644
+index 12f9faf2a1c69819a7591c6a15d5ea9a7cf87581..e3c4503cc184bd5e71f3165662497be8cfbc921c 100644
 --- a/apps/web/src/components/ChatView.browser.test.tsx
 +++ b/apps/web/src/components/ChatView.browser.test.tsx
 @@ -15,6 +15,7 @@ import {
@@ -266,7 +266,7 @@ index 01591e7a76055c00a5ca6886e992e2b749242772..cb6322994093458047e8e8320bcf42bc
    await page.getByRole("option", { name: "GPT-5.4", exact: false }).click();
    await expect.element(page.getByRole("button", { name: "GPT-5.4", exact: true })).toBeVisible();
    await expect.element(compactAndSend).not.toBeInTheDocument();
-@@ -1804,6 +1863,13 @@ it("a tool call's start and finish reach the timeline without rendering the chat
+@@ -1835,6 +1894,13 @@ it("a tool call's start and finish reach the timeline without rendering the chat
        .map((row) => [row.item.id, row.item.status]);
    // The first tool row releases what the open thread still holds; the count starts after it.
    command("warm-up", 2, "running");
@@ -280,7 +280,7 @@ index 01591e7a76055c00a5ca6886e992e2b749242772..cb6322994093458047e8e8320bcf42bc
    command("warm-up", 2, "completed");
    await vi.waitFor(() => expect(delivered()).toContainEqual(["warm-up", "completed"]));
    const renders = vi.mocked(deriveTimelineWorking);
-@@ -1832,7 +1898,8 @@ it("opening the sidebar sheet with its shortcut closes the composer model picker
+@@ -1863,7 +1929,8 @@ it("opening the sidebar sheet with its shortcut closes the composer model picker
    const trigger = document.querySelector<HTMLElement>("[data-chat-provider-model-picker]");
    if (!trigger) throw new Error("composer model picker trigger missing");
    await userEvent.click(trigger);
@@ -291,7 +291,7 @@ index 01591e7a76055c00a5ca6886e992e2b749242772..cb6322994093458047e8e8320bcf42bc
  
    await userEvent.keyboard("{ControlOrMeta>}b{/ControlOrMeta}");
 diff --git a/apps/web/src/components/ChatView.tsx b/apps/web/src/components/ChatView.tsx
-index cb234eaddb524f6f1b1681def1b814dd73986ce0..e5fb11b12947b44c3254ffb9ac33cfb53f464bed 100644
+index 4b9f3b9008fdc8a7f7df063334d3841036c8d6cc..01b4b2dcb41a3cb5ba0b48facc6383509341c4e2 100644
 --- a/apps/web/src/components/ChatView.tsx
 +++ b/apps/web/src/components/ChatView.tsx
 @@ -59,6 +59,7 @@ import { useQueuedRunEdit } from "./chat/useQueuedRunEdit";
@@ -424,7 +424,7 @@ index cb234eaddb524f6f1b1681def1b814dd73986ce0..e5fb11b12947b44c3254ffb9ac33cfb5
      openChangesFromThreadPanelStable,
      openFileSurfaceStable,
      toggleRightPanelMaximizedStable,
-@@ -3373,6 +3407,9 @@ export default function ChatView(props: ChatViewProps) {
+@@ -3384,6 +3418,9 @@ export default function ChatView(props: ChatViewProps) {
    const timelineSkills = activeProviderStatus
      ? resolveProviderMentionSkillsForCwd(activeProviderStatus, gitCwd, retainedSkillMentions)
      : EMPTY_PROVIDER_SKILLS;
@@ -434,7 +434,7 @@ index cb234eaddb524f6f1b1681def1b814dd73986ce0..e5fb11b12947b44c3254ffb9ac33cfb5
    const threadFindEnabled = isServerThread && serverConfig?.threadFind === true;
    const isThreadFindActive = useThreadFindOpen(activeThreadRef, threadFindEnabled);
    const openThreadFindStable = useStableCallback((threadRef: ScopedThreadRef) => {
-@@ -3961,6 +3998,13 @@ export default function ChatView(props: ChatViewProps) {
+@@ -3972,6 +4009,13 @@ export default function ChatView(props: ChatViewProps) {
    const threadOwesWorkStable = useStableCallback(
      () => hasQueuedTurns || backgroundWorkHoldsCompletion(pendingBackgroundTasks),
    );
@@ -448,7 +448,7 @@ index cb234eaddb524f6f1b1681def1b814dd73986ce0..e5fb11b12947b44c3254ffb9ac33cfb5
    const scrollToEndSummary =
      [
        childInputNow?.waitingLabel ?? null,
-@@ -4282,6 +4326,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4293,6 +4337,7 @@ export default function ChatView(props: ChatViewProps) {
              detailsCardTopInset={isThreadFindActive ? THREAD_FIND_BAR_RESERVED_HEIGHT : 0}
              composerOverlayElement={isDraftHeroState ? null : composerOverlayElement}
              data-chat-workspace-drop-target="true"
@@ -456,7 +456,7 @@ index cb234eaddb524f6f1b1681def1b814dd73986ce0..e5fb11b12947b44c3254ffb9ac33cfb5
              onDragEnter={workspaceFileDropHandlers.onDragEnter}
              onDragOver={workspaceFileDropHandlers.onDragOver}
              onDragLeave={workspaceFileDropHandlers.onDragLeave}
-@@ -4399,6 +4444,13 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4410,6 +4455,13 @@ export default function ChatView(props: ChatViewProps) {
                    displayThreadKey={displayedTimelineKey}
                    announceTurnStatus={!isProviderSubagent}
                    onOpenToolDiff={parentPanel?.openToolDiff ?? onOpenToolDiffStable}
@@ -470,7 +470,7 @@ index cb234eaddb524f6f1b1681def1b814dd73986ce0..e5fb11b12947b44c3254ffb9ac33cfb5
                    {...(canForkInView ? { onForkFromRun: onForkFromRunStable } : {})}
                    onOpenThread={onOpenRelatedThreadStable}
                    subagentRequests={subagentRequests}
-@@ -4419,6 +4471,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4430,6 +4482,7 @@ export default function ChatView(props: ChatViewProps) {
                    timestampFormat={timestampFormat}
                    workspaceRoot={activeWorkspaceRoot}
                    skills={timelineSkills}
@@ -478,7 +478,7 @@ index cb234eaddb524f6f1b1681def1b814dd73986ce0..e5fb11b12947b44c3254ffb9ac33cfb5
                    anchorMessageId={timelineAnchorMessageId}
                    onAnchorReady={onTimelineAnchorReadyStable}
                    onAnchorSizeChanged={onTimelineAnchorSizeChangedStable}
-@@ -4436,7 +4489,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4447,7 +4500,7 @@ export default function ChatView(props: ChatViewProps) {
                  />
                </ThreadWorkspaceMutationIdProvider>
  
@@ -487,7 +487,7 @@ index cb234eaddb524f6f1b1681def1b814dd73986ce0..e5fb11b12947b44c3254ffb9ac33cfb5
                  <ScrollToEndButton
                    bottom={scrollToEndClearance + 4}
                    summary={scrollToEndSummary}
-@@ -4502,6 +4555,31 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4513,6 +4566,31 @@ export default function ChatView(props: ChatViewProps) {
                        onOpenThread={onOpenRelatedThreadStable}
                      />
                      <div className="relative">
@@ -519,7 +519,7 @@ index cb234eaddb524f6f1b1681def1b814dd73986ce0..e5fb11b12947b44c3254ffb9ac33cfb5
                        <ComposerSurface.Shell contextRow={showComposerContextStrip}>
                          <ComposerSurface.Host
                            inert={queuedRunEdit.isSaving}
-@@ -4602,6 +4680,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4613,6 +4691,7 @@ export default function ChatView(props: ChatViewProps) {
                                  }
                                  isPreparingWorktree={isPreparingWorktree && !sendQueuesBehindSetup}
                                  scrollToEndShown={showScrollToBottom && !isThreadFindActive}
@@ -527,7 +527,7 @@ index cb234eaddb524f6f1b1681def1b814dd73986ce0..e5fb11b12947b44c3254ffb9ac33cfb5
                                  bannerItems={
                                    isDraftHeroState || composerBannerItems.length === 0
                                      ? EMPTY_COMPOSER_BANNER_ITEMS
-@@ -4714,7 +4793,10 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4725,7 +4804,10 @@ export default function ChatView(props: ChatViewProps) {
                              )}
                            </div>
                          </ComposerSurface.Host>
@@ -766,7 +766,7 @@ index e129d442f1537910526e2dab2521eff2c83e2529..77ce4d8b6946fbea1bb63181e5631c4f
    useLayoutEffect(() => {
      if (editor) return preserveReadingPosition(editor.view.dom);
 diff --git a/apps/web/src/components/DiffPanel.browser.test.tsx b/apps/web/src/components/DiffPanel.browser.test.tsx
-index 39009ce3624eb4e0862f0120bed4041be58713ed..addda22853fca281281aef658572442ff7ea39cc 100644
+index 465b16d74acab45985554ffa9543b177e854024c..b859a81218a05f5cbd9b45b323d4952033b861bd 100644
 --- a/apps/web/src/components/DiffPanel.browser.test.tsx
 +++ b/apps/web/src/components/DiffPanel.browser.test.tsx
 @@ -28,6 +28,7 @@ import { page, userEvent } from "vite-plus/test/browser";
@@ -9292,7 +9292,7 @@ index 3097e9bd075495b435cbf5e207a0259f8be96a60..317648dce26fcde9879408f4a3d7e98e
      sameOptionalArray(left.anchoredMessages, right.anchoredMessages) &&
      sameOptionalMap(left.attachmentUrlById, right.attachmentUrlById) &&
 diff --git a/apps/web/src/i18n/translations/de.json b/apps/web/src/i18n/translations/de.json
-index fe208937135d576b5a872ce6607a672d7d4e6892..81887632f08a795a77d66a03da4cf3c06e69348d 100644
+index a0f0b5665cab5d32f30fe0b1b2341aa6e4c1c37d..59000f6ca95bcb0b336896742b2ff4c93947cdb2 100644
 --- a/apps/web/src/i18n/translations/de.json
 +++ b/apps/web/src/i18n/translations/de.json
 @@ -1,4 +1,6 @@
@@ -9311,7 +9311,7 @@ index fe208937135d576b5a872ce6607a672d7d4e6892..81887632f08a795a77d66a03da4cf3c0
    "1ed68d1bf9db2d7a": "Keine Aufwandsstufen",
    "c4a614427d045f96": "Abbrechen",
    "b4707ca271ed6492": "Ablehnen",
-@@ -13407,5 +13407,21 @@
+@@ -13408,5 +13408,21 @@
    "bb1270b2126e33f3": ["Auf ", ["count"], " Umgebungen"],
    "7411bdeb7cecff5d": ["Alle anderen Clients auf ", ["environment"], " abmelden?"],
    "a3ba97233cdeb61c": ["Alle anderen Clients auf ", ["count"], " Umgebungen abmelden?"],
@@ -9335,7 +9335,7 @@ index fe208937135d576b5a872ce6607a672d7d4e6892..81887632f08a795a77d66a03da4cf3c0
 +  "4f2eea92d1368cf3": "Bearbeitet"
  }
 diff --git a/apps/web/src/i18n/translations/en.json b/apps/web/src/i18n/translations/en.json
-index 4dff70c253aad0e97dc899e0ef9842a0bbfbaddb..e4dd32e4ae48377924dc93cb3a2c4c113e8979c5 100644
+index 831677ede97c84771909d39cd731284b14244944..03fcd942399870c7e2a3484bd71a07d0bbea05c5 100644
 --- a/apps/web/src/i18n/translations/en.json
 +++ b/apps/web/src/i18n/translations/en.json
 @@ -1,4 +1,6 @@
@@ -9354,7 +9354,7 @@ index 4dff70c253aad0e97dc899e0ef9842a0bbfbaddb..e4dd32e4ae48377924dc93cb3a2c4c11
    "1ed68d1bf9db2d7a": "No effort levels",
    "c4a614427d045f96": "Cancel",
    "b4707ca271ed6492": "Decline",
-@@ -12619,5 +12619,21 @@
+@@ -12620,5 +12620,21 @@
    "bb1270b2126e33f3": ["On ", ["count"], " environments"],
    "7411bdeb7cecff5d": ["Sign out all other clients on ", ["environment"], "?"],
    "a3ba97233cdeb61c": ["Sign out all other clients on ", ["count"], " environments?"],
@@ -9378,7 +9378,7 @@ index 4dff70c253aad0e97dc899e0ef9842a0bbfbaddb..e4dd32e4ae48377924dc93cb3a2c4c11
 +  "4f2eea92d1368cf3": "Edited"
  }
 diff --git a/apps/web/src/i18n/translations/es.json b/apps/web/src/i18n/translations/es.json
-index 54abbff29756e9829cf6368b43d767d843e323d6..c7474354703e83ce044ec9c7bcf543f53151502b 100644
+index 328fd852133d1992989663460932691039de6c7a..a5ad46642380e29ae514b859c1abcdc17f3002c7 100644
 --- a/apps/web/src/i18n/translations/es.json
 +++ b/apps/web/src/i18n/translations/es.json
 @@ -1,4 +1,6 @@
@@ -9397,7 +9397,7 @@ index 54abbff29756e9829cf6368b43d767d843e323d6..c7474354703e83ce044ec9c7bcf543f5
    "1ed68d1bf9db2d7a": "Sin niveles de esfuerzo",
    "c4a614427d045f96": "Cancelar",
    "b4707ca271ed6492": "Rechazar",
-@@ -13153,5 +13153,21 @@
+@@ -13154,5 +13154,21 @@
    "bb1270b2126e33f3": ["En ", ["count"], " entornos"],
    "7411bdeb7cecff5d": ["¿Cerrar la sesión de los demás clientes en ", ["environment"], "?"],
    "a3ba97233cdeb61c": ["¿Cerrar la sesión de los demás clientes en ", ["count"], " entornos?"],
@@ -9421,7 +9421,7 @@ index 54abbff29756e9829cf6368b43d767d843e323d6..c7474354703e83ce044ec9c7bcf543f5
 +  "4f2eea92d1368cf3": "Editado"
  }
 diff --git a/apps/web/src/i18n/translations/fr.json b/apps/web/src/i18n/translations/fr.json
-index 2f1fdccf9002cfcb0ad1b658b1e1c0345a341908..dfe0ad415fa88307e1b92d356a49603320b5e145 100644
+index aa6a67dd9cce79d5047aa21ae74003dd80fc1e45..3d041164f0780c992c8cadd96bcdb3c4d8537426 100644
 --- a/apps/web/src/i18n/translations/fr.json
 +++ b/apps/web/src/i18n/translations/fr.json
 @@ -1,4 +1,6 @@
@@ -9440,7 +9440,7 @@ index 2f1fdccf9002cfcb0ad1b658b1e1c0345a341908..dfe0ad415fa88307e1b92d356a496033
    "1ed68d1bf9db2d7a": "Aucun niveau d’effort",
    "c4a614427d045f96": "Annuler",
    "b4707ca271ed6492": "Refuser",
-@@ -13212,5 +13212,21 @@
+@@ -13213,5 +13213,21 @@
    "bb1270b2126e33f3": ["Sur ", ["count"], " environnements"],
    "7411bdeb7cecff5d": ["Déconnecter tous les autres clients sur ", ["environment"], " ?"],
    "a3ba97233cdeb61c": ["Déconnecter tous les autres clients sur ", ["count"], " environnements ?"],
@@ -9464,7 +9464,7 @@ index 2f1fdccf9002cfcb0ad1b658b1e1c0345a341908..dfe0ad415fa88307e1b92d356a496033
 +  "4f2eea92d1368cf3": "Modifié"
  }
 diff --git a/apps/web/src/i18n/translations/ja.json b/apps/web/src/i18n/translations/ja.json
-index d9cb591d8b5fad50d79165d35169d9de14cefe95..ecd7954b770195b61a1e4efec5b0478e199c6116 100644
+index fa3e86a71f87fe2fbb6644ae3af649e21a20adcd..90c9fa5d8916723318d6c2c7f3b6047d23ca694d 100644
 --- a/apps/web/src/i18n/translations/ja.json
 +++ b/apps/web/src/i18n/translations/ja.json
 @@ -1,4 +1,6 @@
@@ -9483,7 +9483,7 @@ index d9cb591d8b5fad50d79165d35169d9de14cefe95..ecd7954b770195b61a1e4efec5b0478e
    "1ed68d1bf9db2d7a": "推論レベルはありません",
    "c4a614427d045f96": "キャンセル",
    "b4707ca271ed6492": "拒否",
-@@ -11044,7 +11044,7 @@
+@@ -11045,7 +11045,7 @@
    "0ee7299e06421f87": ["「", ["level"], "」を使用"],
    "2521a9e6a981eb30": "テレメトリのレベル",
    "5fbc215fa4304404": "以下のコンピューターからも多く送信",
@@ -9492,7 +9492,7 @@ index d9cb591d8b5fad50d79165d35169d9de14cefe95..ecd7954b770195b61a1e4efec5b0478e
    "16d979b18d797ea4": "すべてに適用",
    "97585565390197f6": "破棄",
    "9d751177d2dfe094": "接続",
-@@ -13235,5 +13235,21 @@
+@@ -13236,5 +13236,21 @@
    "bb1270b2126e33f3": [["count"], " 個の環境"],
    "7411bdeb7cecff5d": [["environment"], " の他のクライアントをすべてサインアウトしますか？"],
    "a3ba97233cdeb61c": [["count"], " 個の環境で他のクライアントをすべてサインアウトしますか？"],
@@ -9516,7 +9516,7 @@ index d9cb591d8b5fad50d79165d35169d9de14cefe95..ecd7954b770195b61a1e4efec5b0478e
 +  "4f2eea92d1368cf3": "編集"
  }
 diff --git a/apps/web/src/i18n/translations/ko.json b/apps/web/src/i18n/translations/ko.json
-index caf3aa2a56c74b14f19ea5bb6e1c8b734b9d5bd6..745dd99ce2390ed5820b77cb444b7af0440a8666 100644
+index 9bb0c7d699af9f1bdd0e53c9476ceda8af85b366..808fa4337f13d29e764e2a1b9b1c6a9a89e62d18 100644
 --- a/apps/web/src/i18n/translations/ko.json
 +++ b/apps/web/src/i18n/translations/ko.json
 @@ -1,4 +1,6 @@
@@ -9535,7 +9535,7 @@ index caf3aa2a56c74b14f19ea5bb6e1c8b734b9d5bd6..745dd99ce2390ed5820b77cb444b7af0
    "1ed68d1bf9db2d7a": "추론 수준 없음",
    "c4a614427d045f96": "취소",
    "b4707ca271ed6492": "거부",
-@@ -12393,5 +12393,21 @@
+@@ -12394,5 +12394,21 @@
    "bb1270b2126e33f3": ["환경 ", ["count"], "개에서"],
    "7411bdeb7cecff5d": [["environment"], "에서 다른 클라이언트를 모두 로그아웃할까요?"],
    "a3ba97233cdeb61c": ["환경 ", ["count"], "개에서 다른 클라이언트를 모두 로그아웃할까요?"],
@@ -9559,7 +9559,7 @@ index caf3aa2a56c74b14f19ea5bb6e1c8b734b9d5bd6..745dd99ce2390ed5820b77cb444b7af0
 +  "4f2eea92d1368cf3": "수정됨"
  }
 diff --git a/apps/web/src/i18n/translations/pl.json b/apps/web/src/i18n/translations/pl.json
-index 78439a2ee4931c236abf4967eab65b2209d3e384..bdee840993d6c812bea8d90779472f4891812d48 100644
+index 574dbe797b118dfe7361681f62b30e50cb17f28b..e9577a6bdbfc2036ffefbe6c98bee5885651182a 100644
 --- a/apps/web/src/i18n/translations/pl.json
 +++ b/apps/web/src/i18n/translations/pl.json
 @@ -1,4 +1,6 @@
@@ -9578,7 +9578,7 @@ index 78439a2ee4931c236abf4967eab65b2209d3e384..bdee840993d6c812bea8d90779472f48
    "1ed68d1bf9db2d7a": "Brak poziomów wysiłku",
    "c4a614427d045f96": "Anuluj",
    "b4707ca271ed6492": "Odrzuć",
-@@ -13978,5 +13978,21 @@
+@@ -13979,5 +13979,21 @@
    "bb1270b2126e33f3": ["W środowiskach: ", ["count"]],
    "7411bdeb7cecff5d": ["Wylogować wszystkich pozostałych klientów na ", ["environment"], "?"],
    "a3ba97233cdeb61c": ["Wylogować wszystkich pozostałych klientów w środowiskach (", ["count"], ")?"],
@@ -9602,7 +9602,7 @@ index 78439a2ee4931c236abf4967eab65b2209d3e384..bdee840993d6c812bea8d90779472f48
 +  "4f2eea92d1368cf3": "Edytowano"
  }
 diff --git a/apps/web/src/i18n/translations/pt-BR.json b/apps/web/src/i18n/translations/pt-BR.json
-index 67f6285d425c3528936d83f9b6f78716df710838..f9e970c0eba098332519982dcec98997ce6f30ff 100644
+index cb60c9b5223a46f37f17726c242e94b114f36627..9d4115b39d0c7f9fa43e865bbbf6430dc4a0ecdc 100644
 --- a/apps/web/src/i18n/translations/pt-BR.json
 +++ b/apps/web/src/i18n/translations/pt-BR.json
 @@ -1,4 +1,6 @@
@@ -9621,7 +9621,7 @@ index 67f6285d425c3528936d83f9b6f78716df710838..f9e970c0eba098332519982dcec98997
    "1ed68d1bf9db2d7a": "Nenhum nível de esforço",
    "c4a614427d045f96": "Cancelar",
    "b4707ca271ed6492": "Recusar",
-@@ -13113,5 +13113,21 @@
+@@ -13114,5 +13114,21 @@
    "bb1270b2126e33f3": ["Em ", ["count"], " ambientes"],
    "7411bdeb7cecff5d": ["Desconectar todos os outros clientes em ", ["environment"], "?"],
    "a3ba97233cdeb61c": ["Desconectar todos os outros clientes em ", ["count"], " ambientes?"],
@@ -9645,7 +9645,7 @@ index 67f6285d425c3528936d83f9b6f78716df710838..f9e970c0eba098332519982dcec98997
 +  "4f2eea92d1368cf3": "Editado"
  }
 diff --git a/apps/web/src/i18n/translations/ru.json b/apps/web/src/i18n/translations/ru.json
-index 8226246aa928b10bb8380abaac4da43ef89c46a6..445c642647f5666d8c2cfe83460f8f0b93507545 100644
+index 2554c8895e2f9def5b04c650ed1e505e144550d6..47ca9a4b5e23946a11c8de042b1cc463119c8a96 100644
 --- a/apps/web/src/i18n/translations/ru.json
 +++ b/apps/web/src/i18n/translations/ru.json
 @@ -1,4 +1,6 @@
@@ -9664,7 +9664,7 @@ index 8226246aa928b10bb8380abaac4da43ef89c46a6..445c642647f5666d8c2cfe83460f8f0b
    "1ed68d1bf9db2d7a": "Нет уровней усилия",
    "c4a614427d045f96": "Отменить",
    "b4707ca271ed6492": "Отклонить",
-@@ -13908,5 +13908,21 @@
+@@ -13909,5 +13909,21 @@
    "bb1270b2126e33f3": ["В средах: ", ["count"]],
    "7411bdeb7cecff5d": ["Выйти на всех остальных клиентах в ", ["environment"], "?"],
    "a3ba97233cdeb61c": ["Выйти на всех остальных клиентах в средах (", ["count"], ")?"],
@@ -9688,7 +9688,7 @@ index 8226246aa928b10bb8380abaac4da43ef89c46a6..445c642647f5666d8c2cfe83460f8f0b
 +  "4f2eea92d1368cf3": "Изменено"
  }
 diff --git a/apps/web/src/i18n/translations/sv.json b/apps/web/src/i18n/translations/sv.json
-index 16aec98a46633cc3ff8884a14cf2f33d8f452266..bc60935decd072df5d16bb221f05af6450376697 100644
+index df0f06746432426ae139ed5b5cc2fdf060de4dc2..b06b934703087ea3ccf5ff7f13e77c89197b9ca7 100644
 --- a/apps/web/src/i18n/translations/sv.json
 +++ b/apps/web/src/i18n/translations/sv.json
 @@ -1,4 +1,6 @@
@@ -9707,7 +9707,7 @@ index 16aec98a46633cc3ff8884a14cf2f33d8f452266..bc60935decd072df5d16bb221f05af64
    "1ed68d1bf9db2d7a": "Inga ansträngningsnivåer",
    "c4a614427d045f96": "Avbryt",
    "b4707ca271ed6492": "Avböj",
-@@ -12893,5 +12893,21 @@
+@@ -12894,5 +12894,21 @@
    "bb1270b2126e33f3": ["På ", ["count"], " miljöer"],
    "7411bdeb7cecff5d": ["Logga ut alla andra klienter på ", ["environment"], "?"],
    "a3ba97233cdeb61c": ["Logga ut alla andra klienter på ", ["count"], " miljöer?"],
@@ -9731,7 +9731,7 @@ index 16aec98a46633cc3ff8884a14cf2f33d8f452266..bc60935decd072df5d16bb221f05af64
 +  "4f2eea92d1368cf3": "Redigerad"
  }
 diff --git a/apps/web/src/i18n/translations/zh.json b/apps/web/src/i18n/translations/zh.json
-index f2ac1d19493dac03a2efdb86afcc498660a18f2b..9cccbcf5769955eeb87c619cc6e37c85e114369a 100644
+index 4d7db833d50bf406db5d2f5adf94eb64f7754969..62dfc4ccf787d8e13fb328db56d3edcb47317755 100644
 --- a/apps/web/src/i18n/translations/zh.json
 +++ b/apps/web/src/i18n/translations/zh.json
 @@ -1,4 +1,6 @@
@@ -9750,7 +9750,7 @@ index f2ac1d19493dac03a2efdb86afcc498660a18f2b..9cccbcf5769955eeb87c619cc6e37c85
    "1ed68d1bf9db2d7a": "没有可选的推理强度",
    "c4a614427d045f96": "取消",
    "b4707ca271ed6492": "拒绝",
-@@ -9992,7 +9992,7 @@
+@@ -9993,7 +9993,7 @@
    "0ee7299e06421f87": ["使用“", ["level"], "”"],
    "2521a9e6a981eb30": "遥测级别",
    "5fbc215fa4304404": "同时从以下位置发送更多",
@@ -9759,7 +9759,7 @@ index f2ac1d19493dac03a2efdb86afcc498660a18f2b..9cccbcf5769955eeb87c619cc6e37c85
    "16d979b18d797ea4": "应用到全部",
    "97585565390197f6": "放弃",
    "9d751177d2dfe094": "连接",
-@@ -12180,5 +12180,21 @@
+@@ -12181,5 +12181,21 @@
    "bb1270b2126e33f3": ["在 ", ["count"], " 个环境上"],
    "7411bdeb7cecff5d": ["退出 ", ["environment"], " 上的其他所有客户端？"],
    "a3ba97233cdeb61c": ["退出 ", ["count"], " 个环境上的其他所有客户端？"],
@@ -9783,7 +9783,7 @@ index f2ac1d19493dac03a2efdb86afcc498660a18f2b..9cccbcf5769955eeb87c619cc6e37c85
 +  "4f2eea92d1368cf3": "已编辑"
  }
 diff --git a/apps/web/src/index.css b/apps/web/src/index.css
-index 4451b61d814efebf4905263439a14067c93ecc34..bfd318d33b5a2d54e7a58166f7527b82e7f9e866 100644
+index b524967b735ef1cc8067203af6cd0a4aa35b45ec..05d846d6efa365b8989f709a9643bdae48a06795 100644
 --- a/apps/web/src/index.css
 +++ b/apps/web/src/index.css
 @@ -1,6 +1,8 @@
@@ -9795,7 +9795,7 @@ index 4451b61d814efebf4905263439a14067c93ecc34..bfd318d33b5a2d54e7a58166f7527b82
  /* The terminal surface builds its DOM with utility classes from the shared package. */
  @source "../../../packages/terminal-ghostty/src";
  
-@@ -2863,6 +2865,11 @@ code {
+@@ -2866,6 +2868,11 @@ code {
    padding: 0.05em 0.25em;
  }
  
@@ -9807,7 +9807,7 @@ index 4451b61d814efebf4905263439a14067c93ecc34..bfd318d33b5a2d54e7a58166f7527b82
  /* Markdown delimiters shown, as editable text, around styled text with the caret in it. */
  .composer-rich-marker {
    color: var(--muted-foreground);
-@@ -3008,9 +3015,7 @@ code {
+@@ -3011,9 +3018,7 @@ code {
    outline: none;
  }
  [data-workspace-keyboard-focus]:focus,
