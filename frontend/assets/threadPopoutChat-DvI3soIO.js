@@ -1,1 +1,0 @@
-import{t as e}from"./ChatView-_pMOT74v.js";import{Nt as t}from"./AttachmentImage-CLFaodzd.js";export{e as ChatView,t as ensurePierreIconSprite};

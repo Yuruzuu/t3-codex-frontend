@@ -1,0 +1,1 @@
+import{n as e}from"./IntegrationsSettings-Bhb4gsMq.js";var t=e;export{t as component};
