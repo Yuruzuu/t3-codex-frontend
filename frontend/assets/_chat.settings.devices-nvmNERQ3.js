@@ -1,1 +1,0 @@
-import{n as e}from"./IntegrationsSettings-BF8bTPAB.js";var t=e;export{t as component};
