@@ -1,0 +1,1 @@
+import{Lb as e}from"./ownerWindow-CL88vSJh.js";var t=e(`minus`,[[`path`,{d:`M5 12h14`,key:`1ays0h`}]]);export{t};

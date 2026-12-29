@@ -39,7 +39,7 @@ index d25a312be10ab0b38546a3a1758d2022b19d3208..f4366ad7d6349cbf51e68d5a020ab2e1
        className={cn("gap-1 text-xs font-normal text-foreground/70 dark:text-muted-foreground")}
      >
 diff --git a/apps/web/src/components/ChatMarkdown.browser.test.tsx b/apps/web/src/components/ChatMarkdown.browser.test.tsx
-index 270de7c85f0524b3c71021f1b69ff9adcf3a3361..9f643924df58a1fecc886ac859a82493507bd9fc 100644
+index db3c4980f06ae4cfc39a87798f88599d0ff786de..ac337abd3a056acc3210e47afae05b0660c2c091 100644
 --- a/apps/web/src/components/ChatMarkdown.browser.test.tsx
 +++ b/apps/web/src/components/ChatMarkdown.browser.test.tsx
 @@ -600,6 +600,21 @@ function buttonsLabelled(container: HTMLElement, label: string) {
@@ -65,7 +65,7 @@ index 270de7c85f0524b3c71021f1b69ff9adcf3a3361..9f643924df58a1fecc886ac859a82493
  
  it("loads a host image through the page's own route when there is no environment", async () => {
 diff --git a/apps/web/src/components/ChatMarkdown.tsx b/apps/web/src/components/ChatMarkdown.tsx
-index 951ab4107e54b822db320fda8b799acffc2db0a5..5191da3f1e6dcfcf2d021024accc7f97244496f0 100644
+index b8d119e67abc9aa330d06102c8dccb828eeafcad..1b493c6384837f4f696f97f35df9ad383f6c9c54 100644
 --- a/apps/web/src/components/ChatMarkdown.tsx
 +++ b/apps/web/src/components/ChatMarkdown.tsx
 @@ -305,6 +305,7 @@ interface ChatMarkdownProps {
@@ -76,7 +76,7 @@ index 951ab4107e54b822db320fda8b799acffc2db0a5..5191da3f1e6dcfcf2d021024accc7f97
    className?: string;
    lineBreaks?: boolean;
    parseRawHtml?: boolean;
-@@ -2581,14 +2582,37 @@ function markdownIslandOptions(state: ChatMarkdownComponentState): MarkdownIslan
+@@ -2582,14 +2583,37 @@ function markdownIslandOptions(state: ChatMarkdownComponentState): MarkdownIslan
    return options;
  }
  
@@ -114,7 +114,7 @@ index 951ab4107e54b822db320fda8b799acffc2db0a5..5191da3f1e6dcfcf2d021024accc7f97
    markdown: MarkdownParseOptions;
    /** The text will not change again; streamed text would only fill the cache with prefixes. */
    cache: boolean;
-@@ -2603,7 +2627,10 @@ const MarkdownSource = memo(function MarkdownSource({
+@@ -2604,7 +2628,10 @@ const MarkdownSource = memo(function MarkdownSource({
    return (
      <ChatMarkdownTextContext value={text}>
        {islandState
@@ -126,7 +126,7 @@ index 951ab4107e54b822db320fda8b799acffc2db0a5..5191da3f1e6dcfcf2d021024accc7f97
          : render.element(entry)}
      </ChatMarkdownTextContext>
    );
-@@ -2650,6 +2677,7 @@ function getFinishedMarkdownElements(
+@@ -2651,6 +2678,7 @@ function getFinishedMarkdownElements(
  function ChatMarkdown({
    text,
    tree,
@@ -134,7 +134,7 @@ index 951ab4107e54b822db320fda8b799acffc2db0a5..5191da3f1e6dcfcf2d021024accc7f97
    className,
    inline = false,
    lineBreaks = false,
-@@ -2676,7 +2704,11 @@ function ChatMarkdown({
+@@ -2677,7 +2705,11 @@ function ChatMarkdown({
    // Streaming re-renders only the last block; offsets for task edits, and extensions that read
    // the whole message, need the whole text.
    const canSplitStreamingBlocks =
@@ -147,7 +147,7 @@ index 951ab4107e54b822db320fda8b799acffc2db0a5..5191da3f1e6dcfcf2d021024accc7f97
    const streamingBlocks = canSplitStreamingBlocks ? splitMarkdownStreamBlocks(text) : null;
    const { componentState, handleCopy, markdownRef, localMediaPreview, closeLocalMediaPreview } =
      useChatMarkdownState(
-@@ -2712,6 +2744,7 @@ function ChatMarkdown({
+@@ -2713,6 +2745,7 @@ function ChatMarkdown({
        <MarkdownSource
          key={0}
          text={text}
@@ -156,7 +156,7 @@ index 951ab4107e54b822db320fda8b799acffc2db0a5..5191da3f1e6dcfcf2d021024accc7f97
          markdown={markdown}
          cache={!props.isStreaming}
 diff --git a/apps/web/src/components/ChatView.browser.test.tsx b/apps/web/src/components/ChatView.browser.test.tsx
-index 12f9faf2a1c69819a7591c6a15d5ea9a7cf87581..e3c4503cc184bd5e71f3165662497be8cfbc921c 100644
+index c8f9e2dfdb2cd6082d8c384c87a3895241c21b9c..737e496844bd8ad667e6764f5698a6f4b34f01ce 100644
 --- a/apps/web/src/components/ChatView.browser.test.tsx
 +++ b/apps/web/src/components/ChatView.browser.test.tsx
 @@ -15,6 +15,7 @@ import {
@@ -220,7 +220,7 @@ index 12f9faf2a1c69819a7591c6a15d5ea9a7cf87581..e3c4503cc184bd5e71f3165662497be8
  it("Enter on an empty prompt resumes an interrupted thread", async () => {
    const history = threadWithHistory("interrupted", 1);
    const interruptedRun = { ...history.runs[0]!, status: "interrupted" as const };
-@@ -1578,7 +1625,10 @@ it("a model picked for an existing thread reaches the server before any message
+@@ -1599,7 +1646,10 @@ it("a model picked for an existing thread reaches the server before any message
      ...threadWithHistory("thread-model-alias", 1),
      modelSelection: { ...stored, model: "gpt-5-codex" },
    };
@@ -232,7 +232,7 @@ index 12f9faf2a1c69819a7591c6a15d5ea9a7cf87581..e3c4503cc184bd5e71f3165662497be8
    await using app = await openApp(`/${ENVIRONMENT_ID}/${thread.id}`);
    await expect.element(page.getByText("Answer 0 for thread-model-pick.")).toBeVisible();
  
-@@ -1586,6 +1636,10 @@ it("a model picked for an existing thread reaches the server before any message
+@@ -1607,6 +1657,10 @@ it("a model picked for an existing thread reaches the server before any message
      dispatchedCommands().filter((command) => command.type === "thread.model-selection.set");
  
    await page.getByRole("button", { name: "GPT-5.4", exact: true }).click();
@@ -243,7 +243,7 @@ index 12f9faf2a1c69819a7591c6a15d5ea9a7cf87581..e3c4503cc184bd5e71f3165662497be8
    await page.getByRole("option", { name: /GPT-5\.5/ }).click();
    await vi.waitFor(() =>
      expect(modelSets()).toEqual([
-@@ -1601,6 +1655,9 @@ it("a model picked for an existing thread reaches the server before any message
+@@ -1622,6 +1676,9 @@ it("a model picked for an existing thread reaches the server before any message
    await app.router.navigate({ href: `/${ENVIRONMENT_ID}/${aliasThread.id}` });
    await expect.element(page.getByText("Answer 0 for thread-model-alias.")).toBeVisible();
    await page.getByRole("button", { name: "GPT-5.4", exact: true }).click();
@@ -253,7 +253,7 @@ index 12f9faf2a1c69819a7591c6a15d5ea9a7cf87581..e3c4503cc184bd5e71f3165662497be8
    await page.getByRole("option", { name: /GPT-5\.4/ }).click();
    await vi.waitFor(() =>
      expect(modelSets().at(-1)).toEqual(
-@@ -1655,8 +1712,10 @@ it("sends a Codex follow-up on a cold Claude thread without compacting first", a
+@@ -1676,8 +1733,10 @@ it("sends a Codex follow-up on a cold Claude thread without compacting first", a
    await expect.element(compactAndSend).toBeVisible();
  
    await page.getByRole("button", { name: "Claude Opus 4.6", exact: true }).click();
@@ -266,7 +266,26 @@ index 12f9faf2a1c69819a7591c6a15d5ea9a7cf87581..e3c4503cc184bd5e71f3165662497be8
    await page.getByRole("option", { name: "GPT-5.4", exact: false }).click();
    await expect.element(page.getByRole("button", { name: "GPT-5.4", exact: true })).toBeVisible();
    await expect.element(compactAndSend).not.toBeInTheDocument();
-@@ -1835,6 +1894,13 @@ it("a tool call's start and finish reach the timeline without rendering the chat
+@@ -1720,14 +1779,16 @@ it("the context meter drops Claude's limit when Codex is picked, before any mess
+   await expect.element(claudeContext).toBeVisible();
+ 
+   await page.getByRole("button", { name: "Claude Opus 4.6", exact: true }).click();
+-  await userEvent.type(page.getByPlaceholder("Search models..."), "GPT-5.4");
++  await page.getByRole("button", { name: /^Select model:/ }).click();
++  await userEvent.type(page.getByPlaceholder("Select model"), "GPT-5.4");
+   await page.getByRole("option", { name: "GPT-5.4", exact: false }).click();
+   await expect.element(page.getByText("Context handoff pending")).toBeVisible();
+   // Using the picker dismissed the details popover.
+   await userEvent.keyboard("{Escape}");
+   await expect.element(toggleDetails).toHaveAttribute("aria-pressed", "false");
+   await toggleDetails.click();
+-  await expect.element(page.getByText("Local checkout", { exact: true })).toBeVisible();
++  const details = page.getByRole("dialog");
++  await expect.element(details.getByText("Local checkout", { exact: true })).toBeVisible();
+   await expect.element(claudeContext).not.toBeInTheDocument();
+ });
+ 
+@@ -1867,6 +1928,13 @@ it("a tool call's start and finish reach the timeline without rendering the chat
        .map((row) => [row.item.id, row.item.status]);
    // The first tool row releases what the open thread still holds; the count starts after it.
    command("warm-up", 2, "running");
@@ -280,7 +299,7 @@ index 12f9faf2a1c69819a7591c6a15d5ea9a7cf87581..e3c4503cc184bd5e71f3165662497be8
    command("warm-up", 2, "completed");
    await vi.waitFor(() => expect(delivered()).toContainEqual(["warm-up", "completed"]));
    const renders = vi.mocked(deriveTimelineWorking);
-@@ -1863,7 +1929,8 @@ it("opening the sidebar sheet with its shortcut closes the composer model picker
+@@ -1895,7 +1963,8 @@ it("opening the sidebar sheet with its shortcut closes the composer model picker
    const trigger = document.querySelector<HTMLElement>("[data-chat-provider-model-picker]");
    if (!trigger) throw new Error("composer model picker trigger missing");
    await userEvent.click(trigger);
@@ -291,7 +310,7 @@ index 12f9faf2a1c69819a7591c6a15d5ea9a7cf87581..e3c4503cc184bd5e71f3165662497be8
  
    await userEvent.keyboard("{ControlOrMeta>}b{/ControlOrMeta}");
 diff --git a/apps/web/src/components/ChatView.tsx b/apps/web/src/components/ChatView.tsx
-index 4b9f3b9008fdc8a7f7df063334d3841036c8d6cc..01b4b2dcb41a3cb5ba0b48facc6383509341c4e2 100644
+index 96536f8caeab978aa1b5f7ea5c4e6bde4e6180fc..155302b7a8a6dea8ed687c1620ce4fed9a605434 100644
 --- a/apps/web/src/components/ChatView.tsx
 +++ b/apps/web/src/components/ChatView.tsx
 @@ -59,6 +59,7 @@ import { useQueuedRunEdit } from "./chat/useQueuedRunEdit";
@@ -302,7 +321,7 @@ index 4b9f3b9008fdc8a7f7df063334d3841036c8d6cc..01b4b2dcb41a3cb5ba0b48facc638350
  import { useProjectScriptEditing } from "./chat/useProjectScriptEditing";
  import {
    ThreadDetailsPanelHost,
-@@ -339,6 +340,7 @@ import { FORK_UNAVAILABLE } from "@t3tools/client-runtime/state/composer-dispatc
+@@ -340,6 +341,7 @@ import { FORK_UNAVAILABLE } from "@t3tools/client-runtime/state/composer-dispatc
  import { environmentThreadDetails, threadEnvironment } from "../state/threads";
  import {
    resolveProviderMentionSkillsForCwd,
@@ -320,15 +339,15 @@ index 4b9f3b9008fdc8a7f7df063334d3841036c8d6cc..01b4b2dcb41a3cb5ba0b48facc638350
  import { hasAvailableCompactionProvider } from "./chat/compaction.logic";
  import {
    deriveLatestContextWindowSnapshot,
-@@ -519,6 +523,7 @@ import {
+@@ -520,6 +524,7 @@ import {
  
  const EMPTY_FEEDBACK_SUBMISSIONS: ReadonlyArray<CodexFeedbackSubmission> = [];
  const EMPTY_PROVIDER_SKILLS: ServerProvider["skills"] = [];
 +const EMPTY_PROVIDER_SLASH_COMMANDS: ServerProvider["slashCommands"] = [];
- const EMPTY_TURN_ITEMS: ThreadStructure["turnItems"] = [];
  const EMPTY_RUNS: ThreadStructure["runs"] = [];
  const EMPTY_AUTO_UPDATE_ENVIRONMENTS: ReadonlyArray<EnvironmentPresentation> = [];
-@@ -1947,6 +1952,7 @@ export default function ChatView(props: ChatViewProps) {
+ const EMPTY_COMPOSER_BANNER_ITEMS: ReadonlyArray<ComposerBannerStackItem> = [];
+@@ -1948,6 +1953,7 @@ export default function ChatView(props: ChatViewProps) {
    const serverWorkRows = useQuietThreadVisibleTurnItems(workRowsRef);
    const serverWorkNodes = useThreadNodes(workRowsRef);
    const timelineEntriesInput = {
@@ -336,7 +355,7 @@ index 4b9f3b9008fdc8a7f7df063334d3841036c8d6cc..01b4b2dcb41a3cb5ba0b48facc638350
      optimisticMessages: optimisticUserMessages,
      anchoredMessages: anchoredTimelineMessages,
      attachmentUrlById: timelineAttachmentUrlById,
-@@ -2139,6 +2145,13 @@ export default function ChatView(props: ChatViewProps) {
+@@ -2140,6 +2146,13 @@ export default function ChatView(props: ChatViewProps) {
    const hasTimelineTopBanner = Boolean(timelineThreadError) || visibleProviderStatus !== null;
    const activeProjectCwd = activeProject?.workspaceRoot ?? null;
    const activeThreadWorktreePath = activeThread?.worktreePath ?? null;
@@ -350,7 +369,7 @@ index 4b9f3b9008fdc8a7f7df063334d3841036c8d6cc..01b4b2dcb41a3cb5ba0b48facc638350
    const activeWorkspaceRoot = activeThreadWorktreePath ?? activeProjectCwd ?? undefined;
    const activeTerminalLaunchContext =
      terminalUiLaunchContext?.threadId === activeThreadId ? terminalUiLaunchContext : null;
-@@ -2374,7 +2387,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -2375,7 +2388,7 @@ export default function ChatView(props: ChatViewProps) {
      chatCanvasStore,
      (state) =>
        resolveChatCanvasModel({
@@ -359,7 +378,7 @@ index 4b9f3b9008fdc8a7f7df063334d3841036c8d6cc..01b4b2dcb41a3cb5ba0b48facc638350
          detailsCardMeasurement: state.detailsCardMeasurement,
          threadRef: detailsCardThread,
          preview: canvasPreview,
-@@ -2752,7 +2765,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -2753,7 +2766,7 @@ export default function ChatView(props: ChatViewProps) {
      !embedded &&
      shouldShowComposerContextStrip({
        isDraftHeroState,
@@ -368,7 +387,7 @@ index 4b9f3b9008fdc8a7f7df063334d3841036c8d6cc..01b4b2dcb41a3cb5ba0b48facc638350
        hasActiveProject: activeProject !== null && !showProviderSubagentBar,
        workspaceModesOffered,
        showEnvironmentIndicator: showComposerEnvironmentIndicator,
-@@ -2850,25 +2863,45 @@ export default function ChatView(props: ChatViewProps) {
+@@ -2851,25 +2864,45 @@ export default function ChatView(props: ChatViewProps) {
      publishComposerOverlayHeightStable,
    ]);
  
@@ -416,7 +435,7 @@ index 4b9f3b9008fdc8a7f7df063334d3841036c8d6cc..01b4b2dcb41a3cb5ba0b48facc638350
      isDraftHeroState,
      publishComposerOverlayHeightStable,
      // oxlint-disable-next-line react/exhaustive-effect-dependencies -- The scroll-to-bottom button changes the overlay's height without resizing the observed node first.
-@@ -2917,6 +2950,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -2918,6 +2951,7 @@ export default function ChatView(props: ChatViewProps) {
      keepFileSurfaceStable,
      moveRightPanelSurfacesStable,
      onOpenToolDiffStable,
@@ -424,7 +443,7 @@ index 4b9f3b9008fdc8a7f7df063334d3841036c8d6cc..01b4b2dcb41a3cb5ba0b48facc638350
      openChangesFromThreadPanelStable,
      openFileSurfaceStable,
      toggleRightPanelMaximizedStable,
-@@ -3384,6 +3418,9 @@ export default function ChatView(props: ChatViewProps) {
+@@ -3398,6 +3432,9 @@ export default function ChatView(props: ChatViewProps) {
    const timelineSkills = activeProviderStatus
      ? resolveProviderMentionSkillsForCwd(activeProviderStatus, gitCwd, retainedSkillMentions)
      : EMPTY_PROVIDER_SKILLS;
@@ -434,7 +453,7 @@ index 4b9f3b9008fdc8a7f7df063334d3841036c8d6cc..01b4b2dcb41a3cb5ba0b48facc638350
    const threadFindEnabled = isServerThread && serverConfig?.threadFind === true;
    const isThreadFindActive = useThreadFindOpen(activeThreadRef, threadFindEnabled);
    const openThreadFindStable = useStableCallback((threadRef: ScopedThreadRef) => {
-@@ -3972,6 +4009,13 @@ export default function ChatView(props: ChatViewProps) {
+@@ -3981,6 +4018,13 @@ export default function ChatView(props: ChatViewProps) {
    const threadOwesWorkStable = useStableCallback(
      () => hasQueuedTurns || backgroundWorkHoldsCompletion(pendingBackgroundTasks),
    );
@@ -448,7 +467,7 @@ index 4b9f3b9008fdc8a7f7df063334d3841036c8d6cc..01b4b2dcb41a3cb5ba0b48facc638350
    const scrollToEndSummary =
      [
        childInputNow?.waitingLabel ?? null,
-@@ -4293,6 +4337,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4302,6 +4346,7 @@ export default function ChatView(props: ChatViewProps) {
              detailsCardTopInset={isThreadFindActive ? THREAD_FIND_BAR_RESERVED_HEIGHT : 0}
              composerOverlayElement={isDraftHeroState ? null : composerOverlayElement}
              data-chat-workspace-drop-target="true"
@@ -456,7 +475,7 @@ index 4b9f3b9008fdc8a7f7df063334d3841036c8d6cc..01b4b2dcb41a3cb5ba0b48facc638350
              onDragEnter={workspaceFileDropHandlers.onDragEnter}
              onDragOver={workspaceFileDropHandlers.onDragOver}
              onDragLeave={workspaceFileDropHandlers.onDragLeave}
-@@ -4410,6 +4455,13 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4419,6 +4464,13 @@ export default function ChatView(props: ChatViewProps) {
                    displayThreadKey={displayedTimelineKey}
                    announceTurnStatus={!isProviderSubagent}
                    onOpenToolDiff={parentPanel?.openToolDiff ?? onOpenToolDiffStable}
@@ -470,7 +489,7 @@ index 4b9f3b9008fdc8a7f7df063334d3841036c8d6cc..01b4b2dcb41a3cb5ba0b48facc638350
                    {...(canForkInView ? { onForkFromRun: onForkFromRunStable } : {})}
                    onOpenThread={onOpenRelatedThreadStable}
                    subagentRequests={subagentRequests}
-@@ -4430,6 +4482,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4439,6 +4491,7 @@ export default function ChatView(props: ChatViewProps) {
                    timestampFormat={timestampFormat}
                    workspaceRoot={activeWorkspaceRoot}
                    skills={timelineSkills}
@@ -478,7 +497,7 @@ index 4b9f3b9008fdc8a7f7df063334d3841036c8d6cc..01b4b2dcb41a3cb5ba0b48facc638350
                    anchorMessageId={timelineAnchorMessageId}
                    onAnchorReady={onTimelineAnchorReadyStable}
                    onAnchorSizeChanged={onTimelineAnchorSizeChangedStable}
-@@ -4447,7 +4500,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4456,7 +4509,7 @@ export default function ChatView(props: ChatViewProps) {
                  />
                </ThreadWorkspaceMutationIdProvider>
  
@@ -487,7 +506,7 @@ index 4b9f3b9008fdc8a7f7df063334d3841036c8d6cc..01b4b2dcb41a3cb5ba0b48facc638350
                  <ScrollToEndButton
                    bottom={scrollToEndClearance + 4}
                    summary={scrollToEndSummary}
-@@ -4513,6 +4566,31 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4522,6 +4575,31 @@ export default function ChatView(props: ChatViewProps) {
                        onOpenThread={onOpenRelatedThreadStable}
                      />
                      <div className="relative">
@@ -519,7 +538,7 @@ index 4b9f3b9008fdc8a7f7df063334d3841036c8d6cc..01b4b2dcb41a3cb5ba0b48facc638350
                        <ComposerSurface.Shell contextRow={showComposerContextStrip}>
                          <ComposerSurface.Host
                            inert={queuedRunEdit.isSaving}
-@@ -4613,6 +4691,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4622,6 +4700,7 @@ export default function ChatView(props: ChatViewProps) {
                                  }
                                  isPreparingWorktree={isPreparingWorktree && !sendQueuesBehindSetup}
                                  scrollToEndShown={showScrollToBottom && !isThreadFindActive}
@@ -527,7 +546,7 @@ index 4b9f3b9008fdc8a7f7df063334d3841036c8d6cc..01b4b2dcb41a3cb5ba0b48facc638350
                                  bannerItems={
                                    isDraftHeroState || composerBannerItems.length === 0
                                      ? EMPTY_COMPOSER_BANNER_ITEMS
-@@ -4725,7 +4804,10 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4734,7 +4813,10 @@ export default function ChatView(props: ChatViewProps) {
                              )}
                            </div>
                          </ComposerSurface.Host>
@@ -690,7 +709,7 @@ index b396aef11b19310c588f5870db3902ecc9287507..51b3839d159ede46082072bd2eb32daf
    await act(async () => {
      const node = editor.view.dom.querySelector("p")?.firstChild;
 diff --git a/apps/web/src/components/ComposerPromptEditorTiptap.tsx b/apps/web/src/components/ComposerPromptEditorTiptap.tsx
-index e129d442f1537910526e2dab2521eff2c83e2529..77ce4d8b6946fbea1bb63181e5631c4f9562d8a7 100644
+index 43c7cbd01ce9b8dfdf238706b35908f3ed8bf57c..eb2a560daf3478485a70a8a8ef1c672a51548796 100644
 --- a/apps/web/src/components/ComposerPromptEditorTiptap.tsx
 +++ b/apps/web/src/components/ComposerPromptEditorTiptap.tsx
 @@ -75,6 +75,7 @@ import {
@@ -1103,10 +1122,10 @@ index f91b8135febd30cfd60c05fa1fef3f1c48c88960..393db328ee72e0cb06c575758b518c92
            } as CSSProperties
          }
 diff --git a/apps/web/src/components/chat/ChatComposer.tsx b/apps/web/src/components/chat/ChatComposer.tsx
-index a94ad8940b92cf68435a1c94aa2862fb222c2da2..323228c2639c0462ae4dc05ced090042c5500609 100644
+index b3e877739494ff8195f747bbc5c995d33634130d..2382ed0cb794fcfe321af51b7750d70a8546dfa7 100644
 --- a/apps/web/src/components/chat/ChatComposer.tsx
 +++ b/apps/web/src/components/chat/ChatComposer.tsx
-@@ -127,6 +127,7 @@ import {
+@@ -128,6 +128,7 @@ import {
    type ComposerTrigger,
    type ComposerSubmissionIntent,
    collapseExpandedComposerCursor,
@@ -1114,7 +1133,7 @@ index a94ad8940b92cf68435a1c94aa2862fb222c2da2..323228c2639c0462ae4dc05ced090042
    composerSubmissionIntentForKey,
    sendAndNextChordMeanings,
    composerStateAtPromptEnd,
-@@ -183,6 +184,7 @@ import { ReadAloudBar } from "./ReadAloudBar";
+@@ -184,6 +185,7 @@ import { ReadAloudBar } from "./ReadAloudBar";
  import { composerMainSurfaceClassName } from "./ComposerSurface";
  import { CollapsedComposerPromptPreview } from "./CollapsedComposerPromptPreview";
  import { ComposerBannerStack, type ComposerBannerStackItem } from "./ComposerBannerStack";
@@ -1122,7 +1141,7 @@ index a94ad8940b92cf68435a1c94aa2862fb222c2da2..323228c2639c0462ae4dc05ced090042
  import {
    attachmentsToReleaseOnUploadCapabilityLoss,
    classifyComposerAttachmentFile,
-@@ -338,7 +340,7 @@ import {
+@@ -341,7 +343,7 @@ import {
    type ComposerPromptHistoryPosition,
  } from "./composerPromptHistory";
  import { usePendingUserInputDraft } from "./usePendingThreadRequests";
@@ -1131,7 +1150,7 @@ index a94ad8940b92cf68435a1c94aa2862fb222c2da2..323228c2639c0462ae4dc05ced090042
  import {
    composerRunsDraftLocally,
    resolveComposerDispatchMode,
-@@ -552,6 +554,7 @@ export interface ChatComposerProps {
+@@ -556,6 +558,7 @@ export interface ChatComposerProps {
    isPreparingWorktree: boolean;
    canSteer: boolean;
    bannerItems: readonly ComposerBannerStackItem[];
@@ -1139,7 +1158,7 @@ index a94ad8940b92cf68435a1c94aa2862fb222c2da2..323228c2639c0462ae4dc05ced090042
    /** The Scroll to end button is showing just above the composer, where the level pill floats. */
    scrollToEndShown?: boolean;
    resumeCompactionTokens: number | null;
-@@ -600,7 +603,7 @@ export interface ChatComposerProps {
+@@ -604,7 +607,7 @@ export interface ChatComposerProps {
    pullRequestRepository: string | null;
    threadPullRequests: ReadonlyArray<ThreadPullRequestLink> | undefined;
    onComposerOverlayHeightChange: (height: number) => void;
@@ -1148,7 +1167,7 @@ index a94ad8940b92cf68435a1c94aa2862fb222c2da2..323228c2639c0462ae4dc05ced090042
    permissionsShownInStrip: boolean;
  
    promptRef: React.RefObject<string>;
-@@ -1165,6 +1168,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -1169,6 +1172,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
      activePendingProgress?.activeQuestion?.multiSelect === true &&
      activePendingProgress.activeQuestion.required === true &&
      activePendingProgress.activeQuestion.minSelections !== undefined;
@@ -1156,7 +1175,7 @@ index a94ad8940b92cf68435a1c94aa2862fb222c2da2..323228c2639c0462ae4dc05ced090042
    const storeKey = useAtomCommand(serverEnvironment.storePastedSecret, {
      label: "store pasted secret",
      // Failure causes can contain the key.
-@@ -1393,6 +1397,15 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -1397,6 +1401,15 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
    const selectedProviderSlashCommands = selectedProviderStatus
      ? resolveProviderSlashCommandsForCwd(selectedProviderStatus, gitCwd)
      : NO_PROVIDER_SLASH_COMMANDS;
@@ -1172,7 +1191,7 @@ index a94ad8940b92cf68435a1c94aa2862fb222c2da2..323228c2639c0462ae4dc05ced090042
    const { refresh: refreshWorkspaceSnapshotOnTyping, scanning: workspaceSkillsScanning } =
      useProviderWorkspaceSnapshotRefresh({
        environmentId,
-@@ -1599,7 +1612,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -1603,7 +1616,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
      sideChatAvailable: props.sideChatAvailable === true,
      sideChatDisabledReason: props.sideChatDisabledReason ?? null,
      forkAvailable: props.onForkLatest !== undefined,
@@ -1181,7 +1200,7 @@ index a94ad8940b92cf68435a1c94aa2862fb222c2da2..323228c2639c0462ae4dc05ced090042
      freshSessionAvailable: props.onFreshSession !== undefined,
      compactSlashCommandAvailable,
      slashCommandAtPromptStart,
-@@ -5046,9 +5059,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -5085,9 +5098,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
        <ComposerAttachButton
          onOpenPicker={() => composerAttachInputRef.current?.click()}
          onPickFolder={canPickLocalFolder ? pickComposerFolderStable : undefined}
@@ -1192,7 +1211,7 @@ index a94ad8940b92cf68435a1c94aa2862fb222c2da2..323228c2639c0462ae4dc05ced090042
        />
      ) : null;
    // Resolved outside the footer's JSX: inline, the prompt becomes a dependency of the whole footer and every typed character rebuilds it.
-@@ -5143,6 +5154,12 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -5182,6 +5193,12 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
        <ComposerBanner.Dock>
          <ComposerBanner.Column>
            <ComposerBannerStack items={shelfItems} />
@@ -1205,7 +1224,7 @@ index a94ad8940b92cf68435a1c94aa2862fb222c2da2..323228c2639c0462ae4dc05ced090042
            <ReadAloudBar />
            {showComposerTopDrawer ? (
              <ComposerBanner.Attachment>
-@@ -5194,9 +5211,21 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -5233,9 +5250,21 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
            <div
              ref={composerSurfaceRef}
              data-chat-composer-surface="true"
@@ -1228,7 +1247,7 @@ index a94ad8940b92cf68435a1c94aa2862fb222c2da2..323228c2639c0462ae4dc05ced090042
                "in-data-[thread-context-over]:bg-accent/45 in-data-[thread-context-over]:ring-1 in-data-[thread-context-over]:ring-inset in-data-[thread-context-over]:ring-primary/70",
                isDragOverComposer ? "bg-accent/45 ring-1 ring-inset ring-primary/70" : null,
                projectSelectionRequired ? "opacity-75" : null,
-@@ -5297,11 +5326,14 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -5336,11 +5365,14 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                  };
                }}
                data-chat-composer-body="true"
@@ -1248,7 +1267,7 @@ index a94ad8940b92cf68435a1c94aa2862fb222c2da2..323228c2639c0462ae4dc05ced090042
              >
                {isStashMenuOpen && !composerMenuOpen && (
                  <ComposerCommandMenuLayer anchor={composerMenuAnchor} canOverflowTop>
-@@ -5368,6 +5400,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -5407,6 +5439,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                </div>
  
                <div
@@ -1256,7 +1275,7 @@ index a94ad8940b92cf68435a1c94aa2862fb222c2da2..323228c2639c0462ae4dc05ced090042
                  className={cn(
                    "relative transition-opacity duration-150",
                    composerSendHeld && "opacity-65",
-@@ -5409,7 +5442,11 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -5448,7 +5481,11 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                      buildContextClipboardFragment={buildContextClipboardFragmentStable}
                      importContextFragment={importContextFragmentStable}
                      skills={selectedProviderSkills}
@@ -1269,7 +1288,7 @@ index a94ad8940b92cf68435a1c94aa2862fb222c2da2..323228c2639c0462ae4dc05ced090042
                      onChange={onPromptChangeStable}
                      onCommandKeyDown={onComposerCommandKeyStable}
                      onPageScrollKeyDown={onPageScrollKeyDown}
-@@ -5534,7 +5571,11 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -5573,7 +5610,11 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                      "hidden sm:flex",
                  )}
                >
@@ -1282,7 +1301,7 @@ index a94ad8940b92cf68435a1c94aa2862fb222c2da2..323228c2639c0462ae4dc05ced090042
                  {keys.length > 0 ? (
                    <Button
                      type="button"
-@@ -5559,7 +5600,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -5598,7 +5639,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                      ref={attachExpandedComposerControls}
                      data-chat-composer-controls="footer"
                      data-chat-composer-footer-controls="true"
@@ -2192,10 +2211,10 @@ index 0000000000000000000000000000000000000000..3ce37b5c6f825d8bbfc9910fe7d0021d
 +  );
 +}
 diff --git a/apps/web/src/components/chat/ComposerAttachmentStrip.tsx b/apps/web/src/components/chat/ComposerAttachmentStrip.tsx
-index 35ec2c15bb6216625c0f6cd566c452ff7b28202e..fcb7fc330a608d5b5cd68fcac72444d9add750b7 100644
+index 72d1dc6510b8779fb34917ba8118589a9a4ee51d..32409f6c7aa0f3bde7c350546241aa5e0448669c 100644
 --- a/apps/web/src/components/chat/ComposerAttachmentStrip.tsx
 +++ b/apps/web/src/components/chat/ComposerAttachmentStrip.tsx
-@@ -15,7 +15,7 @@ import {
+@@ -16,7 +16,7 @@ import {
    FolderIcon,
    ImageIcon,
    KeyRoundIcon,
@@ -2204,7 +2223,7 @@ index 35ec2c15bb6216625c0f6cd566c452ff7b28202e..fcb7fc330a608d5b5cd68fcac72444d9
    PlayIcon,
    XIcon,
  } from "lucide-react";
-@@ -867,7 +867,7 @@ export function ComposerAttachButton({
+@@ -874,7 +874,7 @@ export function ComposerAttachButton({
  }) {
    const gt = useGT();
    // The clip's weight sits in its upper loop; 1px down reads as centered on the row.
@@ -3185,13 +3204,13 @@ index 1c9b0d39de0083036e433011a580a5474ffb72e9..172a89652c6d982b2cafc0fc66cd53d3
    await press("ArrowRight");
    expect(popoutWindow.document.activeElement?.getAttribute("aria-label")).toBe("Full access");
 diff --git a/apps/web/src/components/chat/ComposerSpeechButton.tsx b/apps/web/src/components/chat/ComposerSpeechButton.tsx
-index 818c91296eb89e369b2dc7bce1602504a3538248..9e085e46cedd8ef91c2ac7029a9a8104f2f2ca79 100644
+index 2992101da7bd849653f8e64d4e49b1d168880d69..ddfa0473eb16f915166e367bb0bf7ffc13f5a70d 100644
 --- a/apps/web/src/components/chat/ComposerSpeechButton.tsx
 +++ b/apps/web/src/components/chat/ComposerSpeechButton.tsx
-@@ -141,6 +141,7 @@ function ComposerSpeechButton(props: SpeechControlsProps) {
-           type="button"
-           size={props.size === "compact" ? "icon-xs" : "icon-sm"}
-           variant="ghost"
+@@ -144,6 +144,7 @@ function ComposerSpeechButton(props: SpeechControlsProps) {
+             props.size === "compact" ? "icon-xs" : props.floatingStatus ? "icon-pill" : "icon-sm"
+           }
+           variant={recording ? "secondary" : "ghost"}
 +          data-composer-microphone
            aria-label={label}
            aria-busy={!idle && !recording ? true : undefined}
@@ -3637,7 +3656,7 @@ index 8370d99b1258d9195ac891b696e4e0aeaee37d68..5ffc7d4606f0f830be40c7983aba4fb9
    const brandIcon = sourceControlHostIcon(host);
    const faviconUrl = brandIcon ? null : faviconUrlForOrigin(`https://${host}`);
 diff --git a/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx b/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
-index a9c4af53ac4596ded24b9eb1a9db6e4df0513e9e..43eaaf31fa8da3bc09ecbf312ebbc4457f1ce397 100644
+index c46b08a288f0ddeff60ba790e53d3e716035ad35..41cbc1bf8ce32ea7853a435643ce9407da5496b5 100644
 --- a/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
 +++ b/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
 @@ -15,7 +15,10 @@ import {
@@ -4071,7 +4090,7 @@ index a9c4af53ac4596ded24b9eb1a9db6e4df0513e9e..43eaaf31fa8da3bc09ecbf312ebbc445
    });
  
    it("shows the absolute path once in an expanded missing-file error", async () => {
-@@ -1045,6 +1436,71 @@ describe("MessagesTimeline work rows", () => {
+@@ -1050,6 +1441,71 @@ describe("MessagesTimeline work rows", () => {
      expect(consoleError).not.toHaveBeenCalled();
    });
  
@@ -4143,7 +4162,7 @@ index a9c4af53ac4596ded24b9eb1a9db6e4df0513e9e..43eaaf31fa8da3bc09ecbf312ebbc445
    it("shows empty answers to a question in the row and its details", async () => {
      setup();
      await using screen = await renderTimeline(
-@@ -2550,6 +3006,58 @@ describe("MessagesTimeline thread find", () => {
+@@ -2572,6 +3028,58 @@ describe("MessagesTimeline thread find", () => {
    });
  });
  
@@ -4202,7 +4221,7 @@ index a9c4af53ac4596ded24b9eb1a9db6e4df0513e9e..43eaaf31fa8da3bc09ecbf312ebbc445
  describe("compact reasoning math", () => {
    it.each([
      [
-@@ -2900,6 +3408,53 @@ it("keeps concurrent approvals actionable outside collapsed work and restores se
+@@ -2922,6 +3430,53 @@ it("keeps concurrent approvals actionable outside collapsed work and restores se
    await expect.element(screen.getByText("Open the current tab", { exact: true })).toBeVisible();
  });
  
@@ -4897,7 +4916,7 @@ index db806dc3352b4a300a1ed945b30d864a4bf42f25..d2a31db4bc00d0d86f5781df5ded72c2
              isExpandedToolGroup
                ? "group-content"
 diff --git a/apps/web/src/components/chat/ModelListRow.tsx b/apps/web/src/components/chat/ModelListRow.tsx
-index b1df47d51e0af36d956215830b6a247a9c0ee6ce..80b522dd900fc00e093040c389cfad7798d5ac5a 100644
+index bf54e9c5bc8fca4e9958249c887f4eb7333998d0..19c53b4aa2670baef8a164e9e3c5e085ae840f9f 100644
 --- a/apps/web/src/components/chat/ModelListRow.tsx
 +++ b/apps/web/src/components/chat/ModelListRow.tsx
 @@ -2,7 +2,7 @@ import type { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/
@@ -4918,7 +4937,7 @@ index b1df47d51e0af36d956215830b6a247a9c0ee6ce..80b522dd900fc00e093040c389cfad77
    index: number;
    slug: string;
    name: string;
-@@ -45,6 +47,9 @@ export const ModelListRow = memo(function ModelListRow(props: {
+@@ -47,6 +49,9 @@ export const ModelListRow = memo(function ModelListRow(props: {
      subProvider: props.subProvider,
    };
  
@@ -4928,10 +4947,11 @@ index b1df47d51e0af36d956215830b6a247a9c0ee6ce..80b522dd900fc00e093040c389cfad77
    const row = (
      <ComboboxItem
        hideIndicator
-@@ -59,19 +64,21 @@ export const ModelListRow = memo(function ModelListRow(props: {
+@@ -60,20 +65,21 @@ export const ModelListRow = memo(function ModelListRow(props: {
+           "data-disabled:pointer-events-auto data-disabled:cursor-not-allowed",
        )}
      >
-       {/* One row shape in every tab: the logo names the provider, so Favorites needs no second line. */}
+-      {/* The logo names the provider; only a sub-provider needs a second line. */}
 -      <ProviderInstanceIcon
 -        driverKind={props.driverKind}
 -        displayName={props.providerDisplayName}
@@ -4963,27 +4983,30 @@ index b1df47d51e0af36d956215830b6a247a9c0ee6ce..80b522dd900fc00e093040c389cfad77
        <div className="min-w-0 flex-1 text-left">
          <div className="flex min-w-0 items-center gap-2">
            <div
-@@ -79,14 +86,16 @@ export const ModelListRow = memo(function ModelListRow(props: {
+@@ -81,17 +87,19 @@ export const ModelListRow = memo(function ModelListRow(props: {
              // Names the row in full on hover only when it is cut off.
              onPointerEnter={(event) => {
                const name = event.currentTarget;
--              name.title = name.scrollWidth > name.clientWidth ? getDisplayModelName(model) : "";
-+              name.title = name.scrollWidth > name.clientWidth ? displayName : "";
+-              name.title = name.scrollHeight > name.clientHeight ? getDisplayModelName(model) : "";
++              name.title = name.scrollHeight > name.clientHeight ? displayName : "";
              }}
            >
 -            {getDisplayModelName(model)}
 +            {displayName}
              {/* The logo is decorative, so name the provider for screen readers. */}
-             <span className="sr-only">, {props.providerDisplayName}</span>
+             <span className="sr-only">
+               , {props.providerDisplayName}
+               {props.subProvider && !props.showSubProvider ? `, ${props.subProvider}` : null}
+             </span>
            </div>
 -          {props.isSelected ? <CheckIcon className="size-3.5 shrink-0" aria-hidden="true" /> : null}
 +          {props.isSelected && !props.compact ? (
 +            <CheckIcon className="size-3.5 shrink-0" aria-hidden="true" />
 +          ) : null}
-           {props.subProvider ? (
-             <span className="min-w-0 shrink truncate text-xs text-muted-foreground/70">
-               {props.subProvider}
-@@ -116,7 +125,10 @@ export const ModelListRow = memo(function ModelListRow(props: {
+           {props.showNewBadge ? (
+             <span
+               className="shrink-0 rounded border border-update/35 bg-update/15 px-0.5 py-px text-3xs font-bold uppercase leading-none tracking-wide text-update-foreground"
+@@ -121,7 +129,10 @@ export const ModelListRow = memo(function ModelListRow(props: {
          ) : null}
        </div>
  
@@ -4995,7 +5018,7 @@ index b1df47d51e0af36d956215830b6a247a9c0ee6ce..80b522dd900fc00e093040c389cfad77
          <SharedTooltipTrigger
            render={
              <Button
-@@ -147,6 +159,13 @@ export const ModelListRow = memo(function ModelListRow(props: {
+@@ -152,6 +163,13 @@ export const ModelListRow = memo(function ModelListRow(props: {
          />
          {props.jumpLabel ? <Kbd>{props.jumpLabel}</Kbd> : null}
        </div>
@@ -5010,7 +5033,7 @@ index b1df47d51e0af36d956215830b6a247a9c0ee6ce..80b522dd900fc00e093040c389cfad77
    );
  
 diff --git a/apps/web/src/components/chat/ModelPickerContent.tsx b/apps/web/src/components/chat/ModelPickerContent.tsx
-index 7fce66c2cd3ba4604ad9b824ece4f398582d9a00..e979fa717ca3c702275e10e550839532a8eafda1 100644
+index f0981841f8129e59f92e751d5a88c81fe3546b1a..6efe3171ee13a4a98e1fd0e1f88836ff44e5f7fc 100644
 --- a/apps/web/src/components/chat/ModelPickerContent.tsx
 +++ b/apps/web/src/components/chat/ModelPickerContent.tsx
 @@ -26,7 +26,7 @@ import {
@@ -5022,7 +5045,7 @@ index 7fce66c2cd3ba4604ad9b824ece4f398582d9a00..e979fa717ca3c702275e10e550839532
  import { ModelListRow } from "./ModelListRow";
  import { ModelPickerSidebar } from "./ModelPickerSidebar";
  import { useProviderWorkspaceSnapshotRefresh } from "./useProviderWorkspaceSnapshotRefresh";
-@@ -368,10 +368,11 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
+@@ -369,10 +369,11 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
    onInstanceModelChange: (instanceId: ProviderInstanceId, model: string) => void;
    /** The owning popup moves focus here when it opens (its `initialFocus`). */
    searchInputRef: RefObject<HTMLInputElement | null>;
@@ -5035,7 +5058,7 @@ index 7fce66c2cd3ba4604ad9b824ece4f398582d9a00..e979fa717ca3c702275e10e550839532
    /** Closes the list column, inside the popup's fixed height. */
    listFooter?: ReactNode;
    onAddProvider?: () => void;
-@@ -441,19 +442,34 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
+@@ -442,19 +443,34 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
        activeEntry,
        modelOptionsByInstance.get(props.activeInstanceId) ?? [],
      );
@@ -5072,7 +5095,7 @@ index 7fce66c2cd3ba4604ad9b824ece4f398582d9a00..e979fa717ca3c702275e10e550839532
            (modelOptionsByInstance.get(favorite.provider) ?? []).some(
              (option) =>
                option.slug === favorite.model &&
-@@ -504,6 +520,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
+@@ -505,6 +521,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
  
    const handleSelectInstance = (instanceId: ProviderInstanceId | "favorites") => {
      setSelectedInstanceId(instanceId);
@@ -5080,7 +5103,7 @@ index 7fce66c2cd3ba4604ad9b824ece4f398582d9a00..e979fa717ca3c702275e10e550839532
      // Focusing the search on touch raises the on-screen keyboard on every provider tap.
      if (view.matchMedia("(pointer: coarse)").matches) return;
      view.requestAnimationFrame(() => {
-@@ -562,20 +579,6 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
+@@ -563,20 +580,6 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
      terminalOpen: props.terminalOpen,
      modelPickerOpen: true,
    } as const;
@@ -5101,7 +5124,7 @@ index 7fce66c2cd3ba4604ad9b824ece4f398582d9a00..e979fa717ca3c702275e10e550839532
    const selectableUnavailableInstanceIds = (() => {
      const instanceIds = new Set<ProviderInstanceId>();
      if (activeInstanceHasSelectableUnavailableModel) {
-@@ -703,7 +706,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
+@@ -708,7 +711,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
      }
      return [...available, ...disabled];
    })();
@@ -5110,7 +5133,7 @@ index 7fce66c2cd3ba4604ad9b824ece4f398582d9a00..e979fa717ca3c702275e10e550839532
    const instanceOrder = instanceEntries.map((entry) => entry.instanceId);
  
    const filteredModels = (() => {
-@@ -921,6 +924,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
+@@ -926,6 +929,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
        event.repeat ||
        event.isComposing ||
        event.keyCode === 229 ||
@@ -5118,7 +5141,7 @@ index 7fce66c2cd3ba4604ad9b824ece4f398582d9a00..e979fa717ca3c702275e10e550839532
        isCommandPaletteOpen(view)
      ) {
        return;
-@@ -940,7 +944,6 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
+@@ -945,7 +949,6 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
          disabledInstanceIds: lockedDisabledInstanceIds,
          selectableUnavailableInstanceIds,
        });
@@ -5126,7 +5149,7 @@ index 7fce66c2cd3ba4604ad9b824ece4f398582d9a00..e979fa717ca3c702275e10e550839532
        handleSelectInstance(next);
        announce(
          next === "favorites" ? gt`Favorites` : (entryByInstanceId.get(next)?.displayName ?? next),
-@@ -979,7 +982,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
+@@ -984,7 +987,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
          ref={pickerContentRef}
          className={cn(
            "relative flex w-screen max-w-90 flex-row overflow-hidden",
@@ -5135,7 +5158,7 @@ index 7fce66c2cd3ba4604ad9b824ece4f398582d9a00..e979fa717ca3c702275e10e550839532
          )}
          // Docked, the popup sets the height; a minimum here would overflow short windows.
          style={
-@@ -1066,98 +1069,125 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
+@@ -1071,98 +1074,125 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
                showSidebar && "border-l border-border/70",
              )}
            >
@@ -5345,7 +5368,7 @@ index 7fce66c2cd3ba4604ad9b824ece4f398582d9a00..e979fa717ca3c702275e10e550839532
              <ModelPickerList
                listRef={modelListRef}
                itemKeys={filteredItemKeys}
-@@ -1234,6 +1264,8 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
+@@ -1239,6 +1269,8 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
                  return (
                    <ModelListRow
                      key={modelKey}
@@ -5355,7 +5378,7 @@ index 7fce66c2cd3ba4604ad9b824ece4f398582d9a00..e979fa717ca3c702275e10e550839532
                      slug={model.slug}
                      name={model.name}
 diff --git a/apps/web/src/components/chat/ProviderModelPicker.tsx b/apps/web/src/components/chat/ProviderModelPicker.tsx
-index 58a4b7608c0d0bde9946b786c51dfe3cd733012c..d7e2fc02d8143a562cd9bc433825a182ff916be6 100644
+index 9494283aa24b8ca464363d6ba587c8718f0cdae2..632de5d1c07113883d3e10c3b62e3b4ec4eb99c7 100644
 --- a/apps/web/src/components/chat/ProviderModelPicker.tsx
 +++ b/apps/web/src/components/chat/ProviderModelPicker.tsx
 @@ -14,6 +14,9 @@ import {
@@ -5412,7 +5435,7 @@ index 58a4b7608c0d0bde9946b786c51dfe3cd733012c..d7e2fc02d8143a562cd9bc433825a182
  
  export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
    environmentId: EnvironmentId | null;
-@@ -125,16 +139,14 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
+@@ -126,16 +140,14 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
    onAddProvider?: () => void;
    getModelDisabledReason?: (instanceId: ProviderInstanceId, model: string) => string | null;
    onInstanceModelChange: (instanceId: ProviderInstanceId, model: string) => void;
@@ -5431,7 +5454,7 @@ index 58a4b7608c0d0bde9946b786c51dfe3cd733012c..d7e2fc02d8143a562cd9bc433825a182
    effortColumn?: ReactNode;
    footer?: ReactNode;
  }) {
-@@ -161,10 +173,16 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
+@@ -162,10 +174,16 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
    const searchInputRef = useRef<HTMLInputElement>(null);
    const triggerRef = useRef<HTMLButtonElement>(null);
    const popupRef = useRef<HTMLDivElement | null>(null);
@@ -5448,7 +5471,7 @@ index 58a4b7608c0d0bde9946b786c51dfe3cd733012c..d7e2fc02d8143a562cd9bc433825a182
  
    const activeEntry =
      props.instanceEntries.find((entry) => entry.instanceId === props.activeInstanceId) ?? null;
-@@ -205,34 +223,30 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
+@@ -206,34 +224,30 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
      }
    };
  
@@ -5506,7 +5529,7 @@ index 58a4b7608c0d0bde9946b786c51dfe3cd733012c..d7e2fc02d8143a562cd9bc433825a182
    };
  
    const handleInstanceModelChange = (instanceId: ProviderInstanceId, model: string) => {
-@@ -242,8 +256,7 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
+@@ -243,8 +257,7 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
        setIsMenuOpen(false);
        return;
      }
@@ -5516,7 +5539,7 @@ index 58a4b7608c0d0bde9946b786c51dfe3cd733012c..d7e2fc02d8143a562cd9bc433825a182
    };
  
    const shortcutLabel = props.keybindings
-@@ -303,7 +316,30 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
+@@ -301,7 +314,30 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
      .filter(Boolean)
      .join(" · ");
  
@@ -5548,7 +5571,7 @@ index 58a4b7608c0d0bde9946b786c51dfe3cd733012c..d7e2fc02d8143a562cd9bc433825a182
    const triggerTextProps = {
      className: cn(
        "min-w-0 flex-1 overflow-hidden truncate",
-@@ -353,7 +389,8 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
+@@ -351,7 +387,8 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
        {...(docked
          ? {
              docked,
@@ -5558,7 +5581,7 @@ index 58a4b7608c0d0bde9946b786c51dfe3cd733012c..d7e2fc02d8143a562cd9bc433825a182
              // Inside the fixed height, so switching to or from a ChatGPT plan never resizes it.
              ...(props.selectedModels === undefined
                ? { listFooter: <ChatGptSharingControl provider={activeEntry?.snapshot ?? null} /> }
-@@ -371,11 +408,16 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
+@@ -369,11 +406,16 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
            setIsMenuOpen(false);
            return;
          }
@@ -6086,10 +6109,10 @@ index af5e74469381929669543056b4f2d6499a7d9b1a..42d311766270bb722b7edca72d88732b
            <ThreadLineageGroup
              key={`${scopedThreadKey(ref)}:side-chats`}
 diff --git a/apps/web/src/components/chat/TimelineAssistantRows.tsx b/apps/web/src/components/chat/TimelineAssistantRows.tsx
-index 87205d86e5dae3545e66e03966276a72318a0e18..7d8201476e46c1fbc3f188a9109f7fed46125db2 100644
+index fb06f945f6627ef3a5813008d1e4e529c53fe1e6..8163c258a35fb51ddb031cbd98e869b9484e1360 100644
 --- a/apps/web/src/components/chat/TimelineAssistantRows.tsx
 +++ b/apps/web/src/components/chat/TimelineAssistantRows.tsx
-@@ -28,6 +28,7 @@ import { HtmlRenderFrame } from "./HtmlRenderFrame";
+@@ -31,6 +31,7 @@ import { HtmlRenderFrame } from "./HtmlRenderFrame";
  import { McpAppFrame } from "./McpAppFrame";
  import { readResponseSubagents, useAssistantMessageText } from "../../state/entities";
  import { MessageCopyButton } from "./MessageCopyButton";
@@ -6097,7 +6120,7 @@ index 87205d86e5dae3545e66e03966276a72318a0e18..7d8201476e46c1fbc3f188a9109f7fed
  import { AssistantCitationSource } from "./AssistantCitationSource";
  import { resolveAssistantMessageCopyState } from "./MessagesTimeline.logic";
  import { cn } from "~/lib/utils";
-@@ -124,6 +125,7 @@ export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind
+@@ -127,6 +128,7 @@ export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind
              <AssistantStatusBadge status="interrupted" />
            </div>
          ) : null}
@@ -6105,7 +6128,7 @@ index 87205d86e5dae3545e66e03966276a72318a0e18..7d8201476e46c1fbc3f188a9109f7fed
          {row.showAssistantMeta ? (
            <AssistantMessageMeta
              className="mt-1.5"
-@@ -251,6 +253,7 @@ export function AssistantMetaTimelineRow({
+@@ -254,6 +256,7 @@ export function AssistantMetaTimelineRow({
  }) {
    return (
      <div className="px-1">
@@ -6342,7 +6365,7 @@ index 7a3e9eecacdfc800fee5d93bc3d87933ca18663c..75de536d92f804c985744b44801b73f1
    previous: "absolute left-1 z-10 inline-flex -translate-x-1/2 bottom-[calc(100%+6px)]",
    next: "absolute left-1 z-10 inline-flex -translate-x-1/2 top-[calc(100%+6px)]",
 diff --git a/apps/web/src/components/chat/TimelineUserMessageRow.tsx b/apps/web/src/components/chat/TimelineUserMessageRow.tsx
-index d8ccfb304ba59bfa12a47dd92d1494a54c5e25a2..3fe280608935a78eee7a8c6e8758bd8bb0cf570c 100644
+index 67aa9bc40ec3853fc8bba32dba5d8d017c49b780..eae55afe764f481798e8d06e69b94f3b64b395de 100644
 --- a/apps/web/src/components/chat/TimelineUserMessageRow.tsx
 +++ b/apps/web/src/components/chat/TimelineUserMessageRow.tsx
 @@ -42,6 +42,7 @@ import {
@@ -6353,7 +6376,7 @@ index d8ccfb304ba59bfa12a47dd92d1494a54c5e25a2..3fe280608935a78eee7a8c6e8758bd8b
  import {
    ArrowRightIcon,
    CalendarClockIcon,
-@@ -1636,6 +1637,7 @@ const UserMessageBody = memo(function UserMessageBody(props: {
+@@ -1637,6 +1638,7 @@ const UserMessageBody = memo(function UserMessageBody(props: {
        cwd={props.markdownCwd}
        threadRef={ctx.threadRef ?? undefined}
        skills={props.skills}
@@ -6551,7 +6574,7 @@ index 130b149b606d54edaacedf60d02b1b64e37a9e6e..12fdc3df5fc8fe02803173ced458f23e
        !labelOnly &&
        !workEntry.questionAnswer &&
 diff --git a/apps/web/src/components/chat/TimelineWorkGroupRows.tsx b/apps/web/src/components/chat/TimelineWorkGroupRows.tsx
-index 12f5b37f1e3529fe11599ce0244a345fe5f73c6b..396553380b785bb4f0e9039499099e917f46f7de 100644
+index 4e6b27a18c207e2cc5c4f3f9b827a40824ab29db..b9289d2b2e09d1607c14af7447f2734c1d484c76 100644
 --- a/apps/web/src/components/chat/TimelineWorkGroupRows.tsx
 +++ b/apps/web/src/components/chat/TimelineWorkGroupRows.tsx
 @@ -4,7 +4,7 @@ import {
@@ -6649,7 +6672,7 @@ index 12f5b37f1e3529fe11599ce0244a345fe5f73c6b..396553380b785bb4f0e9039499099e91
  
    // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- reads expanded row sizes from LegendList's measured state after layout
    useLayoutEffect(updateExpandedContentHeight, [entries, updateExpandedContentHeight]);
-@@ -374,7 +381,6 @@ export function WorkDisclosure({
+@@ -375,7 +382,6 @@ export function WorkDisclosure({
  }) {
    const gt = useGT();
    const count = agents?.running ?? 0;
@@ -6657,7 +6680,7 @@ index 12f5b37f1e3529fe11599ce0244a345fe5f73c6b..396553380b785bb4f0e9039499099e91
    return (
      <button
        type="button"
-@@ -394,7 +400,7 @@ export function WorkDisclosure({
+@@ -395,7 +401,7 @@ export function WorkDisclosure({
            </>
          ) : null}
        </span>
@@ -6666,7 +6689,7 @@ index 12f5b37f1e3529fe11599ce0244a345fe5f73c6b..396553380b785bb4f0e9039499099e91
      </button>
    );
  }
-@@ -418,7 +424,12 @@ export function WorkingTimelineRow({ row }: { row: Extract<TimelineRow, { kind:
+@@ -419,7 +425,12 @@ export function WorkingTimelineRow({ row }: { row: Extract<TimelineRow, { kind:
    );
    const agents = row.agents;
    return (
@@ -6680,7 +6703,7 @@ index 12f5b37f1e3529fe11599ce0244a345fe5f73c6b..396553380b785bb4f0e9039499099e91
        <div
          className={cn(
            "flex min-w-0 gap-2 text-sm leading-relaxed text-muted-foreground tabular-nums",
-@@ -551,6 +562,7 @@ export function ThinkingTimelineRow({ row }: { row: Extract<TimelineRow, { kind:
+@@ -552,6 +563,7 @@ export function ThinkingTimelineRow({ row }: { row: Extract<TimelineRow, { kind:
        onClick={() => ctx.onToggleWorkGroup(groupId, row.id)}
      >
        {activity}
@@ -6688,7 +6711,7 @@ index 12f5b37f1e3529fe11599ce0244a345fe5f73c6b..396553380b785bb4f0e9039499099e91
      </button>
    );
  }
-@@ -710,15 +722,64 @@ export function LiveWorkEntryTimelineRow({
+@@ -711,15 +723,64 @@ export function LiveWorkEntryTimelineRow({
    if (pendingApproval) return <TimelinePendingApprovalRow approval={pendingApproval} />;
  
    const failed = workEntryDisplayIndicatesToolFailure(row.entry);
@@ -6760,7 +6783,7 @@ index 12f5b37f1e3529fe11599ce0244a345fe5f73c6b..396553380b785bb4f0e9039499099e91
  
    return (
      <button
-@@ -733,66 +794,29 @@ export function LiveWorkEntryTimelineRow({
+@@ -734,66 +795,29 @@ export function LiveWorkEntryTimelineRow({
            : undefined
        }
        aria-expanded={row.expanded}
@@ -6842,7 +6865,7 @@ index 12f5b37f1e3529fe11599ce0244a345fe5f73c6b..396553380b785bb4f0e9039499099e91
      </button>
    );
  }
-@@ -832,6 +856,7 @@ function WorkGroupHeader(props: {
+@@ -833,6 +857,7 @@ function WorkGroupHeader(props: {
    return (
      <WorkLogButton
        aria-label={props.failed ? gt`${{ label: props.label }}, tool call failed` : props.label}
@@ -8375,10 +8398,10 @@ index 4efd986c15a75e85480ce16386b573625a97770b..59f605e086e0411cd15735da68ffab0c
      runlessWorkStartedAt: deriveRunlessWorkStartedAt(structure),
      providerSubagentStatus: deriveProviderSubagentStatus(structure),
 diff --git a/apps/web/src/components/chat/timelineRowContext.ts b/apps/web/src/components/chat/timelineRowContext.ts
-index ce6ec3602c3c029c084964dc784891aacef1d7d5..fabc7ed623a19fbd83c2d10ccaab13248c27f5fb 100644
+index 37de2bc02b8f95ac67861c22dbf631eaec4afa74..36ace21b34ca696b183ab3351d363d26073b1fe1 100644
 --- a/apps/web/src/components/chat/timelineRowContext.ts
 +++ b/apps/web/src/components/chat/timelineRowContext.ts
-@@ -25,6 +25,7 @@ import { createContext, type MouseEvent, type ReactNode } from "react";
+@@ -26,6 +26,7 @@ import { createContext, type MouseEvent, type ReactNode } from "react";
  import { type LegendListRef } from "@legendapp/list/react";
  import type { CodexArtifactTemplate } from "@t3tools/shared/codexArtifactTemplates";
  import type { PendingApproval } from "../../session-logic";
@@ -8386,7 +8409,7 @@ index ce6ec3602c3c029c084964dc784891aacef1d7d5..fabc7ed623a19fbd83c2d10ccaab1324
  import { type ChatFileAttachment } from "../../types";
  import { type ExpandedImageItem, ExpandedImagePreview } from "./ExpandedImagePreview";
  import { type AssistantCitationTarget } from "./AssistantCitationSource";
-@@ -71,6 +72,7 @@ export interface TimelineRowSharedState {
+@@ -74,6 +75,7 @@ export interface TimelineRowSharedState {
    /** The host's `windowsDrivePaths` capability; on `false` a prose `C:\x` is read aloud as written. */
    windowsDrivePaths?: boolean | undefined;
    skills: ReadonlyArray<ProviderMentionSkill>;
@@ -8394,7 +8417,7 @@ index ce6ec3602c3c029c084964dc784891aacef1d7d5..fabc7ed623a19fbd83c2d10ccaab1324
    runs: ReadonlyArray<HandoffTimelineRun>;
    activeThreadEnvironmentId: EnvironmentId;
    onRevertToTurnCount: (targetTurnCount: number, messageId: MessageId) => void;
-@@ -82,6 +84,8 @@ export interface TimelineRowSharedState {
+@@ -85,6 +87,8 @@ export interface TimelineRowSharedState {
    onImageExpand: (preview: ExpandedImagePreview) => void;
    displayThreadKey?: string;
    onOpenToolDiff: ((target: ToolCallDiffTarget) => void) | undefined;
@@ -8403,7 +8426,7 @@ index ce6ec3602c3c029c084964dc784891aacef1d7d5..fabc7ed623a19fbd83c2d10ccaab1324
    /**
     * Draws a published HTML visual. Unset, the row loads it from the environment; the guest page
     * loads it through its own route.
-@@ -107,7 +111,7 @@ export interface TimelineRowSharedState {
+@@ -110,7 +114,7 @@ export interface TimelineRowSharedState {
    onFileDownload: (attachment: ChatFileAttachment) => void;
    openPullRequest: (event: MouseEvent<HTMLElement>, url: string) => void;
    onToggleWorkGroup: (groupId: string, anchorKey: string) => void;
@@ -8412,7 +8435,7 @@ index ce6ec3602c3c029c084964dc784891aacef1d7d5..fabc7ed623a19fbd83c2d10ccaab1324
    onCancelWorktreeSetup: (() => void) | null;
    retryableWorkspacePreparationRunIds: ReadonlySet<RunId>;
    onRetryWorkspacePreparation: ((runId: RunId) => void) | null;
-@@ -147,7 +151,7 @@ export interface WorkGroupViewedImage {
+@@ -150,7 +154,7 @@ export interface WorkGroupViewedImage {
  export const WorkGroupViewCtx = createContext<{
    state: WorkGroupViewState;
    viewedImages: ReadonlyArray<WorkGroupViewedImage>;
@@ -9034,7 +9057,7 @@ index 0000000000000000000000000000000000000000..f6c1cd92634c9c90ce8dce5280c22bc6
 +  return links;
 +}
 diff --git a/apps/web/src/composer-logic.test.ts b/apps/web/src/composer-logic.test.ts
-index 1c36b3caead2fd74d83ec919f2e9a2abfc233d7a..d7ef6c85b3e177c405a13421e8c0a52af8ab6500 100644
+index 95d793d1f951eca933ee92f7f360cea15c24042f..171a993f891ad58427f7cf42f1b01a70cad6f315 100644
 --- a/apps/web/src/composer-logic.test.ts
 +++ b/apps/web/src/composer-logic.test.ts
 @@ -11,9 +11,11 @@ import { describe, expect, it } from "vite-plus/test";
@@ -9046,10 +9069,10 @@ index 1c36b3caead2fd74d83ec919f2e9a2abfc233d7a..d7ef6c85b3e177c405a13421e8c0a52a
    sendAndNextChordMeanings,
    composerStateAtPromptEnd,
 +  leadingSlashCommand,
-   detectComposerTrigger,
    expandCollapsedComposerCursor,
  } from "./composer-logic";
-@@ -373,6 +375,44 @@ describe("expandCollapsedComposerCursor", () => {
+ import { carryDisplacedCustomAnswerIntoPrompt } from "./pendingUserInput";
+@@ -254,6 +256,44 @@ describe("expandCollapsedComposerCursor", () => {
    });
  });
  
@@ -9182,13 +9205,46 @@ index 1e6c20dab04f6459f7ceb3349f25c21f7f9b689e..a90d1a916a0e30d7f98ed533420cab1c
  it("opens and cancels one submenu level at a time, then returns to the thread", async () => {
    using fixture = setup();
    const result = showContextMenuFallback(items);
+diff --git a/apps/web/src/diffPanelStore.test.ts b/apps/web/src/diffPanelStore.test.ts
+index e03b46cb176135420e50bf108b17160e1611fa27..01dd1ba487c29ec48800cf2903a983ac3fa243f2 100644
+--- a/apps/web/src/diffPanelStore.test.ts
++++ b/apps/web/src/diffPanelStore.test.ts
+@@ -224,6 +224,28 @@ describe("diffPanelStore", () => {
+       });
+       expect((await openTab()).getState().defaultScope).toBe("branch");
+ 
++      // A file picked in either tab must survive an unrelated write in the other.
++      const edit = {
++        threadId: refA.threadId,
++        itemId: TurnItemId.make("edit"),
++        revision: "1",
++        focusedFile: "src/app.ts",
++      };
++      first.getState().selectToolCall(refA, edit);
++      first.getState().selectToolCall(refA, edit);
++      second.getState().selectTurn(refB, latestTurnId, "src/index.ts", "file-only");
++      expect((await saved(refA)).selection).toEqual({
++        kind: "tool-call",
++        ...edit,
++        revealRequestId: 2,
++      });
++      expect((await saved(refB)).selection).toMatchObject({
++        kind: "turn",
++        turnId: latestTurnId,
++        filePath: "src/index.ts",
++        fileOnly: true,
++      });
++
+       first.getState().removeThread(refB);
+       expect((await openTab()).getState().byThreadKey).not.toHaveProperty(scopedThreadKey(refB));
+     } finally {
 diff --git a/apps/web/src/diffPanelStore.ts b/apps/web/src/diffPanelStore.ts
-index b6452ab831f49d54db83a79708bd436efa0fa3d4..c4383074e7c492245bce61959b8d359a0ed783ad 100644
+index 72314560d2c28e6bc5189a4d8a2e72abdefdf69b..b716dca0a42b5f6386d93ab8ec20e177e0645e7e 100644
 --- a/apps/web/src/diffPanelStore.ts
 +++ b/apps/web/src/diffPanelStore.ts
-@@ -14,14 +14,19 @@ import { createJSONStorage, persist } from "zustand/middleware";
+@@ -14,14 +14,19 @@ import { persist } from "zustand/middleware";
  import { withNewFilesFolded } from "./lib/diffCollapse";
- import { resolveStorage } from "./lib/storage";
+ import { createTabMergedStorage } from "./lib/storage";
  
 -export interface ToolCallDiffTarget {
 +export interface ToolCallRef {
@@ -9230,18 +9286,18 @@ index b6452ab831f49d54db83a79708bd436efa0fa3d4..c4383074e7c492245bce61959b8d359a
    selectTurnRepository: (ref: ScopedThreadRef, turnId: RunId, repository: string | null) => void;
    /** Records the checkout the commit came from; null is the thread's folder. */
    selectCommit: (ref: ScopedThreadRef, sha: string, repositoryPath: string | null) => void;
-@@ -138,13 +149,22 @@ export const useDiffPanelStore = create<DiffPanelStoreState>()(
+@@ -153,13 +164,22 @@ export const useDiffPanelStore = create<DiffPanelStoreState>()(
            };
          }),
        selectToolCall: (ref, target) =>
--        set((state) => ({
+-        setThread(ref, (state) => ({
 -          byThreadKey: {
 -            ...state.byThreadKey,
 -            [scopedThreadKey(ref)]: { kind: "tool-call", ...target },
 -          },
 -        })),
 -      selectTurn: (ref, turnId, filePath) =>
-+        set((state) => {
++        setThread(ref, (state) => {
 +          const key = scopedThreadKey(ref);
 +          const previous = state.byThreadKey[key];
 +          const request = previous?.kind === "tool-call" ? previous.revealRequestId : undefined;
@@ -9257,10 +9313,10 @@ index b6452ab831f49d54db83a79708bd436efa0fa3d4..c4383074e7c492245bce61959b8d359a
 +          };
 +        }),
 +      selectTurn: (ref, turnId, filePath, mode) =>
-         set((state) => {
+         setThread(ref, (state) => {
            const threadKey = scopedThreadKey(ref);
            const previous = state.byThreadKey[threadKey];
-@@ -157,6 +177,7 @@ export const useDiffPanelStore = create<DiffPanelStoreState>()(
+@@ -172,6 +192,7 @@ export const useDiffPanelStore = create<DiffPanelStoreState>()(
                  kind: "turn",
                  turnId,
                  filePath: requestedPath,
@@ -9268,8 +9324,8 @@ index b6452ab831f49d54db83a79708bd436efa0fa3d4..c4383074e7c492245bce61959b8d359a
                  revealRequestId: previous?.kind === "turn" ? previous.revealRequestId + 1 : 1,
                  // A requested file may sit outside the repository the view was narrowed to.
                  ...(requestedPath === null &&
-@@ -223,7 +244,9 @@ export const useDiffPanelStore = create<DiffPanelStoreState>()(
-         set({
+@@ -238,7 +259,9 @@ export const useDiffPanelStore = create<DiffPanelStoreState>()(
+         setThread(ref, () => ({
            byThreadKey: {
              ...state.byThreadKey,
 -            [threadKey]: { ...previous, turnId: latestTurnId },
@@ -9277,7 +9333,7 @@ index b6452ab831f49d54db83a79708bd436efa0fa3d4..c4383074e7c492245bce61959b8d359a
 +              ? { kind: "turn", turnId: latestTurnId, filePath: null, revealRequestId: 0 }
 +              : { ...previous, turnId: latestTurnId },
            },
-         });
+         }));
        },
 diff --git a/apps/web/src/hooks/useIncrementalTimelineEntries.ts b/apps/web/src/hooks/useIncrementalTimelineEntries.ts
 index 3097e9bd075495b435cbf5e207a0259f8be96a60..317648dce26fcde9879408f4a3d7e98e07f81b5f 100644
@@ -9292,7 +9348,7 @@ index 3097e9bd075495b435cbf5e207a0259f8be96a60..317648dce26fcde9879408f4a3d7e98e
      sameOptionalArray(left.anchoredMessages, right.anchoredMessages) &&
      sameOptionalMap(left.attachmentUrlById, right.attachmentUrlById) &&
 diff --git a/apps/web/src/i18n/translations/de.json b/apps/web/src/i18n/translations/de.json
-index a0f0b5665cab5d32f30fe0b1b2341aa6e4c1c37d..59000f6ca95bcb0b336896742b2ff4c93947cdb2 100644
+index bbbe017da893a4ab42eeec3cb3be3bf5fff167ea..d8ee7df61c3aa9303fc80d991c4ece530ccb3701 100644
 --- a/apps/web/src/i18n/translations/de.json
 +++ b/apps/web/src/i18n/translations/de.json
 @@ -1,4 +1,6 @@
@@ -9302,7 +9358,7 @@ index a0f0b5665cab5d32f30fe0b1b2341aa6e4c1c37d..59000f6ca95bcb0b336896742b2ff4c9
    "aba00bc39c08e837": ["Bereits hinzugefügt auf ", ["environments"]],
    "6b938dd7b55e7e27": ["Nicht verfügbar auf ", ["environments"]],
    "a412efdadf33bfca": "Dieses Modell unterstützt Audio. Du kannst Originalaudio in den Spracheinstellungen aktivieren.",
-@@ -4727,8 +4729,6 @@
+@@ -4731,8 +4733,6 @@
    "5247616dc4bf5c38": "Aus",
    "d8f19562174b57a4": "Optionen",
    "3fbd7249c987df12": "Aufwand",
@@ -9311,7 +9367,7 @@ index a0f0b5665cab5d32f30fe0b1b2341aa6e4c1c37d..59000f6ca95bcb0b336896742b2ff4c9
    "1ed68d1bf9db2d7a": "Keine Aufwandsstufen",
    "c4a614427d045f96": "Abbrechen",
    "b4707ca271ed6492": "Ablehnen",
-@@ -13408,5 +13408,21 @@
+@@ -13428,5 +13428,21 @@
    "bb1270b2126e33f3": ["Auf ", ["count"], " Umgebungen"],
    "7411bdeb7cecff5d": ["Alle anderen Clients auf ", ["environment"], " abmelden?"],
    "a3ba97233cdeb61c": ["Alle anderen Clients auf ", ["count"], " Umgebungen abmelden?"],
@@ -9335,7 +9391,7 @@ index a0f0b5665cab5d32f30fe0b1b2341aa6e4c1c37d..59000f6ca95bcb0b336896742b2ff4c9
 +  "4f2eea92d1368cf3": "Bearbeitet"
  }
 diff --git a/apps/web/src/i18n/translations/en.json b/apps/web/src/i18n/translations/en.json
-index 831677ede97c84771909d39cd731284b14244944..03fcd942399870c7e2a3484bd71a07d0bbea05c5 100644
+index f22e8453213e8b9c75844ebe0d002e76d5c5d6d1..4433a9fde2017e0eaa407f44d753b3b092ed1166 100644
 --- a/apps/web/src/i18n/translations/en.json
 +++ b/apps/web/src/i18n/translations/en.json
 @@ -1,4 +1,6 @@
@@ -9345,7 +9401,7 @@ index 831677ede97c84771909d39cd731284b14244944..03fcd942399870c7e2a3484bd71a07d0
    "aba00bc39c08e837": ["Already added on ", ["environments"]],
    "6b938dd7b55e7e27": ["Not available on ", ["environments"]],
    "a412efdadf33bfca": "This model accepts audio. You can turn on raw audio in Voice settings.",
-@@ -4063,8 +4065,6 @@
+@@ -4067,8 +4069,6 @@
    "5247616dc4bf5c38": "Off",
    "d8f19562174b57a4": "Options",
    "3fbd7249c987df12": "Effort",
@@ -9354,7 +9410,7 @@ index 831677ede97c84771909d39cd731284b14244944..03fcd942399870c7e2a3484bd71a07d0
    "1ed68d1bf9db2d7a": "No effort levels",
    "c4a614427d045f96": "Cancel",
    "b4707ca271ed6492": "Decline",
-@@ -12620,5 +12620,21 @@
+@@ -12640,5 +12640,21 @@
    "bb1270b2126e33f3": ["On ", ["count"], " environments"],
    "7411bdeb7cecff5d": ["Sign out all other clients on ", ["environment"], "?"],
    "a3ba97233cdeb61c": ["Sign out all other clients on ", ["count"], " environments?"],
@@ -9378,7 +9434,7 @@ index 831677ede97c84771909d39cd731284b14244944..03fcd942399870c7e2a3484bd71a07d0
 +  "4f2eea92d1368cf3": "Edited"
  }
 diff --git a/apps/web/src/i18n/translations/es.json b/apps/web/src/i18n/translations/es.json
-index 328fd852133d1992989663460932691039de6c7a..a5ad46642380e29ae514b859c1abcdc17f3002c7 100644
+index 616ee181de6d50ea3f86ff595a97ab1cbec29c7f..828d81c1021473ef728e3424d1cae357e8042b69 100644
 --- a/apps/web/src/i18n/translations/es.json
 +++ b/apps/web/src/i18n/translations/es.json
 @@ -1,4 +1,6 @@
@@ -9388,7 +9444,7 @@ index 328fd852133d1992989663460932691039de6c7a..a5ad46642380e29ae514b859c1abcdc1
    "aba00bc39c08e837": ["Ya añadido en ", ["environments"]],
    "6b938dd7b55e7e27": ["No disponible en ", ["environments"]],
    "a412efdadf33bfca": "Este modelo admite audio. Puedes activar el audio original en los ajustes de voz.",
-@@ -4557,8 +4559,6 @@
+@@ -4561,8 +4563,6 @@
    "5247616dc4bf5c38": "Desactivado",
    "d8f19562174b57a4": "Opciones",
    "3fbd7249c987df12": "Esfuerzo",
@@ -9397,7 +9453,7 @@ index 328fd852133d1992989663460932691039de6c7a..a5ad46642380e29ae514b859c1abcdc1
    "1ed68d1bf9db2d7a": "Sin niveles de esfuerzo",
    "c4a614427d045f96": "Cancelar",
    "b4707ca271ed6492": "Rechazar",
-@@ -13154,5 +13154,21 @@
+@@ -13180,5 +13180,21 @@
    "bb1270b2126e33f3": ["En ", ["count"], " entornos"],
    "7411bdeb7cecff5d": ["¿Cerrar la sesión de los demás clientes en ", ["environment"], "?"],
    "a3ba97233cdeb61c": ["¿Cerrar la sesión de los demás clientes en ", ["count"], " entornos?"],
@@ -9421,7 +9477,7 @@ index 328fd852133d1992989663460932691039de6c7a..a5ad46642380e29ae514b859c1abcdc1
 +  "4f2eea92d1368cf3": "Editado"
  }
 diff --git a/apps/web/src/i18n/translations/fr.json b/apps/web/src/i18n/translations/fr.json
-index aa6a67dd9cce79d5047aa21ae74003dd80fc1e45..3d041164f0780c992c8cadd96bcdb3c4d8537426 100644
+index 9fe3dcf8b753db0e1039b29de8b02053b7f78b6f..7c6528c81deff2b1540522b59379eb34578cb9d0 100644
 --- a/apps/web/src/i18n/translations/fr.json
 +++ b/apps/web/src/i18n/translations/fr.json
 @@ -1,4 +1,6 @@
@@ -9431,7 +9487,7 @@ index aa6a67dd9cce79d5047aa21ae74003dd80fc1e45..3d041164f0780c992c8cadd96bcdb3c4
    "aba00bc39c08e837": ["Déjà ajouté sur ", ["environments"]],
    "6b938dd7b55e7e27": ["Non disponible sur ", ["environments"]],
    "a412efdadf33bfca": "Ce modèle accepte les fichiers audio. Vous pouvez activer l’audio brut dans les paramètres vocaux.",
-@@ -4588,8 +4590,6 @@
+@@ -4592,8 +4594,6 @@
    "5247616dc4bf5c38": "Désactivé",
    "d8f19562174b57a4": "Options",
    "3fbd7249c987df12": "Effort",
@@ -9440,7 +9496,7 @@ index aa6a67dd9cce79d5047aa21ae74003dd80fc1e45..3d041164f0780c992c8cadd96bcdb3c4
    "1ed68d1bf9db2d7a": "Aucun niveau d’effort",
    "c4a614427d045f96": "Annuler",
    "b4707ca271ed6492": "Refuser",
-@@ -13213,5 +13213,21 @@
+@@ -13233,5 +13233,21 @@
    "bb1270b2126e33f3": ["Sur ", ["count"], " environnements"],
    "7411bdeb7cecff5d": ["Déconnecter tous les autres clients sur ", ["environment"], " ?"],
    "a3ba97233cdeb61c": ["Déconnecter tous les autres clients sur ", ["count"], " environnements ?"],
@@ -9464,7 +9520,7 @@ index aa6a67dd9cce79d5047aa21ae74003dd80fc1e45..3d041164f0780c992c8cadd96bcdb3c4
 +  "4f2eea92d1368cf3": "Modifié"
  }
 diff --git a/apps/web/src/i18n/translations/ja.json b/apps/web/src/i18n/translations/ja.json
-index fa3e86a71f87fe2fbb6644ae3af649e21a20adcd..90c9fa5d8916723318d6c2c7f3b6047d23ca694d 100644
+index 39405761ebab11adb501cc192f8f3ff7a19423eb..9962254d7c1bf2f8e21e3f8bfc8e2648b8d07c99 100644
 --- a/apps/web/src/i18n/translations/ja.json
 +++ b/apps/web/src/i18n/translations/ja.json
 @@ -1,4 +1,6 @@
@@ -9474,7 +9530,7 @@ index fa3e86a71f87fe2fbb6644ae3af649e21a20adcd..90c9fa5d8916723318d6c2c7f3b6047d
    "aba00bc39c08e837": [["environments"], " に追加済み"],
    "6b938dd7b55e7e27": [["environments"], " では利用できません"],
    "a412efdadf33bfca": "このモデルは音声に対応しています。音声設定で「音声をそのまま送信」をオンにできます。",
-@@ -4631,8 +4633,6 @@
+@@ -4635,8 +4637,6 @@
    "5247616dc4bf5c38": "オフ",
    "d8f19562174b57a4": "オプション",
    "3fbd7249c987df12": "推論レベル",
@@ -9483,7 +9539,7 @@ index fa3e86a71f87fe2fbb6644ae3af649e21a20adcd..90c9fa5d8916723318d6c2c7f3b6047d
    "1ed68d1bf9db2d7a": "推論レベルはありません",
    "c4a614427d045f96": "キャンセル",
    "b4707ca271ed6492": "拒否",
-@@ -11045,7 +11045,7 @@
+@@ -11050,7 +11050,7 @@
    "0ee7299e06421f87": ["「", ["level"], "」を使用"],
    "2521a9e6a981eb30": "テレメトリのレベル",
    "5fbc215fa4304404": "以下のコンピューターからも多く送信",
@@ -9492,7 +9548,7 @@ index fa3e86a71f87fe2fbb6644ae3af649e21a20adcd..90c9fa5d8916723318d6c2c7f3b6047d
    "16d979b18d797ea4": "すべてに適用",
    "97585565390197f6": "破棄",
    "9d751177d2dfe094": "接続",
-@@ -13236,5 +13236,21 @@
+@@ -13256,5 +13256,21 @@
    "bb1270b2126e33f3": [["count"], " 個の環境"],
    "7411bdeb7cecff5d": [["environment"], " の他のクライアントをすべてサインアウトしますか？"],
    "a3ba97233cdeb61c": [["count"], " 個の環境で他のクライアントをすべてサインアウトしますか？"],
@@ -9516,7 +9572,7 @@ index fa3e86a71f87fe2fbb6644ae3af649e21a20adcd..90c9fa5d8916723318d6c2c7f3b6047d
 +  "4f2eea92d1368cf3": "編集"
  }
 diff --git a/apps/web/src/i18n/translations/ko.json b/apps/web/src/i18n/translations/ko.json
-index 9bb0c7d699af9f1bdd0e53c9476ceda8af85b366..808fa4337f13d29e764e2a1b9b1c6a9a89e62d18 100644
+index fd4238335c9fc23b11ce41662293f080d3027ba3..a5adc923448e04a2238b4c429b7bbadd75ced1e8 100644
 --- a/apps/web/src/i18n/translations/ko.json
 +++ b/apps/web/src/i18n/translations/ko.json
 @@ -1,4 +1,6 @@
@@ -9526,7 +9582,7 @@ index 9bb0c7d699af9f1bdd0e53c9476ceda8af85b366..808fa4337f13d29e764e2a1b9b1c6a9a
    "aba00bc39c08e837": [["environments"], "에 이미 추가됨"],
    "6b938dd7b55e7e27": [["environments"], "에서 사용할 수 없음"],
    "a412efdadf33bfca": "이 모델은 오디오를 지원합니다. 음성 설정에서 원본 오디오를 켤 수 있습니다.",
-@@ -3869,8 +3871,6 @@
+@@ -3873,8 +3875,6 @@
    "5247616dc4bf5c38": "꺼짐",
    "d8f19562174b57a4": "옵션",
    "3fbd7249c987df12": "추론 수준",
@@ -9535,7 +9591,7 @@ index 9bb0c7d699af9f1bdd0e53c9476ceda8af85b366..808fa4337f13d29e764e2a1b9b1c6a9a
    "1ed68d1bf9db2d7a": "추론 수준 없음",
    "c4a614427d045f96": "취소",
    "b4707ca271ed6492": "거부",
-@@ -12394,5 +12394,21 @@
+@@ -12414,5 +12414,21 @@
    "bb1270b2126e33f3": ["환경 ", ["count"], "개에서"],
    "7411bdeb7cecff5d": [["environment"], "에서 다른 클라이언트를 모두 로그아웃할까요?"],
    "a3ba97233cdeb61c": ["환경 ", ["count"], "개에서 다른 클라이언트를 모두 로그아웃할까요?"],
@@ -9559,7 +9615,7 @@ index 9bb0c7d699af9f1bdd0e53c9476ceda8af85b366..808fa4337f13d29e764e2a1b9b1c6a9a
 +  "4f2eea92d1368cf3": "수정됨"
  }
 diff --git a/apps/web/src/i18n/translations/pl.json b/apps/web/src/i18n/translations/pl.json
-index 574dbe797b118dfe7361681f62b30e50cb17f28b..e9577a6bdbfc2036ffefbe6c98bee5885651182a 100644
+index 50ddfaee9e8f5cb4920c11b188abfe84a8c020af..9ed9d13363e14293d7fd20aa1148733c502aff8b 100644
 --- a/apps/web/src/i18n/translations/pl.json
 +++ b/apps/web/src/i18n/translations/pl.json
 @@ -1,4 +1,6 @@
@@ -9569,7 +9625,7 @@ index 574dbe797b118dfe7361681f62b30e50cb17f28b..e9577a6bdbfc2036ffefbe6c98bee588
    "aba00bc39c08e837": ["Już dodano w: ", ["environments"]],
    "6b938dd7b55e7e27": ["Niedostępne w: ", ["environments"]],
    "a412efdadf33bfca": "Ten model obsługuje dźwięk. W ustawieniach głosu możesz włączyć oryginalne audio.",
-@@ -5077,8 +5079,6 @@
+@@ -5081,8 +5083,6 @@
    "5247616dc4bf5c38": "Wyłączone",
    "d8f19562174b57a4": "Opcje",
    "3fbd7249c987df12": "Wysiłek",
@@ -9578,7 +9634,7 @@ index 574dbe797b118dfe7361681f62b30e50cb17f28b..e9577a6bdbfc2036ffefbe6c98bee588
    "1ed68d1bf9db2d7a": "Brak poziomów wysiłku",
    "c4a614427d045f96": "Anuluj",
    "b4707ca271ed6492": "Odrzuć",
-@@ -13979,5 +13979,21 @@
+@@ -14003,5 +14003,21 @@
    "bb1270b2126e33f3": ["W środowiskach: ", ["count"]],
    "7411bdeb7cecff5d": ["Wylogować wszystkich pozostałych klientów na ", ["environment"], "?"],
    "a3ba97233cdeb61c": ["Wylogować wszystkich pozostałych klientów w środowiskach (", ["count"], ")?"],
@@ -9602,7 +9658,7 @@ index 574dbe797b118dfe7361681f62b30e50cb17f28b..e9577a6bdbfc2036ffefbe6c98bee588
 +  "4f2eea92d1368cf3": "Edytowano"
  }
 diff --git a/apps/web/src/i18n/translations/pt-BR.json b/apps/web/src/i18n/translations/pt-BR.json
-index cb60c9b5223a46f37f17726c242e94b114f36627..9d4115b39d0c7f9fa43e865bbbf6430dc4a0ecdc 100644
+index b9693fc32c8f2b0f9d533e57a0df74cc3f9689ca..744bf671daec4e9f77737fe92f44704e828ad88d 100644
 --- a/apps/web/src/i18n/translations/pt-BR.json
 +++ b/apps/web/src/i18n/translations/pt-BR.json
 @@ -1,4 +1,6 @@
@@ -9612,7 +9668,7 @@ index cb60c9b5223a46f37f17726c242e94b114f36627..9d4115b39d0c7f9fa43e865bbbf6430d
    "aba00bc39c08e837": ["Já adicionado em ", ["environments"]],
    "6b938dd7b55e7e27": ["Não disponível em ", ["environments"]],
    "a412efdadf33bfca": "Este modelo aceita áudio. Você pode ativar o áudio original nas configurações de voz.",
-@@ -4521,8 +4523,6 @@
+@@ -4525,8 +4527,6 @@
    "5247616dc4bf5c38": "Desativado",
    "d8f19562174b57a4": "Opções",
    "3fbd7249c987df12": "Esforço",
@@ -9621,7 +9677,7 @@ index cb60c9b5223a46f37f17726c242e94b114f36627..9d4115b39d0c7f9fa43e865bbbf6430d
    "1ed68d1bf9db2d7a": "Nenhum nível de esforço",
    "c4a614427d045f96": "Cancelar",
    "b4707ca271ed6492": "Recusar",
-@@ -13114,5 +13114,21 @@
+@@ -13134,5 +13134,21 @@
    "bb1270b2126e33f3": ["Em ", ["count"], " ambientes"],
    "7411bdeb7cecff5d": ["Desconectar todos os outros clientes em ", ["environment"], "?"],
    "a3ba97233cdeb61c": ["Desconectar todos os outros clientes em ", ["count"], " ambientes?"],
@@ -9645,7 +9701,7 @@ index cb60c9b5223a46f37f17726c242e94b114f36627..9d4115b39d0c7f9fa43e865bbbf6430d
 +  "4f2eea92d1368cf3": "Editado"
  }
 diff --git a/apps/web/src/i18n/translations/ru.json b/apps/web/src/i18n/translations/ru.json
-index 2554c8895e2f9def5b04c650ed1e505e144550d6..47ca9a4b5e23946a11c8de042b1cc463119c8a96 100644
+index 3fa0930c98148e517c9bf5cd90e95571677e9c17..7b3ed57596359ac598d8c0746fdcdf27e32e091a 100644
 --- a/apps/web/src/i18n/translations/ru.json
 +++ b/apps/web/src/i18n/translations/ru.json
 @@ -1,4 +1,6 @@
@@ -9655,7 +9711,7 @@ index 2554c8895e2f9def5b04c650ed1e505e144550d6..47ca9a4b5e23946a11c8de042b1cc463
    "aba00bc39c08e837": ["Уже добавлено в: ", ["environments"]],
    "6b938dd7b55e7e27": ["Недоступно в: ", ["environments"]],
    "a412efdadf33bfca": "Эта модель поддерживает аудио. В настройках голоса можно включить исходное аудио.",
-@@ -4965,8 +4967,6 @@
+@@ -4969,8 +4971,6 @@
    "5247616dc4bf5c38": "Выкл.",
    "d8f19562174b57a4": "Параметры",
    "3fbd7249c987df12": "Усилие",
@@ -9664,7 +9720,7 @@ index 2554c8895e2f9def5b04c650ed1e505e144550d6..47ca9a4b5e23946a11c8de042b1cc463
    "1ed68d1bf9db2d7a": "Нет уровней усилия",
    "c4a614427d045f96": "Отменить",
    "b4707ca271ed6492": "Отклонить",
-@@ -13909,5 +13909,21 @@
+@@ -13929,5 +13929,21 @@
    "bb1270b2126e33f3": ["В средах: ", ["count"]],
    "7411bdeb7cecff5d": ["Выйти на всех остальных клиентах в ", ["environment"], "?"],
    "a3ba97233cdeb61c": ["Выйти на всех остальных клиентах в средах (", ["count"], ")?"],
@@ -9688,7 +9744,7 @@ index 2554c8895e2f9def5b04c650ed1e505e144550d6..47ca9a4b5e23946a11c8de042b1cc463
 +  "4f2eea92d1368cf3": "Изменено"
  }
 diff --git a/apps/web/src/i18n/translations/sv.json b/apps/web/src/i18n/translations/sv.json
-index df0f06746432426ae139ed5b5cc2fdf060de4dc2..b06b934703087ea3ccf5ff7f13e77c89197b9ca7 100644
+index 989704d94c45d78dc40dfc0656455956a2057579..58a7fd1238bed2707d48ff58998046701db2d720 100644
 --- a/apps/web/src/i18n/translations/sv.json
 +++ b/apps/web/src/i18n/translations/sv.json
 @@ -1,4 +1,6 @@
@@ -9698,7 +9754,7 @@ index df0f06746432426ae139ed5b5cc2fdf060de4dc2..b06b934703087ea3ccf5ff7f13e77c89
    "aba00bc39c08e837": ["Redan tillagd på ", ["environments"]],
    "6b938dd7b55e7e27": ["Inte tillgänglig på ", ["environments"]],
    "a412efdadf33bfca": "Den här modellen stöder ljud. Du kan aktivera originalljud i röstinställningarna.",
-@@ -4315,8 +4317,6 @@
+@@ -4319,8 +4321,6 @@
    "5247616dc4bf5c38": "Av",
    "d8f19562174b57a4": "Alternativ",
    "3fbd7249c987df12": "Ansträngning",
@@ -9707,7 +9763,7 @@ index df0f06746432426ae139ed5b5cc2fdf060de4dc2..b06b934703087ea3ccf5ff7f13e77c89
    "1ed68d1bf9db2d7a": "Inga ansträngningsnivåer",
    "c4a614427d045f96": "Avbryt",
    "b4707ca271ed6492": "Avböj",
-@@ -12894,5 +12894,21 @@
+@@ -12914,5 +12914,21 @@
    "bb1270b2126e33f3": ["På ", ["count"], " miljöer"],
    "7411bdeb7cecff5d": ["Logga ut alla andra klienter på ", ["environment"], "?"],
    "a3ba97233cdeb61c": ["Logga ut alla andra klienter på ", ["count"], " miljöer?"],
@@ -9731,7 +9787,7 @@ index df0f06746432426ae139ed5b5cc2fdf060de4dc2..b06b934703087ea3ccf5ff7f13e77c89
 +  "4f2eea92d1368cf3": "Redigerad"
  }
 diff --git a/apps/web/src/i18n/translations/zh.json b/apps/web/src/i18n/translations/zh.json
-index 4d7db833d50bf406db5d2f5adf94eb64f7754969..62dfc4ccf787d8e13fb328db56d3edcb47317755 100644
+index ef587155f458a6aaf76347409f1be785d2273c0a..48d45027598110ff0b2ed5d0890af550a25b20dd 100644
 --- a/apps/web/src/i18n/translations/zh.json
 +++ b/apps/web/src/i18n/translations/zh.json
 @@ -1,4 +1,6 @@
@@ -9741,7 +9797,7 @@ index 4d7db833d50bf406db5d2f5adf94eb64f7754969..62dfc4ccf787d8e13fb328db56d3edcb
    "aba00bc39c08e837": ["已添加到 ", ["environments"]],
    "6b938dd7b55e7e27": ["在 ", ["environments"], " 上不可用"],
    "a412efdadf33bfca": "此模型支持音频。你可以在语音设置中开启原始音频。",
-@@ -3666,8 +3668,6 @@
+@@ -3670,8 +3672,6 @@
    "5247616dc4bf5c38": "关闭",
    "d8f19562174b57a4": "选项",
    "3fbd7249c987df12": "推理强度",
@@ -9750,7 +9806,7 @@ index 4d7db833d50bf406db5d2f5adf94eb64f7754969..62dfc4ccf787d8e13fb328db56d3edcb
    "1ed68d1bf9db2d7a": "没有可选的推理强度",
    "c4a614427d045f96": "取消",
    "b4707ca271ed6492": "拒绝",
-@@ -9993,7 +9993,7 @@
+@@ -9998,7 +9998,7 @@
    "0ee7299e06421f87": ["使用“", ["level"], "”"],
    "2521a9e6a981eb30": "遥测级别",
    "5fbc215fa4304404": "同时从以下位置发送更多",
@@ -9759,7 +9815,7 @@ index 4d7db833d50bf406db5d2f5adf94eb64f7754969..62dfc4ccf787d8e13fb328db56d3edcb
    "16d979b18d797ea4": "应用到全部",
    "97585565390197f6": "放弃",
    "9d751177d2dfe094": "连接",
-@@ -12181,5 +12181,21 @@
+@@ -12201,5 +12201,21 @@
    "bb1270b2126e33f3": ["在 ", ["count"], " 个环境上"],
    "7411bdeb7cecff5d": ["退出 ", ["environment"], " 上的其他所有客户端？"],
    "a3ba97233cdeb61c": ["退出 ", ["count"], " 个环境上的其他所有客户端？"],
@@ -9783,7 +9839,7 @@ index 4d7db833d50bf406db5d2f5adf94eb64f7754969..62dfc4ccf787d8e13fb328db56d3edcb
 +  "4f2eea92d1368cf3": "已编辑"
  }
 diff --git a/apps/web/src/index.css b/apps/web/src/index.css
-index b524967b735ef1cc8067203af6cd0a4aa35b45ec..05d846d6efa365b8989f709a9643bdae48a06795 100644
+index 799ca5857461d2e16b3a788ba24d2bec31e8bd7f..2d53aa449abaeb882b990d253ffc78d80cf91808 100644
 --- a/apps/web/src/index.css
 +++ b/apps/web/src/index.css
 @@ -1,6 +1,8 @@
@@ -9795,7 +9851,7 @@ index b524967b735ef1cc8067203af6cd0a4aa35b45ec..05d846d6efa365b8989f709a9643bdae
  /* The terminal surface builds its DOM with utility classes from the shared package. */
  @source "../../../packages/terminal-ghostty/src";
  
-@@ -2866,6 +2868,11 @@ code {
+@@ -2870,6 +2872,11 @@ code {
    padding: 0.05em 0.25em;
  }
  
@@ -9807,7 +9863,7 @@ index b524967b735ef1cc8067203af6cd0a4aa35b45ec..05d846d6efa365b8989f709a9643bdae
  /* Markdown delimiters shown, as editable text, around styled text with the caret in it. */
  .composer-rich-marker {
    color: var(--muted-foreground);
-@@ -3011,9 +3018,7 @@ code {
+@@ -3015,9 +3022,7 @@ code {
    outline: none;
  }
  [data-workspace-keyboard-focus]:focus,
