@@ -1,0 +1,2 @@
+import{Wb as e}from"./ownerWindow-CwCwmmvl.js";var t=e(`chevrons-down-up`,[[`path`,{d:`m7 20 5-5 5 5`,key:`13a0gw`}],[`path`,{d:`m7 4 5 5 5-5`,key:`1kwcof`}]]);export{t};
+//# sourceMappingURL=chevrons-down-up-CoVdFzUc.js.map

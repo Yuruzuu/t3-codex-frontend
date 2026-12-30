@@ -156,7 +156,7 @@ index 62cc7a0e69..136903ea7f 100644
          markdown={markdown}
          cache={!props.isStreaming}
 diff --git a/apps/web/src/components/ChatView.browser.test.tsx b/apps/web/src/components/ChatView.browser.test.tsx
-index a47d26d6d7..737e496844 100644
+index 2e1c8b6527..ec0f5657d4 100644
 --- a/apps/web/src/components/ChatView.browser.test.tsx
 +++ b/apps/web/src/components/ChatView.browser.test.tsx
 @@ -15,6 +15,7 @@ import {
@@ -291,7 +291,7 @@ index a47d26d6d7..737e496844 100644
 +  await page.getByRole("button", { name: /^Select model:/ }).click();
 +  await userEvent.type(page.getByPlaceholder("Select model"), "GPT-5.4");
    await page.getByRole("option", { name: "GPT-5.4", exact: false }).click();
-   await expect.element(page.getByText("Context handoff pending")).toBeVisible();
+   await expect.element(page.getByRole("button", { name: "GPT-5.4", exact: true })).toBeVisible();
    // Using the picker dismissed the details popover.
    await userEvent.keyboard("{Escape}");
    await expect.element(toggleDetails).toHaveAttribute("aria-pressed", "false");
@@ -346,7 +346,7 @@ index a47d26d6d7..737e496844 100644
    await userEvent.keyboard("{ControlOrMeta>}b{/ControlOrMeta}");
    await vi.waitFor(() =>
 diff --git a/apps/web/src/components/ChatView.tsx b/apps/web/src/components/ChatView.tsx
-index db3467f3e7..cc4d31018a 100644
+index c627914154..57534e05f1 100644
 --- a/apps/web/src/components/ChatView.tsx
 +++ b/apps/web/src/components/ChatView.tsx
 @@ -59,6 +59,7 @@ import { useQueuedRunEdit } from "./chat/useQueuedRunEdit";
@@ -479,7 +479,7 @@ index db3467f3e7..cc4d31018a 100644
      openChangesFromThreadPanelStable,
      openFileSurfaceStable,
      toggleRightPanelMaximizedStable,
-@@ -3398,6 +3432,9 @@ export default function ChatView(props: ChatViewProps) {
+@@ -3397,6 +3431,9 @@ export default function ChatView(props: ChatViewProps) {
    const timelineSkills = activeProviderStatus
      ? resolveProviderMentionSkillsForCwd(activeProviderStatus, gitCwd, retainedSkillMentions)
      : EMPTY_PROVIDER_SKILLS;
@@ -489,7 +489,7 @@ index db3467f3e7..cc4d31018a 100644
    const threadFindEnabled = isServerThread && serverConfig?.threadFind === true;
    const isThreadFindActive = useThreadFindOpen(activeThreadRef, threadFindEnabled);
    const openThreadFindStable = useStableCallback((threadRef: ScopedThreadRef) => {
-@@ -3981,6 +4018,13 @@ export default function ChatView(props: ChatViewProps) {
+@@ -3980,6 +4017,13 @@ export default function ChatView(props: ChatViewProps) {
    const threadOwesWorkStable = useStableCallback(
      () => hasQueuedTurns || backgroundWorkHoldsCompletion(pendingBackgroundTasks),
    );
@@ -503,7 +503,7 @@ index db3467f3e7..cc4d31018a 100644
    const scrollToEndSummary =
      [
        childInputNow?.waitingLabel ?? null,
-@@ -4302,6 +4346,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4298,6 +4342,7 @@ export default function ChatView(props: ChatViewProps) {
              detailsCardTopInset={isThreadFindActive ? THREAD_FIND_BAR_RESERVED_HEIGHT : 0}
              composerOverlayElement={isDraftHeroState ? null : composerOverlayElement}
              data-chat-workspace-drop-target="true"
@@ -511,7 +511,7 @@ index db3467f3e7..cc4d31018a 100644
              onDragEnter={workspaceFileDropHandlers.onDragEnter}
              onDragOver={workspaceFileDropHandlers.onDragOver}
              onDragLeave={workspaceFileDropHandlers.onDragLeave}
-@@ -4419,6 +4464,13 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4415,6 +4460,13 @@ export default function ChatView(props: ChatViewProps) {
                    displayThreadKey={displayedTimelineKey}
                    announceTurnStatus={!isProviderSubagent}
                    onOpenToolDiff={parentPanel?.openToolDiff ?? onOpenToolDiffStable}
@@ -525,7 +525,7 @@ index db3467f3e7..cc4d31018a 100644
                    {...(canForkInView ? { onForkFromRun: onForkFromRunStable } : {})}
                    onOpenThread={onOpenRelatedThreadStable}
                    subagentRequests={subagentRequests}
-@@ -4439,6 +4491,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4435,6 +4487,7 @@ export default function ChatView(props: ChatViewProps) {
                    timestampFormat={timestampFormat}
                    workspaceRoot={activeWorkspaceRoot}
                    skills={timelineSkills}
@@ -533,7 +533,7 @@ index db3467f3e7..cc4d31018a 100644
                    anchorMessageId={timelineAnchorMessageId}
                    onAnchorReady={onTimelineAnchorReadyStable}
                    onAnchorSizeChanged={onTimelineAnchorSizeChangedStable}
-@@ -4456,7 +4509,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4452,7 +4505,7 @@ export default function ChatView(props: ChatViewProps) {
                  />
                </ThreadWorkspaceMutationIdProvider>
  
@@ -542,7 +542,7 @@ index db3467f3e7..cc4d31018a 100644
                  <ScrollToEndButton
                    bottom={scrollToEndClearance + 4}
                    summary={scrollToEndSummary}
-@@ -4522,6 +4575,31 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4518,6 +4571,31 @@ export default function ChatView(props: ChatViewProps) {
                        onOpenThread={onOpenRelatedThreadStable}
                      />
                      <div className="relative">
@@ -574,7 +574,7 @@ index db3467f3e7..cc4d31018a 100644
                        <ComposerSurface.Shell contextRow={showComposerContextStrip}>
                          <ComposerSurface.Host
                            inert={queuedRunEdit.isSaving}
-@@ -4623,6 +4701,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4619,6 +4697,7 @@ export default function ChatView(props: ChatViewProps) {
                                  }
                                  isPreparingWorktree={isPreparingWorktree && !sendQueuesBehindSetup}
                                  scrollToEndShown={showScrollToBottom && !isThreadFindActive}
@@ -582,7 +582,7 @@ index db3467f3e7..cc4d31018a 100644
                                  bannerItems={
                                    isDraftHeroState || composerBannerItems.length === 0
                                      ? EMPTY_COMPOSER_BANNER_ITEMS
-@@ -4735,7 +4814,10 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4731,7 +4810,10 @@ export default function ChatView(props: ChatViewProps) {
                              )}
                            </div>
                          </ComposerSurface.Host>
@@ -1158,7 +1158,7 @@ index f91b8135fe..393db328ee 100644
            } as CSSProperties
          }
 diff --git a/apps/web/src/components/chat/ChatComposer.tsx b/apps/web/src/components/chat/ChatComposer.tsx
-index c3ada0d0fb..1429e5077f 100644
+index 65126d6f51..2bc2a68257 100644
 --- a/apps/web/src/components/chat/ChatComposer.tsx
 +++ b/apps/web/src/components/chat/ChatComposer.tsx
 @@ -129,6 +129,7 @@ import {
@@ -1236,7 +1236,7 @@ index c3ada0d0fb..1429e5077f 100644
      freshSessionAvailable: props.onFreshSession !== undefined,
      compactSlashCommandAvailable,
      slashCommandAtPromptStart,
-@@ -5085,9 +5098,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -5088,9 +5101,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
        <ComposerAttachButton
          onOpenPicker={() => composerAttachInputRef.current?.click()}
          onPickFolder={canPickLocalFolder ? pickComposerFolderStable : undefined}
@@ -1247,7 +1247,7 @@ index c3ada0d0fb..1429e5077f 100644
        />
      ) : null;
    // Resolved outside the footer's JSX: inline, the prompt becomes a dependency of the whole footer and every typed character rebuilds it.
-@@ -5182,6 +5193,12 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -5185,6 +5196,12 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
        <ComposerBanner.Dock>
          <ComposerBanner.Column>
            <ComposerBannerStack items={shelfItems} />
@@ -1260,7 +1260,7 @@ index c3ada0d0fb..1429e5077f 100644
            <ReadAloudBar />
            {showComposerTopDrawer ? (
              <ComposerBanner.Attachment>
-@@ -5234,9 +5251,21 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -5237,9 +5254,21 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
            <div
              ref={composerSurfaceRef}
              data-chat-composer-surface="true"
@@ -1283,7 +1283,7 @@ index c3ada0d0fb..1429e5077f 100644
                "in-data-[thread-context-over]:bg-accent/45 in-data-[thread-context-over]:ring-1 in-data-[thread-context-over]:ring-inset in-data-[thread-context-over]:ring-primary/70",
                isDragOverComposer ? "bg-accent/45 ring-1 ring-inset ring-primary/70" : null,
                projectSelectionRequired ? "opacity-75" : null,
-@@ -5337,11 +5366,14 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -5340,11 +5369,14 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                  };
                }}
                data-chat-composer-body="true"
@@ -1303,7 +1303,7 @@ index c3ada0d0fb..1429e5077f 100644
              >
                {isStashMenuOpen && !composerMenuOpen && (
                  <ComposerCommandMenuLayer anchor={composerMenuAnchor} canOverflowTop>
-@@ -5408,6 +5440,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -5411,6 +5443,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                </div>
  
                <div
@@ -1311,7 +1311,7 @@ index c3ada0d0fb..1429e5077f 100644
                  className={cn(
                    "relative transition-opacity duration-150",
                    composerSendHeld && "opacity-65",
-@@ -5449,7 +5482,11 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -5452,7 +5485,11 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                      buildContextClipboardFragment={buildContextClipboardFragmentStable}
                      importContextFragment={importContextFragmentStable}
                      skills={selectedProviderSkills}
@@ -1324,7 +1324,7 @@ index c3ada0d0fb..1429e5077f 100644
                      onChange={onPromptChangeStable}
                      onCommandKeyDown={onComposerCommandKeyStable}
                      onPageScrollKeyDown={onPageScrollKeyDown}
-@@ -5574,7 +5611,11 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -5577,7 +5614,11 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                      "hidden sm:flex",
                  )}
                >
@@ -1337,7 +1337,7 @@ index c3ada0d0fb..1429e5077f 100644
                  {keys.length > 0 ? (
                    <Button
                      type="button"
-@@ -5599,7 +5640,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -5602,7 +5643,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                      ref={attachExpandedComposerControls}
                      data-chat-composer-controls="footer"
                      data-chat-composer-footer-controls="true"
@@ -9575,10 +9575,10 @@ index 3097e9bd07..317648dce2 100644
      sameOptionalArray(left.anchoredMessages, right.anchoredMessages) &&
      sameOptionalMap(left.attachmentUrlById, right.attachmentUrlById) &&
 diff --git a/apps/web/src/i18n/translations/de.json b/apps/web/src/i18n/translations/de.json
-index d8e614e781..75178fb7e8 100644
+index 2aa0d132df..50019327f2 100644
 --- a/apps/web/src/i18n/translations/de.json
 +++ b/apps/web/src/i18n/translations/de.json
-@@ -4708,8 +4708,6 @@
+@@ -4709,8 +4709,6 @@
    "5247616dc4bf5c38": "Aus",
    "d8f19562174b57a4": "Optionen",
    "3fbd7249c987df12": "Aufwand",
@@ -9587,7 +9587,7 @@ index d8e614e781..75178fb7e8 100644
    "1ed68d1bf9db2d7a": "Keine Aufwandsstufen",
    "c4a614427d045f96": "Abbrechen",
    "b4707ca271ed6492": "Ablehnen",
-@@ -13515,5 +13513,23 @@
+@@ -13509,5 +13507,23 @@
    "b6a3887f9f88accc": ["Gemischt · verbunden auf ", ["count"], " von ", ["total"]],
    "48f84d1e9a268072": ["Gemischt · angemeldet auf ", ["count"], " von ", ["total"]],
    "e093287cf174e3bb": "Keine Berechtigung zum Ändern",
@@ -9613,10 +9613,10 @@ index d8e614e781..75178fb7e8 100644
 +  "4f2eea92d1368cf3": "Bearbeitet"
  }
 diff --git a/apps/web/src/i18n/translations/en.json b/apps/web/src/i18n/translations/en.json
-index 0e3dbf3e6b..0e059f8fe5 100644
+index a39d6eaf11..a97a997f85 100644
 --- a/apps/web/src/i18n/translations/en.json
 +++ b/apps/web/src/i18n/translations/en.json
-@@ -4044,8 +4044,6 @@
+@@ -4045,8 +4045,6 @@
    "5247616dc4bf5c38": "Off",
    "d8f19562174b57a4": "Options",
    "3fbd7249c987df12": "Effort",
@@ -9625,7 +9625,7 @@ index 0e3dbf3e6b..0e059f8fe5 100644
    "1ed68d1bf9db2d7a": "No effort levels",
    "c4a614427d045f96": "Cancel",
    "b4707ca271ed6492": "Decline",
-@@ -12727,5 +12725,23 @@
+@@ -12721,5 +12719,23 @@
    "b6a3887f9f88accc": ["Mixed · connected on ", ["count"], " of ", ["total"]],
    "48f84d1e9a268072": ["Mixed · signed in on ", ["count"], " of ", ["total"]],
    "e093287cf174e3bb": "No permission to change it",
@@ -9651,10 +9651,10 @@ index 0e3dbf3e6b..0e059f8fe5 100644
 +  "4f2eea92d1368cf3": "Edited"
  }
 diff --git a/apps/web/src/i18n/translations/es.json b/apps/web/src/i18n/translations/es.json
-index b2b17b35fb..3a07141226 100644
+index 182dee038c..b1ea8ea604 100644
 --- a/apps/web/src/i18n/translations/es.json
 +++ b/apps/web/src/i18n/translations/es.json
-@@ -4538,8 +4538,6 @@
+@@ -4539,8 +4539,6 @@
    "5247616dc4bf5c38": "Desactivado",
    "d8f19562174b57a4": "Opciones",
    "3fbd7249c987df12": "Esfuerzo",
@@ -9663,7 +9663,7 @@ index b2b17b35fb..3a07141226 100644
    "1ed68d1bf9db2d7a": "Sin niveles de esfuerzo",
    "c4a614427d045f96": "Cancelar",
    "b4707ca271ed6492": "Rechazar",
-@@ -13267,5 +13265,23 @@
+@@ -13261,5 +13259,23 @@
    "b6a3887f9f88accc": ["Mixto · conectado en ", ["count"], " de ", ["total"]],
    "48f84d1e9a268072": ["Mixto · sesión iniciada en ", ["count"], " de ", ["total"]],
    "e093287cf174e3bb": "Sin permiso para cambiarlo",
@@ -9689,10 +9689,10 @@ index b2b17b35fb..3a07141226 100644
 +  "4f2eea92d1368cf3": "Editado"
  }
 diff --git a/apps/web/src/i18n/translations/fr.json b/apps/web/src/i18n/translations/fr.json
-index 9bf82b709e..e24a08486b 100644
+index 258f70cb93..1152d9b425 100644
 --- a/apps/web/src/i18n/translations/fr.json
 +++ b/apps/web/src/i18n/translations/fr.json
-@@ -4569,8 +4569,6 @@
+@@ -4570,8 +4570,6 @@
    "5247616dc4bf5c38": "Désactivé",
    "d8f19562174b57a4": "Options",
    "3fbd7249c987df12": "Effort",
@@ -9701,7 +9701,7 @@ index 9bf82b709e..e24a08486b 100644
    "1ed68d1bf9db2d7a": "Aucun niveau d’effort",
    "c4a614427d045f96": "Annuler",
    "b4707ca271ed6492": "Refuser",
-@@ -13320,5 +13318,23 @@
+@@ -13314,5 +13312,23 @@
    "b6a3887f9f88accc": ["Mixte · connecté sur ", ["count"], " sur ", ["total"]],
    "48f84d1e9a268072": ["Mixte · connecté sur ", ["count"], " sur ", ["total"]],
    "e093287cf174e3bb": "Pas d'autorisation de le modifier",
@@ -9727,10 +9727,10 @@ index 9bf82b709e..e24a08486b 100644
 +  "4f2eea92d1368cf3": "Modifié"
  }
 diff --git a/apps/web/src/i18n/translations/ja.json b/apps/web/src/i18n/translations/ja.json
-index 1fe64df6dc..2ec04a42bf 100644
+index b971c2846d..914302470c 100644
 --- a/apps/web/src/i18n/translations/ja.json
 +++ b/apps/web/src/i18n/translations/ja.json
-@@ -4612,8 +4612,6 @@
+@@ -4613,8 +4613,6 @@
    "5247616dc4bf5c38": "オフ",
    "d8f19562174b57a4": "オプション",
    "3fbd7249c987df12": "推論レベル",
@@ -9739,7 +9739,7 @@ index 1fe64df6dc..2ec04a42bf 100644
    "1ed68d1bf9db2d7a": "推論レベルはありません",
    "c4a614427d045f96": "キャンセル",
    "b4707ca271ed6492": "拒否",
-@@ -13343,5 +13341,23 @@
+@@ -13337,5 +13335,23 @@
    "b6a3887f9f88accc": ["混在 · 接続済み ", ["count"], " / ", ["total"]],
    "48f84d1e9a268072": ["混在 · サインイン済み ", ["count"], " / ", ["total"]],
    "e093287cf174e3bb": "変更する権限がありません",
@@ -9765,10 +9765,10 @@ index 1fe64df6dc..2ec04a42bf 100644
 +  "4f2eea92d1368cf3": "編集"
  }
 diff --git a/apps/web/src/i18n/translations/ko.json b/apps/web/src/i18n/translations/ko.json
-index 9c3816e221..fdb525fa7c 100644
+index 996769a571..c37e448fa3 100644
 --- a/apps/web/src/i18n/translations/ko.json
 +++ b/apps/web/src/i18n/translations/ko.json
-@@ -3850,8 +3850,6 @@
+@@ -3851,8 +3851,6 @@
    "5247616dc4bf5c38": "꺼짐",
    "d8f19562174b57a4": "옵션",
    "3fbd7249c987df12": "추론 수준",
@@ -9777,7 +9777,7 @@ index 9c3816e221..fdb525fa7c 100644
    "1ed68d1bf9db2d7a": "추론 수준 없음",
    "c4a614427d045f96": "취소",
    "b4707ca271ed6492": "거부",
-@@ -12501,5 +12499,23 @@
+@@ -12495,5 +12493,23 @@
    "b6a3887f9f88accc": ["혼합 · 연결됨 ", ["count"], " / ", ["total"]],
    "48f84d1e9a268072": ["혼합 · 로그인됨 ", ["count"], " / ", ["total"]],
    "e093287cf174e3bb": "변경 권한 없음",
@@ -9803,10 +9803,10 @@ index 9c3816e221..fdb525fa7c 100644
 +  "4f2eea92d1368cf3": "수정됨"
  }
 diff --git a/apps/web/src/i18n/translations/pl.json b/apps/web/src/i18n/translations/pl.json
-index dfbf186801..15628ae63f 100644
+index ae45900f95..d490759251 100644
 --- a/apps/web/src/i18n/translations/pl.json
 +++ b/apps/web/src/i18n/translations/pl.json
-@@ -5085,8 +5085,6 @@
+@@ -5086,8 +5086,6 @@
    "5247616dc4bf5c38": "Wyłączone",
    "d8f19562174b57a4": "Opcje",
    "3fbd7249c987df12": "Wysiłek",
@@ -9815,7 +9815,7 @@ index dfbf186801..15628ae63f 100644
    "1ed68d1bf9db2d7a": "Brak poziomów wysiłku",
    "c4a614427d045f96": "Anuluj",
    "b4707ca271ed6492": "Odrzuć",
-@@ -14134,5 +14132,23 @@
+@@ -14128,5 +14126,23 @@
    "b6a3887f9f88accc": ["Różnie · połączono na ", ["count"], " z ", ["total"]],
    "48f84d1e9a268072": ["Różnie · zalogowano na ", ["count"], " z ", ["total"]],
    "e093287cf174e3bb": "Brak uprawnień do zmiany",
@@ -9841,10 +9841,10 @@ index dfbf186801..15628ae63f 100644
 +  "4f2eea92d1368cf3": "Edytowano"
  }
 diff --git a/apps/web/src/i18n/translations/pt-BR.json b/apps/web/src/i18n/translations/pt-BR.json
-index 5435348fb3..3a718024c2 100644
+index 4c827929ef..42efbfeff2 100644
 --- a/apps/web/src/i18n/translations/pt-BR.json
 +++ b/apps/web/src/i18n/translations/pt-BR.json
-@@ -4502,8 +4502,6 @@
+@@ -4503,8 +4503,6 @@
    "5247616dc4bf5c38": "Desativado",
    "d8f19562174b57a4": "Opções",
    "3fbd7249c987df12": "Esforço",
@@ -9853,7 +9853,7 @@ index 5435348fb3..3a718024c2 100644
    "1ed68d1bf9db2d7a": "Nenhum nível de esforço",
    "c4a614427d045f96": "Cancelar",
    "b4707ca271ed6492": "Recusar",
-@@ -13221,5 +13219,23 @@
+@@ -13215,5 +13213,23 @@
    "b6a3887f9f88accc": ["Misto · conectado em ", ["count"], " de ", ["total"]],
    "48f84d1e9a268072": ["Misto · conectado em ", ["count"], " de ", ["total"]],
    "e093287cf174e3bb": "Sem permissão para alterar",
@@ -9879,10 +9879,10 @@ index 5435348fb3..3a718024c2 100644
 +  "4f2eea92d1368cf3": "Editado"
  }
 diff --git a/apps/web/src/i18n/translations/ru.json b/apps/web/src/i18n/translations/ru.json
-index acf81dbfa5..07d221a806 100644
+index db2aa7d25c..315e5809b7 100644
 --- a/apps/web/src/i18n/translations/ru.json
 +++ b/apps/web/src/i18n/translations/ru.json
-@@ -4935,8 +4935,6 @@
+@@ -4936,8 +4936,6 @@
    "5247616dc4bf5c38": "Выкл.",
    "d8f19562174b57a4": "Параметры",
    "3fbd7249c987df12": "Усилие",
@@ -9891,7 +9891,7 @@ index acf81dbfa5..07d221a806 100644
    "1ed68d1bf9db2d7a": "Нет уровней усилия",
    "c4a614427d045f96": "Отменить",
    "b4707ca271ed6492": "Отклонить",
-@@ -14016,5 +14014,23 @@
+@@ -14010,5 +14008,23 @@
    "b6a3887f9f88accc": ["Различается · подключено на ", ["count"], " из ", ["total"]],
    "48f84d1e9a268072": ["Различается · вход выполнен на ", ["count"], " из ", ["total"]],
    "e093287cf174e3bb": "Нет прав на изменение",
@@ -9917,10 +9917,10 @@ index acf81dbfa5..07d221a806 100644
 +  "4f2eea92d1368cf3": "Изменено"
  }
 diff --git a/apps/web/src/i18n/translations/sv.json b/apps/web/src/i18n/translations/sv.json
-index 4e81857b87..0c05f5248e 100644
+index d450451a01..63fee0ca07 100644
 --- a/apps/web/src/i18n/translations/sv.json
 +++ b/apps/web/src/i18n/translations/sv.json
-@@ -4296,8 +4296,6 @@
+@@ -4297,8 +4297,6 @@
    "5247616dc4bf5c38": "Av",
    "d8f19562174b57a4": "Alternativ",
    "3fbd7249c987df12": "Ansträngning",
@@ -9929,7 +9929,7 @@ index 4e81857b87..0c05f5248e 100644
    "1ed68d1bf9db2d7a": "Inga ansträngningsnivåer",
    "c4a614427d045f96": "Avbryt",
    "b4707ca271ed6492": "Avböj",
-@@ -13001,5 +12999,23 @@
+@@ -12995,5 +12993,23 @@
    "b6a3887f9f88accc": ["Blandat · ansluten på ", ["count"], " av ", ["total"]],
    "48f84d1e9a268072": ["Blandat · inloggad på ", ["count"], " av ", ["total"]],
    "e093287cf174e3bb": "Ingen behörighet att ändra",
@@ -9955,10 +9955,10 @@ index 4e81857b87..0c05f5248e 100644
 +  "4f2eea92d1368cf3": "Redigerad"
  }
 diff --git a/apps/web/src/i18n/translations/zh.json b/apps/web/src/i18n/translations/zh.json
-index f6bda95ad5..1284453427 100644
+index d8eb646cbb..1554606259 100644
 --- a/apps/web/src/i18n/translations/zh.json
 +++ b/apps/web/src/i18n/translations/zh.json
-@@ -3647,8 +3647,6 @@
+@@ -3648,8 +3648,6 @@
    "5247616dc4bf5c38": "关闭",
    "d8f19562174b57a4": "选项",
    "3fbd7249c987df12": "推理强度",
@@ -9967,7 +9967,7 @@ index f6bda95ad5..1284453427 100644
    "1ed68d1bf9db2d7a": "没有可选的推理强度",
    "c4a614427d045f96": "取消",
    "b4707ca271ed6492": "拒绝",
-@@ -12288,5 +12286,23 @@
+@@ -12282,5 +12280,23 @@
    "b6a3887f9f88accc": ["不一致 · 已连接 ", ["count"], " / ", ["total"]],
    "48f84d1e9a268072": ["不一致 · 已登录 ", ["count"], " / ", ["total"]],
    "e093287cf174e3bb": "无权更改",

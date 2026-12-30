@@ -1,2 +1,0 @@
-import{i as e}from"./rolldown-runtime-9C0vUP4u.js";import{OW as t,dY as n}from"./ownerWindow-DFsXR5GQ.js";var r=t(),i=`/assets/t3-black-web-apple-touch-180-CkNIZSlO.png`,a=e(n(),1);function o(e){let t=r.c(2),n;return t[0]===e.className?n=t[1]:(n=a.jsx(`img`,{src:i,alt:``,className:e.className}),t[0]=e.className,t[1]=n),n}export{o as t};
-//# sourceMappingURL=T3AppIcon-BuXQb3JT.js.map
