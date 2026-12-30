@@ -1,0 +1,2 @@
+function e(e){return!e.editingQueuedMessage&&!e.pendingQuestion&&!e.hasNonPromptContent&&!e.preparingImages&&!e.pendingDraftWork&&!e.dictating&&e.prompt.trim().length===0}function t(e,t){return e===`mod-enter`||e===`mod-enter-multiline`&&/[\r\n]/.test(t)}export{e as n,t};
+//# sourceMappingURL=composerShortcutContext-CN4wmy7Q.js.map

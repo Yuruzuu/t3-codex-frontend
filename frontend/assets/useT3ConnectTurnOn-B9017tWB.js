@@ -1,0 +1,2 @@
+import{Mi as e,No as t,_V as n,bH as r,ji as i,yH as a}from"./ownerWindow-DFsXR5GQ.js";import{zi as o}from"./main-WehvK0z4.js";import{d as s,r as c}from"./cloudLinkState-CKP1Wu5w.js";function l(l){let u=e(l,a),d=e(l,r),f=i(l),p=n(o(l),`connect`),m=c(l).data;return s({linkableHere:m?.linkableHere??!0,cloudConfigured:t(),canReadRelay:u,canWriteRelay:d&&f,connectDenial:p})}export{l as t};
+//# sourceMappingURL=useT3ConnectTurnOn-B9017tWB.js.map

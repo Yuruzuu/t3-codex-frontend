@@ -2,23 +2,29 @@
 
 An unofficial customization of [T3 Code](https://github.com/pingdotgg/t3code) for personal use. This project is independent of T3 Tools, Inc.
 
-[**Download the ready-to-load ZIP**](https://github.com/Yuruzuu/t3-codex-frontend/releases/download/v1.40.0/t3-codex-frontend-v1.40.0.zip) · [Releases](https://github.com/Yuruzuu/t3-codex-frontend/releases)
+[**Download the ready-to-load ZIP**](https://github.com/Yuruzuu/t3-codex-frontend/releases/download/v1.41.0/t3-codex-frontend-v1.41.0.zip) · [Releases](https://github.com/Yuruzuu/t3-codex-frontend/releases)
 
 **Windows setup**
 
-1. Download `t3-codex-frontend-v1.40.0.zip` and choose **Extract All**.
-2. In T3 Code Nightly 6965 or a compatible build, press **Alt** to reveal the menu and select **View → Use Custom Frontend…**.
+1. Download `t3-codex-frontend-v1.41.0.zip` and choose **Extract All**.
+2. In T3 Code Nightly 7005 or a compatible build, press **Alt** to reveal the menu and select **View → Use Custom Frontend…**.
 3. Browse to the extracted **frontend** folder containing `index.html` and select **Trust and Use**.
 
 Keep the extracted folder in place. **View → Restore Bundled Frontend** switches back. No Node.js or build step is required.
 
-Built from [v0.1.19-nightly.20261229.6965](https://github.com/pingdotgg/t3code/tree/946f06c6b57dc8ea6ae98dc3aa133d4745ea2133). The Windows desktop host has not been tested. The [Clawd Nyx theme](https://github.com/Yuruzuu/t3-themes/blob/main/Clawd/t3-clawd-nyx.json) is separate.
+Built from [v0.1.19-nightly.20261230.7005](https://github.com/pingdotgg/t3code/tree/1017fcf747f99ef8a5840b992bf2e4a7181bd5ce) is separate.
 
 The folder contains the web interface only. The installed desktop app supplies the server, sign-in, settings, providers, and conversations. Use a compatible desktop build and save unsent work before switching. A custom frontend runs with your desktop permissions.
 
-If you already cloned this repository, select its `frontend` directory directly. To verify the release ZIP in PowerShell, run `Get-FileHash .\t3-codex-frontend-v1.40.0.zip -Algorithm SHA256` and compare the result with [SHA256SUMS](SHA256SUMS).
+If you already cloned this repository, select its `frontend` directory directly. To verify the release ZIP in PowerShell, run `Get-FileHash .\t3-codex-frontend-v1.41.0.zip -Algorithm SHA256` and compare the result with [SHA256SUMS](SHA256SUMS).
 
 ## Included changes
+
+- Updated to [Nightly 7005](https://github.com/pingdotgg/t3code/releases/tag/v0.1.19-nightly.20261230.7005), including [6978](https://github.com/pingdotgg/t3code/releases/tag/v0.1.19-nightly.20261229.6978) and [6992](https://github.com/pingdotgg/t3code/releases/tag/v0.1.19-nightly.20261229.6992).
+- The refreshed timeline minimap, diff panel, reading-position handling, task details, notifications and translations are included.
+- Composer links, slash-command decorations, task steps and file-edit summaries are included alongside the Refurnish composer and working pill.
+- The Favorites-first model picker keeps its tested multi-page navigation while using the latest Nightly model data and accessibility updates.
+- [Complete 6965 to 7005 change list](CHANGELOG-1.41.0.md)
 
 - Updated to [Nightly 6965](https://github.com/pingdotgg/t3code/releases/tag/v0.1.19-nightly.20261229.6965), including [6952](https://github.com/pingdotgg/t3code/releases/tag/v0.1.19-nightly.20261228.6952).
 - Press **Ctrl+F** or **Cmd+F** to search inside an attachment preview. Copying inline code with surrounding spaces leaves out the backticks.
