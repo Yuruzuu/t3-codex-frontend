@@ -1,0 +1,2 @@
+import{i as e}from"./rolldown-runtime-9C0vUP4u.js";import{$n as t,EY as n,Fn as r,Ln as i}from"./selectAll-CReK7BmP.js";var a=e(n(),1);function o(e){let n=i(),o=a.useRef(void 0);return r(n.stores.location,r=>{let i=e?.select?e.select(r):r;if(e?.structuralSharing??n.options.defaultStructuralSharing){let e=t(o.current,i);return o.current=e,e}return i})}export{o as t};
+//# sourceMappingURL=useLocation-BxF4d6B6.js.map

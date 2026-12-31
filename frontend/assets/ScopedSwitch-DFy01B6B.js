@@ -1,2 +1,0 @@
-import{i as e}from"./rolldown-runtime-9C0vUP4u.js";import{PY as t,XW as n}from"./selectAll-2r1qrobt.js";import{t as r}from"./switch-EgV-5t6F.js";import{v as i}from"./settingsLayout-CjnLC0vJ.js";var a=n(),o=e(t(),1);function s(e){let t=a.c(8),n,s,c;t[0]===e?(n=t[1],s=t[2],c=t[3]):({settingKeys:c,checked:n,...s}=e,t[0]=e,t[1]=n,t[2]=s,t[3]=c);let l=i(c),u=!l&&n,d;return t[4]!==l||t[5]!==s||t[6]!==u?(d=o.jsx(r,{...s,mixed:l,checked:u}),t[4]=l,t[5]=s,t[6]=u,t[7]=d):d=t[7],d}export{s as t};
-//# sourceMappingURL=ScopedSwitch-DFy01B6B.js.map
