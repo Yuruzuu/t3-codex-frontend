@@ -1,0 +1,2 @@
+import{XW as e,qN as t}from"./selectAll-2r1qrobt.js";import{l as n}from"./dist-Bwu_kEqi.js";import{t as r}from"./authRedirect-XvrdE7eL.js";import{t as i}from"./clerkLoadFailure-b6irkVPC.js";var a=e();function o(){let e=a.c(2),o=n(),s;return e[0]===o?s=e[1]:(s={openAuthPrompt:()=>{o.status===`error`?i():o.openSignIn(r(window.location.href,t))}},e[0]=o,e[1]=s),s}export{o as t};
+//# sourceMappingURL=useT3ConnectAuthPrompt-DrcOo7tP.js.map

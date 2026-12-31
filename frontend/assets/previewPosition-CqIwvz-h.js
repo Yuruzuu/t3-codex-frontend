@@ -1,2 +1,0 @@
-import{i as e}from"./rolldown-runtime-9C0vUP4u.js";import{gY as t}from"./selectAll-kOgZF7ii.js";var n=e(t(),1).createContext(null);function r(...e){return JSON.stringify(e)}function i(e=100){let t=new Map;return{get:e=>e===null?void 0:t.get(e),set(n,r){if(n===null)return;t.delete(n),t.set(n,r);let i=t.keys().next();t.size>e&&!i.done&&t.delete(i.value)}}}export{i as n,r,n as t};
-//# sourceMappingURL=previewPosition-CqIwvz-h.js.map
