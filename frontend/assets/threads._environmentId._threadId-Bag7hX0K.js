@@ -1,2 +1,0 @@
-import{i as e}from"./rolldown-runtime-9C0vUP4u.js";import{DW as t,uY as n}from"./ownerWindow-CwCwmmvl.js";import{SC as r}from"./AttachmentImage-CB02XVJa.js";import{i}from"./main-u7wcEcJs.js";var a=t(),o=e(n()),s=function(){let e=a.c(2),t=i.useParams(),n;return e[0]===t?n=e[1]:(n=o.jsx(r,{to:`/$environmentId/$threadId`,params:t,search:!0,replace:!0}),e[0]=t,e[1]=n),n};export{s as component};
-//# sourceMappingURL=threads._environmentId._threadId-Bag7hX0K.js.map
