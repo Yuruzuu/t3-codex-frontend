@@ -745,10 +745,10 @@ index 8753f490523e034ebb23c72bf83e46cc62182fa5..f96d2b875e405900a0f2cd2ded4ae0a5
    await act(async () => {
      const node = editor.view.dom.querySelector("p")?.firstChild;
 diff --git a/apps/web/src/components/ComposerPromptEditorTiptap.tsx b/apps/web/src/components/ComposerPromptEditorTiptap.tsx
-index 4123b5d672970b8da5903c61b94659e790f8dd65..e397c8b059697076efc925e491284776b4cd0028 100644
+index baf4340b135b78329a060acf16b9489db346148d..5c69eebf34f20023fbc2e5d76cfdb138a251aded 100644
 --- a/apps/web/src/components/ComposerPromptEditorTiptap.tsx
 +++ b/apps/web/src/components/ComposerPromptEditorTiptap.tsx
-@@ -75,6 +75,7 @@ import {
+@@ -76,6 +76,7 @@ import {
    clampCollapsedComposerCursor,
    collapseExpandedComposerCursor,
    expandCollapsedComposerCursor,
@@ -756,7 +756,7 @@ index 4123b5d672970b8da5903c61b94659e790f8dd65..e397c8b059697076efc925e491284776
    pastedPathQueryLength,
  } from "~/composer-logic";
  import { useStableCallback } from "~/hooks/useStableCallback";
-@@ -185,6 +186,11 @@ import {
+@@ -186,6 +187,11 @@ import {
    type AssistantCitationOccurrence,
  } from "./chat/assistantCitationCommentDismissal";
  import { composerCodeBlockHighlight } from "./composerCodeBlockHighlight";
@@ -768,7 +768,7 @@ index 4123b5d672970b8da5903c61b94659e790f8dd65..e397c8b059697076efc925e491284776
  import {
    importPastedComposerText,
    type PastedComposerClipboard,
-@@ -241,6 +247,7 @@ export interface ComposerPromptEditorProps {
+@@ -242,6 +248,7 @@ export interface ComposerPromptEditorProps {
      | ((fragment: ComposerContextClipboardFragment) => ReadonlyMap<string, string>)
      | undefined;
    skills: ReadonlyArray<ServerProviderSkill>;
@@ -776,7 +776,7 @@ index 4123b5d672970b8da5903c61b94659e790f8dd65..e397c8b059697076efc925e491284776
    disabled: boolean;
    workspaceUnavailable?: boolean;
    placeholder: string;
-@@ -1321,6 +1328,7 @@ function createComposerExtensions(richText: boolean) {
+@@ -1336,6 +1343,7 @@ function createComposerExtensions(richText: boolean) {
      ComposerContextReferenceExtension,
      ComposerChipSelectionExtension,
      ComposerImeSelectAll,
@@ -784,7 +784,7 @@ index 4123b5d672970b8da5903c61b94659e790f8dd65..e397c8b059697076efc925e491284776
      ...(richText
        ? [
            ComposerMarkdownSourceExtension,
-@@ -1328,6 +1336,7 @@ function createComposerExtensions(richText: boolean) {
+@@ -1343,6 +1351,7 @@ function createComposerExtensions(richText: boolean) {
            ComposerBoldExtension,
            ComposerStrikeExtension,
            ComposerCodeExtension,
@@ -792,7 +792,7 @@ index 4123b5d672970b8da5903c61b94659e790f8dd65..e397c8b059697076efc925e491284776
            ComposerCodeBlockExtension.extend({
              addNodeView() {
                return ReactNodeViewRenderer(ComposerCodeBlockNodeView, {
-@@ -1402,6 +1411,7 @@ function createComposerExtensions(richText: boolean) {
+@@ -1417,6 +1426,7 @@ function createComposerExtensions(richText: boolean) {
    ];
  }
  
@@ -800,7 +800,7 @@ index 4123b5d672970b8da5903c61b94659e790f8dd65..e397c8b059697076efc925e491284776
  const RICH_TEXT_EXTENSIONS = createComposerExtensions(true);
  const PLAIN_TEXT_EXTENSIONS = createComposerExtensions(false);
  
-@@ -1420,6 +1430,7 @@ function ComposerPromptEditorTiptapInner(
+@@ -1435,6 +1445,7 @@ function ComposerPromptEditorTiptapInner(
      buildContextClipboardFragment,
      importContextFragment,
      skills,
@@ -808,7 +808,7 @@ index 4123b5d672970b8da5903c61b94659e790f8dd65..e397c8b059697076efc925e491284776
      disabled,
      workspaceUnavailable = false,
      placeholder,
-@@ -2633,6 +2644,11 @@ function ComposerPromptEditorTiptapInner(
+@@ -2648,6 +2659,11 @@ function ComposerPromptEditorTiptapInner(
      if (replacements.length > 0) replaceSkillChips(editor, replacements);
    }, [editor, literalText, modelKeys, skills]);
  
@@ -3231,10 +3231,10 @@ index 1c9b0d39de0083036e433011a580a5474ffb72e9..172a89652c6d982b2cafc0fc66cd53d3
    await press("ArrowRight");
    expect(popoutWindow.document.activeElement?.getAttribute("aria-label")).toBe("Full access");
 diff --git a/apps/web/src/components/chat/ComposerSpeechButton.tsx b/apps/web/src/components/chat/ComposerSpeechButton.tsx
-index 2992101da7bd849653f8e64d4e49b1d168880d69..ddfa0473eb16f915166e367bb0bf7ffc13f5a70d 100644
+index 71a1ac6f33aea70a8d92f55e7559db052f4ebadf..d2382a8c534b2c8886f8bb1cb060632b7d359c45 100644
 --- a/apps/web/src/components/chat/ComposerSpeechButton.tsx
 +++ b/apps/web/src/components/chat/ComposerSpeechButton.tsx
-@@ -144,6 +144,7 @@ function ComposerSpeechButton(props: SpeechControlsProps) {
+@@ -143,6 +143,7 @@ function ComposerSpeechButton(props: SpeechControlsProps) {
              props.size === "compact" ? "icon-xs" : props.floatingStatus ? "icon-pill" : "icon-sm"
            }
            variant={recording ? "secondary" : "ghost"}
@@ -3683,7 +3683,7 @@ index 8370d99b1258d9195ac891b696e4e0aeaee37d68..5ffc7d4606f0f830be40c7983aba4fb9
    const brandIcon = sourceControlHostIcon(host);
    const faviconUrl = brandIcon ? null : faviconUrlForOrigin(`https://${host}`);
 diff --git a/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx b/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
-index 00f230caa73bbeaabe617321d04d917cfd1c6121..36bccf0cc8f044801620eb8d512cf7d3cf281e13 100644
+index a297fd80cbc380fbcb822648d43ee3786173db8c..d7bebd8bbaa78c43f60a5971042bb760b8f33aea 100644
 --- a/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
 +++ b/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
 @@ -15,7 +15,10 @@ import {
@@ -4189,7 +4189,7 @@ index 00f230caa73bbeaabe617321d04d917cfd1c6121..36bccf0cc8f044801620eb8d512cf7d3
    it("shows empty answers to a question in the row and its details", async () => {
      setup();
      await using screen = await renderTimeline(
-@@ -2750,6 +3206,58 @@ describe("MessagesTimeline thread find", () => {
+@@ -2958,6 +3414,58 @@ describe("MessagesTimeline reopened thread", () => {
    });
  });
  
@@ -4248,7 +4248,7 @@ index 00f230caa73bbeaabe617321d04d917cfd1c6121..36bccf0cc8f044801620eb8d512cf7d3
  describe("compact reasoning math", () => {
    it.each([
      [
-@@ -3100,6 +3608,53 @@ it("keeps concurrent approvals actionable outside collapsed work and restores se
+@@ -3308,6 +3816,53 @@ it("keeps concurrent approvals actionable outside collapsed work and restores se
    await expect.element(screen.getByText("Open the current tab", { exact: true })).toBeVisible();
  });
  
@@ -4303,7 +4303,7 @@ index 00f230caa73bbeaabe617321d04d917cfd1c6121..36bccf0cc8f044801620eb8d512cf7d3
    setup();
    const threadId = ThreadId.make("failed-lone-running-thread");
 diff --git a/apps/web/src/components/chat/MessagesTimeline.logic.ts b/apps/web/src/components/chat/MessagesTimeline.logic.ts
-index 60f8478d3117a1673eb5bca35dc6484c0e832d20..eb246dfa63c90d215b077a93f280589c5388ccfb 100644
+index 7caa8202d00471dd45fecaa93126b39688086292..65db1814b57220bd5e52abdfc98455f7b6cc5832 100644
 --- a/apps/web/src/components/chat/MessagesTimeline.logic.ts
 +++ b/apps/web/src/components/chat/MessagesTimeline.logic.ts
 @@ -74,6 +74,7 @@ import {
@@ -4326,7 +4326,7 @@ index 60f8478d3117a1673eb5bca35dc6484c0e832d20..eb246dfa63c90d215b077a93f280589c
  function workEntryIsActiveTurnActivity(entry: WorkLogEntry): boolean {
    return (
      entry.toolLifecycleStatus === "inProgress" ||
-@@ -720,6 +726,7 @@ type MessagesTimelineRowContent =
+@@ -730,6 +736,7 @@ type MessagesTimelineRowContent =
        message: ChatMessage;
        projectedItem?: OrchestrationV2ProjectedTurnItem;
        showAssistantMeta: boolean;
@@ -4334,7 +4334,7 @@ index 60f8478d3117a1673eb5bca35dc6484c0e832d20..eb246dfa63c90d215b077a93f280589c
        /** The footer moved to an assistant-meta row below this run's trailing rows. */
        assistantMetaBelow?: boolean;
        suppressEmptyResponse?: boolean;
-@@ -735,6 +742,7 @@ type MessagesTimelineRowContent =
+@@ -745,6 +752,7 @@ type MessagesTimelineRowContent =
      }
    | {
        kind: "assistant-meta";
@@ -4342,7 +4342,7 @@ index 60f8478d3117a1673eb5bca35dc6484c0e832d20..eb246dfa63c90d215b077a93f280589c
        projectedItem?: OrchestrationV2ProjectedTurnItem;
        id: string;
        createdAt: string;
-@@ -2685,13 +2693,18 @@ export function deriveMessagesTimelineRows(
+@@ -2695,13 +2703,18 @@ export function deriveMessagesTimelineRows(
        }
        const groupedEntries = [timelineEntry.entry];
        let cursor = index + 1;
@@ -4362,7 +4362,7 @@ index 60f8478d3117a1673eb5bca35dc6484c0e832d20..eb246dfa63c90d215b077a93f280589c
              isHiddenDeferredTurnAnchor(nextEntry.entry) ||
              nextEntry.entry.sourceActivityKind === "context-compaction" ||
              (nextEntry.entry.itemType === "error" &&
-@@ -3110,7 +3123,43 @@ export function deriveMessagesTimelineRows(
+@@ -3120,7 +3133,43 @@ export function deriveMessagesTimelineRows(
    const result = attachTrailingToolGroupsToAssistant(
      attachCreatedThreadSummaries(nextRows, timelineEntries, collapsedFoldMemberIds),
    );
@@ -4406,7 +4406,7 @@ index 60f8478d3117a1673eb5bca35dc6484c0e832d20..eb246dfa63c90d215b077a93f280589c
      if (timelineRowIsWorkLog(row) && timelineRowIsWorkLog(result[index + 1])) {
        return { ...row, continuesWorkLog: true };
      }
-@@ -3559,6 +3608,7 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
+@@ -3569,6 +3618,7 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
      case "assistant-meta": {
        const bm = b as typeof a;
        return (
@@ -4414,7 +4414,7 @@ index 60f8478d3117a1673eb5bca35dc6484c0e832d20..eb246dfa63c90d215b077a93f280589c
          a.createdAt === bm.createdAt &&
          a.projectedItem === bm.projectedItem &&
          a.message === bm.message &&
-@@ -3688,6 +3738,7 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
+@@ -3698,6 +3748,7 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
          a.message === bm.message &&
          a.projectedItem === bm.projectedItem &&
          a.showAssistantMeta === bm.showAssistantMeta &&
@@ -4423,7 +4423,7 @@ index 60f8478d3117a1673eb5bca35dc6484c0e832d20..eb246dfa63c90d215b077a93f280589c
          a.suppressEmptyResponse === bm.suppressEmptyResponse &&
          a.showAssistantCopyButton === bm.showAssistantCopyButton &&
 diff --git a/apps/web/src/components/chat/MessagesTimeline.tsx b/apps/web/src/components/chat/MessagesTimeline.tsx
-index 416ae2a3cc4c4300c7781ee06e2045c9ffb7b517..74c83af04cc73c4cac1658f4a6dd4911f9f4562c 100644
+index 7eb297b584b88aa040d45790d26ec36d2d869949..a4c0cb57e5ff3557fce04aeb36ab5053175db5cf 100644
 --- a/apps/web/src/components/chat/MessagesTimeline.tsx
 +++ b/apps/web/src/components/chat/MessagesTimeline.tsx
 @@ -24,7 +24,7 @@ import { AudioPreviewUnmountContext } from "../files/AudioPreview";
@@ -4443,7 +4443,7 @@ index 416ae2a3cc4c4300c7781ee06e2045c9ffb7b517..74c83af04cc73c4cac1658f4a6dd4911
  import { preserveReadingPosition } from "~/lib/preserveReadingPosition";
  import { useStableCallback } from "~/hooks/useStableCallback";
  
-@@ -243,7 +244,7 @@ function TimelineListFooter({
+@@ -244,7 +245,7 @@ function TimelineListFooter({
          {status === null ? null : (
            <div className="pointer-events-none absolute inset-x-0 top-0">{status}</div>
          )}
@@ -4452,7 +4452,7 @@ index 416ae2a3cc4c4300c7781ee06e2045c9ffb7b517..74c83af04cc73c4cac1658f4a6dd4911
          <div aria-hidden className="h-3 sm:h-4" />
        </div>
      </div>
-@@ -251,6 +252,7 @@ function TimelineListFooter({
+@@ -252,6 +253,7 @@ function TimelineListFooter({
  }
  
  const EMPTY_TIMELINE_SKILLS: ReadonlyArray<ProviderMentionSkill> = [];
@@ -4460,7 +4460,7 @@ index 416ae2a3cc4c4300c7781ee06e2045c9ffb7b517..74c83af04cc73c4cac1658f4a6dd4911
  const TIMELINE_MAINTAIN_SCROLL_AT_END = {
    animated: false,
    on: {
-@@ -330,6 +332,8 @@ interface MessagesTimelineProps {
+@@ -331,6 +333,8 @@ interface MessagesTimelineProps {
    /** Off where another region already speaks the thread's status, like a subagent's bar. */
    announceTurnStatus?: boolean;
    onOpenToolDiff?: (target: ToolCallDiffTarget) => void;
@@ -4469,7 +4469,7 @@ index 416ae2a3cc4c4300c7781ee06e2045c9ffb7b517..74c83af04cc73c4cac1658f4a6dd4911
    subagentRequests?: TimelineRowSharedState["subagentRequests"];
    workflowAgents?: MessagesTimelineRowsInput["workflowAgents"];
    onOpenThread: (
-@@ -376,6 +380,7 @@ interface MessagesTimelineProps {
+@@ -377,6 +381,7 @@ interface MessagesTimelineProps {
    timestampFormat: TimestampFormat;
    workspaceRoot: string | undefined;
    skills?: ReadonlyArray<ProviderMentionSkill>;
@@ -4477,7 +4477,7 @@ index 416ae2a3cc4c4300c7781ee06e2045c9ffb7b517..74c83af04cc73c4cac1658f4a6dd4911
    runs: ReadonlyArray<OrchestrationV2Run>;
    anchorMessageId: MessageId | null;
    onAnchorReady: (messageId: MessageId, anchorIndex: number) => void;
-@@ -474,6 +479,8 @@ const ConversationTimeline = memo(function ConversationTimeline({
+@@ -513,6 +518,8 @@ const ConversationTimeline = memo(function ConversationTimeline({
    displayThreadKey,
    announceTurnStatus = true,
    onOpenToolDiff,
@@ -4486,7 +4486,7 @@ index 416ae2a3cc4c4300c7781ee06e2045c9ffb7b517..74c83af04cc73c4cac1658f4a6dd4911
    onOpenThread,
    subagentRequests,
    workflowAgents,
-@@ -499,6 +506,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
+@@ -538,6 +545,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
    timestampFormat,
    workspaceRoot,
    skills = EMPTY_TIMELINE_SKILLS,
@@ -4494,7 +4494,7 @@ index 416ae2a3cc4c4300c7781ee06e2045c9ffb7b517..74c83af04cc73c4cac1658f4a6dd4911
    runs: runsProp,
    anchorMessageId,
    onAnchorReady,
-@@ -544,9 +552,26 @@ const ConversationTimeline = memo(function ConversationTimeline({
+@@ -583,9 +591,26 @@ const ConversationTimeline = memo(function ConversationTimeline({
    const [runFolds, setRunFolds] = useState(
      () => listState.rememberedPosition?.disclosures?.runs ?? INITIAL_RUN_FOLDS,
    );
@@ -4521,7 +4521,7 @@ index 416ae2a3cc4c4300c7781ee06e2045c9ffb7b517..74c83af04cc73c4cac1658f4a6dd4911
    const [expandedAttemptIds, setExpandedAttemptIds] = useState<ReadonlySet<RunAttemptId>>(
      () => listState.rememberedPosition?.disclosures?.attempts ?? new Set(),
    );
-@@ -589,7 +614,9 @@ const ConversationTimeline = memo(function ConversationTimeline({
+@@ -628,7 +653,9 @@ const ConversationTimeline = memo(function ConversationTimeline({
      paintedRunFolds = rememberedPosition?.disclosures?.runs ?? INITIAL_RUN_FOLDS;
      paintedExpandedWorkGroupIds = rememberedPosition?.disclosures?.workGroups ?? new Set();
      paintedExpandedAttemptIds = rememberedPosition?.disclosures?.attempts ?? new Set();
@@ -4531,7 +4531,7 @@ index 416ae2a3cc4c4300c7781ee06e2045c9ffb7b517..74c83af04cc73c4cac1658f4a6dd4911
      setExpandedWorkGroupIds(paintedExpandedWorkGroupIds);
      setExpandedAttemptIds(paintedExpandedAttemptIds);
    }
-@@ -600,48 +627,6 @@ const ConversationTimeline = memo(function ConversationTimeline({
+@@ -639,48 +666,6 @@ const ConversationTimeline = memo(function ConversationTimeline({
    const normalizedFindQuery = findQuery.trim();
    const findActive = findExpanded;
  
@@ -4580,7 +4580,7 @@ index 416ae2a3cc4c4300c7781ee06e2045c9ffb7b517..74c83af04cc73c4cac1658f4a6dd4911
    const [observedLatestRun, setObservedLatestRun] = useState({
      identity: listIdentityKey,
      runId: latestRun?.runId,
-@@ -785,6 +770,11 @@ const ConversationTimeline = memo(function ConversationTimeline({
+@@ -824,6 +809,11 @@ const ConversationTimeline = memo(function ConversationTimeline({
        ? timelineEntryRunId(firstWork)
        : null;
    const cutOffRun = runsProp.find((run) => run.id === cutOffRunId && run.completedAt !== null);
@@ -4592,7 +4592,7 @@ index 416ae2a3cc4c4300c7781ee06e2045c9ffb7b517..74c83af04cc73c4cac1658f4a6dd4911
    const rawRows = useIncrementalTimelineRows(`${listIdentityKey}\0${workspaceRoot ?? ""}`, {
      timelineEntries,
      pendingApprovalRequestIds,
-@@ -795,7 +785,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
+@@ -834,7 +824,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
      subagentRequests,
      workflowAgents,
      expandedAttemptIds: visibleExpandedAttemptIds,
@@ -4601,7 +4601,7 @@ index 416ae2a3cc4c4300c7781ee06e2045c9ffb7b517..74c83af04cc73c4cac1658f4a6dd4911
      isWorking,
      runlessWorkActive,
      activeTurnStartedAt,
-@@ -809,7 +799,80 @@ const ConversationTimeline = memo(function ConversationTimeline({
+@@ -848,7 +838,80 @@ const ConversationTimeline = memo(function ConversationTimeline({
      foldBackgroundUpdates,
      revealedMessageId,
    });
@@ -4683,7 +4683,7 @@ index 416ae2a3cc4c4300c7781ee06e2045c9ffb7b517..74c83af04cc73c4cac1658f4a6dd4911
    // A long turn can page its user message out; that thread opens at the end like any other.
    const anchorLastUserMessage =
      openAtLastUserMessage &&
-@@ -1185,7 +1248,19 @@ const ConversationTimeline = memo(function ConversationTimeline({
+@@ -1224,7 +1287,19 @@ const ConversationTimeline = memo(function ConversationTimeline({
      readonly threadKey: string;
      readonly position: Parameters<typeof rememberTimelinePosition>[1];
    } | null>(null);
@@ -4704,7 +4704,7 @@ index 416ae2a3cc4c4300c7781ee06e2045c9ffb7b517..74c83af04cc73c4cac1658f4a6dd4911
      const state = listRef.current?.getState?.();
      if (restoringThreadPosition || state?.data !== rows) return;
      const isAtEnd = resolveTimelineIsAtEnd(state);
-@@ -1213,14 +1288,48 @@ const ConversationTimeline = memo(function ConversationTimeline({
+@@ -1252,14 +1327,48 @@ const ConversationTimeline = memo(function ConversationTimeline({
      }
      return isAtEnd;
    };
@@ -4755,7 +4755,7 @@ index 416ae2a3cc4c4300c7781ee06e2045c9ffb7b517..74c83af04cc73c4cac1658f4a6dd4911
  
    const gapSeamsByRow = historyGapSeamsByRow(
      historyControls?.gaps,
-@@ -1473,7 +1582,11 @@ const ConversationTimeline = memo(function ConversationTimeline({
+@@ -1518,7 +1627,11 @@ const ConversationTimeline = memo(function ConversationTimeline({
      });
    };
    const pinEndOnResize = useStableCallback((previousHeight?: number) => {
@@ -4768,7 +4768,7 @@ index 416ae2a3cc4c4300c7781ee06e2045c9ffb7b517..74c83af04cc73c4cac1658f4a6dd4911
      const list = listRef.current;
      if (!list) return;
      const state = list.getState();
-@@ -1504,13 +1617,14 @@ const ConversationTimeline = memo(function ConversationTimeline({
+@@ -1549,13 +1662,14 @@ const ConversationTimeline = memo(function ConversationTimeline({
    );
    const handleItemSizeChanged = useStableCallback(() => {
      scheduleMinimapRefresh();
@@ -4785,7 +4785,7 @@ index 416ae2a3cc4c4300c7781ee06e2045c9ffb7b517..74c83af04cc73c4cac1658f4a6dd4911
      laneProbeRef.current = lane;
      const frame = lane?.parentElement;
      if (!lane || !frame) return;
-@@ -1529,7 +1643,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
+@@ -1574,7 +1688,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
        const viewportElement = lane.closest<HTMLElement>("[data-assistant-citation-viewport]");
        if (viewportElement) measureTimelineGutter(viewportElement, lane);
      });
@@ -4794,7 +4794,7 @@ index 416ae2a3cc4c4300c7781ee06e2045c9ffb7b517..74c83af04cc73c4cac1658f4a6dd4911
    const attachTimelineViewportElement = (viewportElement: HTMLDivElement | null) => {
      setTimelineViewportElement(viewportElement);
      if (!viewportElement) return;
-@@ -1570,6 +1684,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
+@@ -1615,6 +1729,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
      windowsHost,
      windowsDrivePaths,
      skills,
@@ -4802,7 +4802,7 @@ index 416ae2a3cc4c4300c7781ee06e2045c9ffb7b517..74c83af04cc73c4cac1658f4a6dd4911
      runs,
      activeThreadEnvironmentId,
      onRevertToTurnCount,
-@@ -1583,6 +1698,8 @@ const ConversationTimeline = memo(function ConversationTimeline({
+@@ -1628,6 +1743,8 @@ const ConversationTimeline = memo(function ConversationTimeline({
      onFileDownload,
      openPullRequest,
      onOpenToolDiff,
@@ -4811,7 +4811,7 @@ index 416ae2a3cc4c4300c7781ee06e2045c9ffb7b517..74c83af04cc73c4cac1658f4a6dd4911
      onOpenThread,
      subagentRequests,
      renderHtmlRender,
-@@ -1753,6 +1870,8 @@ const ConversationTimeline = memo(function ConversationTimeline({
+@@ -1798,6 +1915,8 @@ const ConversationTimeline = memo(function ConversationTimeline({
      });
      scheduleContentSizeChanged();
      return () => {
@@ -4820,7 +4820,7 @@ index 416ae2a3cc4c4300c7781ee06e2045c9ffb7b517..74c83af04cc73c4cac1658f4a6dd4911
        stopListeningToContentSize?.();
        stopListeningToHeaderSize?.();
        stopListeningToViewportNavigation?.();
-@@ -1870,6 +1989,14 @@ const ConversationTimeline = memo(function ConversationTimeline({
+@@ -1915,6 +2034,14 @@ const ConversationTimeline = memo(function ConversationTimeline({
        {gapControls(item.id)}
        <div
          className="messages-timeline-row-frame"
@@ -4835,7 +4835,7 @@ index 416ae2a3cc4c4300c7781ee06e2045c9ffb7b517..74c83af04cc73c4cac1658f4a6dd4911
          onPlayCapture={(event) => onAudioPlaybackChange(item.id, event)}
          onPauseCapture={(event) => onAudioPlaybackChange(item.id, event)}
          onEndedCapture={(event) => onAudioPlaybackChange(item.id, event)}
-@@ -1880,7 +2007,20 @@ const ConversationTimeline = memo(function ConversationTimeline({
+@@ -1925,7 +2052,20 @@ const ConversationTimeline = memo(function ConversationTimeline({
            data-timeline-root="true"
          >
            <AudioPreviewUnmountContext value={onAudioUnmount}>
@@ -4857,7 +4857,7 @@ index 416ae2a3cc4c4300c7781ee06e2045c9ffb7b517..74c83af04cc73c4cac1658f4a6dd4911
            </AudioPreviewUnmountContext>
          </div>
        </div>
-@@ -1888,6 +2028,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
+@@ -1933,6 +2073,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
    );
    const listExtraData = {
      identity: listIdentityKey,
@@ -4865,7 +4865,7 @@ index 416ae2a3cc4c4300c7781ee06e2045c9ffb7b517..74c83af04cc73c4cac1658f4a6dd4911
      sharedState,
      gapRowsKey,
      gapLoading: gapSeamsByRow.size > 0 && historyLoading,
-@@ -2184,6 +2325,53 @@ function useSelectedTimelineRowIds(viewport: HTMLElement | null) {
+@@ -2229,6 +2370,53 @@ function useSelectedTimelineRowIds(viewport: HTMLElement | null) {
    return rowIds;
  }
  
@@ -4919,7 +4919,7 @@ index 416ae2a3cc4c4300c7781ee06e2045c9ffb7b517..74c83af04cc73c4cac1658f4a6dd4911
  function createTimelineKeyExtractor() {
    return (item: MessagesTimelineRow) => item.id;
  }
-@@ -2198,7 +2386,13 @@ function getItemType(item: MessagesTimelineRow) {
+@@ -2243,7 +2431,13 @@ function getItemType(item: MessagesTimelineRow) {
      : `message:${item.message.id}`;
  }
  
@@ -4934,7 +4934,7 @@ index 416ae2a3cc4c4300c7781ee06e2045c9ffb7b517..74c83af04cc73c4cac1658f4a6dd4911
    const isExpandedToolGroup = row.kind === "work" && row.isExpandedToolGroup;
    const isWorkLogEvent =
      row.kind === "event" &&
-@@ -2251,6 +2445,7 @@ const TimelineRowContent = memo(function TimelineRowContent({ row }: { row: Time
+@@ -2296,6 +2490,7 @@ const TimelineRowContent = memo(function TimelineRowContent({ row }: { row: Time
        {isWorkLogRow ? (
          <WorkLogBlock
            continues={row.continuesWorkLog}
@@ -6602,7 +6602,7 @@ index 860b8b0a0f30a0a4b814d08f11e9a017d1cfda0a..dcef4bdd4a88d9fb4b5538b85413a372
    previous: "absolute left-1 z-10 inline-flex -translate-x-1/2 bottom-[calc(100%+6px)]",
    next: "absolute left-1 z-10 inline-flex -translate-x-1/2 top-[calc(100%+6px)]",
 diff --git a/apps/web/src/components/chat/TimelineUserMessageRow.tsx b/apps/web/src/components/chat/TimelineUserMessageRow.tsx
-index d83036fc45104b21cbfec72bd072b4c92407adbe..82bcbfe0c7e31a01593aeaefd741c9a0aa929bef 100644
+index 08a4040d32a644209a65b65c0697adc891c8496e..023c396bdfe0389d39851aae29456fd2e144791f 100644
 --- a/apps/web/src/components/chat/TimelineUserMessageRow.tsx
 +++ b/apps/web/src/components/chat/TimelineUserMessageRow.tsx
 @@ -43,6 +43,7 @@ import {
@@ -6613,7 +6613,7 @@ index d83036fc45104b21cbfec72bd072b4c92407adbe..82bcbfe0c7e31a01593aeaefd741c9a0
  import {
    ArrowRightIcon,
    CalendarClockIcon,
-@@ -1641,6 +1642,7 @@ const UserMessageBody = memo(function UserMessageBody(props: {
+@@ -1642,6 +1643,7 @@ const UserMessageBody = memo(function UserMessageBody(props: {
        cwd={props.markdownCwd}
        threadRef={ctx.threadRef ?? undefined}
        skills={props.skills}
@@ -8400,10 +8400,10 @@ index c0393edd0134cee2b0b6d67d465011179c9a032f..49ee146896e281e163f0024c76378cc6
 +  return true;
  }
 diff --git a/apps/web/src/components/chat/providerIconUtils.ts b/apps/web/src/components/chat/providerIconUtils.ts
-index 3ca48ecfb7b078737d34c0ab57e395bda9580e80..0873324286a4540dccd13f7ab11e2064d2313de3 100644
+index 82ffbd87ee73cee8f6cc573db41f42be2fa3ad50..c4727af73ffc97828c9e529d851edbd327bb69aa 100644
 --- a/apps/web/src/components/chat/providerIconUtils.ts
 +++ b/apps/web/src/components/chat/providerIconUtils.ts
-@@ -36,6 +36,15 @@ export function getDisplayModelName(
+@@ -37,6 +37,15 @@ export function getDisplayModelName(
    return stripLeadingQualifier(name, model.subProvider);
  }
  
@@ -9157,10 +9157,10 @@ index 2249faf3762cce85508b7cc57bfb49a733e65f21..89e29e101455dcd2f32b013947bde355
    it("checks this app too when it has no update on offer", async () => {
      const upToDate: DesktopUpdateState = {
 diff --git a/apps/web/src/components/sidebar/SidebarUpdatePill.tsx b/apps/web/src/components/sidebar/SidebarUpdatePill.tsx
-index c6098a46521c5c9723285ae6040b063e5571c472..c5a6765a2209a365a38af1c96aeb70e0dd224023 100644
+index ae6cd6e3af3b22a4bf282d70919b60c0360983e5..e33db5535537d36d565c3ea095236e3aebe80b46 100644
 --- a/apps/web/src/components/sidebar/SidebarUpdatePill.tsx
 +++ b/apps/web/src/components/sidebar/SidebarUpdatePill.tsx
-@@ -535,14 +535,17 @@ function SidebarUpdateControl() {
+@@ -536,14 +536,17 @@ function SidebarUpdateControl() {
      />
    );
  
@@ -9585,7 +9585,7 @@ index 3097e9bd075495b435cbf5e207a0259f8be96a60..317648dce26fcde9879408f4a3d7e98e
      sameOptionalArray(left.anchoredMessages, right.anchoredMessages) &&
      sameOptionalMap(left.attachmentUrlById, right.attachmentUrlById) &&
 diff --git a/apps/web/src/i18n/translations/de.json b/apps/web/src/i18n/translations/de.json
-index cd3e58ad4fa36224f44a96c70c119588c3a89015..8cd1dd185c207b902c775702cce2f3da306a1b9e 100644
+index d990c2480217e943bbfe38cb6796778f34f3dc3a..b49aa9dd64af3ff7082c34533cbb978f19ac58f5 100644
 --- a/apps/web/src/i18n/translations/de.json
 +++ b/apps/web/src/i18n/translations/de.json
 @@ -4725,8 +4725,6 @@
@@ -9597,7 +9597,7 @@ index cd3e58ad4fa36224f44a96c70c119588c3a89015..8cd1dd185c207b902c775702cce2f3da
    "1ed68d1bf9db2d7a": "Keine Aufwandsstufen",
    "c4a614427d045f96": "Abbrechen",
    "b4707ca271ed6492": "Ablehnen",
-@@ -13535,5 +13533,23 @@
+@@ -13534,5 +13532,23 @@
    "b6a3887f9f88accc": ["Gemischt · verbunden auf ", ["count"], " von ", ["total"]],
    "48f84d1e9a268072": ["Gemischt · angemeldet auf ", ["count"], " von ", ["total"]],
    "e093287cf174e3bb": "Keine Berechtigung zum Ändern",
@@ -9623,7 +9623,7 @@ index cd3e58ad4fa36224f44a96c70c119588c3a89015..8cd1dd185c207b902c775702cce2f3da
 +  "4f2eea92d1368cf3": "Bearbeitet"
  }
 diff --git a/apps/web/src/i18n/translations/en.json b/apps/web/src/i18n/translations/en.json
-index 105e609ca73d7ba0c8ad844335415c821cbab7ea..3bf0449af19568277a1fa4d83eb81ea663559720 100644
+index e777edd0e43300b4d7d9d478520bdb38e3174138..2ac97caa8691671938f3baaf20eae03b7972d3fa 100644
 --- a/apps/web/src/i18n/translations/en.json
 +++ b/apps/web/src/i18n/translations/en.json
 @@ -4067,8 +4067,6 @@
@@ -9635,7 +9635,7 @@ index 105e609ca73d7ba0c8ad844335415c821cbab7ea..3bf0449af19568277a1fa4d83eb81ea6
    "1ed68d1bf9db2d7a": "No effort levels",
    "c4a614427d045f96": "Cancel",
    "b4707ca271ed6492": "Decline",
-@@ -12753,5 +12751,23 @@
+@@ -12752,5 +12750,23 @@
    "b6a3887f9f88accc": ["Mixed · connected on ", ["count"], " of ", ["total"]],
    "48f84d1e9a268072": ["Mixed · signed in on ", ["count"], " of ", ["total"]],
    "e093287cf174e3bb": "No permission to change it",
@@ -9661,7 +9661,7 @@ index 105e609ca73d7ba0c8ad844335415c821cbab7ea..3bf0449af19568277a1fa4d83eb81ea6
 +  "4f2eea92d1368cf3": "Edited"
  }
 diff --git a/apps/web/src/i18n/translations/es.json b/apps/web/src/i18n/translations/es.json
-index 06fc1b2ecdc89430ccf8c3a3b8ce73d7e554268a..37ecaf67acb3640b674e1f1cc92f184bf03b5afe 100644
+index 1e167cbcee4cdc5c8745787c883f46963119408d..95524c0d054c1ecd2a29d109952c6613a8925702 100644
 --- a/apps/web/src/i18n/translations/es.json
 +++ b/apps/web/src/i18n/translations/es.json
 @@ -4555,8 +4555,6 @@
@@ -9673,7 +9673,7 @@ index 06fc1b2ecdc89430ccf8c3a3b8ce73d7e554268a..37ecaf67acb3640b674e1f1cc92f184b
    "1ed68d1bf9db2d7a": "Sin niveles de esfuerzo",
    "c4a614427d045f96": "Cancelar",
    "b4707ca271ed6492": "Rechazar",
-@@ -13287,5 +13285,23 @@
+@@ -13286,5 +13284,23 @@
    "b6a3887f9f88accc": ["Mixto · conectado en ", ["count"], " de ", ["total"]],
    "48f84d1e9a268072": ["Mixto · sesión iniciada en ", ["count"], " de ", ["total"]],
    "e093287cf174e3bb": "Sin permiso para cambiarlo",
@@ -9699,7 +9699,7 @@ index 06fc1b2ecdc89430ccf8c3a3b8ce73d7e554268a..37ecaf67acb3640b674e1f1cc92f184b
 +  "4f2eea92d1368cf3": "Editado"
  }
 diff --git a/apps/web/src/i18n/translations/fr.json b/apps/web/src/i18n/translations/fr.json
-index 27ef8832c6ef69a0034e01c274729413bc7b7da1..3519775b451dfc11e6c1c9adeec632ea74a6341d 100644
+index da737eeb03a3d3214044024e2b0082ebf137d54c..a60857adee24fe4d4b8d81f65d64d46eb5586b63 100644
 --- a/apps/web/src/i18n/translations/fr.json
 +++ b/apps/web/src/i18n/translations/fr.json
 @@ -4586,8 +4586,6 @@
@@ -9711,7 +9711,7 @@ index 27ef8832c6ef69a0034e01c274729413bc7b7da1..3519775b451dfc11e6c1c9adeec632ea
    "1ed68d1bf9db2d7a": "Aucun niveau d’effort",
    "c4a614427d045f96": "Annuler",
    "b4707ca271ed6492": "Refuser",
-@@ -13340,5 +13338,23 @@
+@@ -13339,5 +13337,23 @@
    "b6a3887f9f88accc": ["Mixte · connecté sur ", ["count"], " sur ", ["total"]],
    "48f84d1e9a268072": ["Mixte · connecté sur ", ["count"], " sur ", ["total"]],
    "e093287cf174e3bb": "Pas d'autorisation de le modifier",
@@ -9737,7 +9737,7 @@ index 27ef8832c6ef69a0034e01c274729413bc7b7da1..3519775b451dfc11e6c1c9adeec632ea
 +  "4f2eea92d1368cf3": "Modifié"
  }
 diff --git a/apps/web/src/i18n/translations/ja.json b/apps/web/src/i18n/translations/ja.json
-index 30e8ed7dc38bd17d12e66f08e387eeb773457b42..cc26bf82fb5ccdf1a704986530827c1afbd4f3cd 100644
+index 1a41869af33fbddf38b7f4a905aa987022dc5daf..c1accc5ae34b554133fc0679deb24bf5227aeb1c 100644
 --- a/apps/web/src/i18n/translations/ja.json
 +++ b/apps/web/src/i18n/translations/ja.json
 @@ -4629,8 +4629,6 @@
@@ -9749,7 +9749,7 @@ index 30e8ed7dc38bd17d12e66f08e387eeb773457b42..cc26bf82fb5ccdf1a704986530827c1a
    "1ed68d1bf9db2d7a": "推論レベルはありません",
    "c4a614427d045f96": "キャンセル",
    "b4707ca271ed6492": "拒否",
-@@ -13363,5 +13361,23 @@
+@@ -13362,5 +13360,23 @@
    "b6a3887f9f88accc": ["混在 · 接続済み ", ["count"], " / ", ["total"]],
    "48f84d1e9a268072": ["混在 · サインイン済み ", ["count"], " / ", ["total"]],
    "e093287cf174e3bb": "変更する権限がありません",
@@ -9775,7 +9775,7 @@ index 30e8ed7dc38bd17d12e66f08e387eeb773457b42..cc26bf82fb5ccdf1a704986530827c1a
 +  "4f2eea92d1368cf3": "編集"
  }
 diff --git a/apps/web/src/i18n/translations/ko.json b/apps/web/src/i18n/translations/ko.json
-index 82eed87c38ca0a75d0cf81536a7b58879b4e5fa6..31605385f384ceca2a9d13332c56d4b351c8f374 100644
+index b86b423e503d93a7e3472bcfdf350f7645d5a04b..fe626cb9c8cc511afc1779499cdec11297ae66b7 100644
 --- a/apps/web/src/i18n/translations/ko.json
 +++ b/apps/web/src/i18n/translations/ko.json
 @@ -3873,8 +3873,6 @@
@@ -9787,7 +9787,7 @@ index 82eed87c38ca0a75d0cf81536a7b58879b4e5fa6..31605385f384ceca2a9d13332c56d4b3
    "1ed68d1bf9db2d7a": "추론 수준 없음",
    "c4a614427d045f96": "취소",
    "b4707ca271ed6492": "거부",
-@@ -12527,5 +12525,23 @@
+@@ -12526,5 +12524,23 @@
    "b6a3887f9f88accc": ["혼합 · 연결됨 ", ["count"], " / ", ["total"]],
    "48f84d1e9a268072": ["혼합 · 로그인됨 ", ["count"], " / ", ["total"]],
    "e093287cf174e3bb": "변경 권한 없음",
@@ -9813,7 +9813,7 @@ index 82eed87c38ca0a75d0cf81536a7b58879b4e5fa6..31605385f384ceca2a9d13332c56d4b3
 +  "4f2eea92d1368cf3": "수정됨"
  }
 diff --git a/apps/web/src/i18n/translations/pl.json b/apps/web/src/i18n/translations/pl.json
-index d8bbe9c0640878ec8825f43c33048ba1bbbc7eb9..8cf558b62764dc0ab152ff8fdef062b224b57256 100644
+index 90d5877004003651ebe46723ce581e90388d1687..1ef86d75534a3d810f957b9344a96cceb791ce31 100644
 --- a/apps/web/src/i18n/translations/pl.json
 +++ b/apps/web/src/i18n/translations/pl.json
 @@ -5102,8 +5102,6 @@
@@ -9825,7 +9825,7 @@ index d8bbe9c0640878ec8825f43c33048ba1bbbc7eb9..8cf558b62764dc0ab152ff8fdef062b2
    "1ed68d1bf9db2d7a": "Brak poziomów wysiłku",
    "c4a614427d045f96": "Anuluj",
    "b4707ca271ed6492": "Odrzuć",
-@@ -14154,5 +14152,23 @@
+@@ -14153,5 +14151,23 @@
    "b6a3887f9f88accc": ["Różnie · połączono na ", ["count"], " z ", ["total"]],
    "48f84d1e9a268072": ["Różnie · zalogowano na ", ["count"], " z ", ["total"]],
    "e093287cf174e3bb": "Brak uprawnień do zmiany",
@@ -9851,7 +9851,7 @@ index d8bbe9c0640878ec8825f43c33048ba1bbbc7eb9..8cf558b62764dc0ab152ff8fdef062b2
 +  "4f2eea92d1368cf3": "Edytowano"
  }
 diff --git a/apps/web/src/i18n/translations/pt-BR.json b/apps/web/src/i18n/translations/pt-BR.json
-index bbc2fe0afb90b4af88bf234c6917c655d9bebccf..35a0a1142f86f859a569dfb52c5eaf08c5ddc8a5 100644
+index 8c69fc1f8ea88c629f52e80e4d6d81c68e20ae22..9abd614aed59a0947f9bc96c86600b9037de78ae 100644
 --- a/apps/web/src/i18n/translations/pt-BR.json
 +++ b/apps/web/src/i18n/translations/pt-BR.json
 @@ -4519,8 +4519,6 @@
@@ -9863,7 +9863,7 @@ index bbc2fe0afb90b4af88bf234c6917c655d9bebccf..35a0a1142f86f859a569dfb52c5eaf08
    "1ed68d1bf9db2d7a": "Nenhum nível de esforço",
    "c4a614427d045f96": "Cancelar",
    "b4707ca271ed6492": "Recusar",
-@@ -13241,5 +13239,23 @@
+@@ -13240,5 +13238,23 @@
    "b6a3887f9f88accc": ["Misto · conectado em ", ["count"], " de ", ["total"]],
    "48f84d1e9a268072": ["Misto · conectado em ", ["count"], " de ", ["total"]],
    "e093287cf174e3bb": "Sem permissão para alterar",
@@ -9889,7 +9889,7 @@ index bbc2fe0afb90b4af88bf234c6917c655d9bebccf..35a0a1142f86f859a569dfb52c5eaf08
 +  "4f2eea92d1368cf3": "Editado"
  }
 diff --git a/apps/web/src/i18n/translations/ru.json b/apps/web/src/i18n/translations/ru.json
-index 03a3efe747786f9b9b0bf87514e654846b91a27d..c231d2d0e2c5664674638256977d03bc13bab89e 100644
+index 2737e8d16bdbd04a50c9246ef5c2cc3a1e4e0885..32ba6d547c792c60377126825799dc77fa3a0dd0 100644
 --- a/apps/web/src/i18n/translations/ru.json
 +++ b/apps/web/src/i18n/translations/ru.json
 @@ -4952,8 +4952,6 @@
@@ -9901,7 +9901,7 @@ index 03a3efe747786f9b9b0bf87514e654846b91a27d..c231d2d0e2c5664674638256977d03bc
    "1ed68d1bf9db2d7a": "Нет уровней усилия",
    "c4a614427d045f96": "Отменить",
    "b4707ca271ed6492": "Отклонить",
-@@ -14036,5 +14034,23 @@
+@@ -14035,5 +14033,23 @@
    "b6a3887f9f88accc": ["Различается · подключено на ", ["count"], " из ", ["total"]],
    "48f84d1e9a268072": ["Различается · вход выполнен на ", ["count"], " из ", ["total"]],
    "e093287cf174e3bb": "Нет прав на изменение",
@@ -9927,7 +9927,7 @@ index 03a3efe747786f9b9b0bf87514e654846b91a27d..c231d2d0e2c5664674638256977d03bc
 +  "4f2eea92d1368cf3": "Изменено"
  }
 diff --git a/apps/web/src/i18n/translations/sv.json b/apps/web/src/i18n/translations/sv.json
-index 65c6cd1a81cdbf09b9df44538c7f85fe2c27c37b..44c1c2aab74ed694710e6317c0657380a9b4fbd9 100644
+index 52689da795a62573281cd7c39c4ffd4d9d226aca..a2b0542d96296c7cb3d0f0970aa17ce196335597 100644
 --- a/apps/web/src/i18n/translations/sv.json
 +++ b/apps/web/src/i18n/translations/sv.json
 @@ -4319,8 +4319,6 @@
@@ -9939,7 +9939,7 @@ index 65c6cd1a81cdbf09b9df44538c7f85fe2c27c37b..44c1c2aab74ed694710e6317c0657380
    "1ed68d1bf9db2d7a": "Inga ansträngningsnivåer",
    "c4a614427d045f96": "Avbryt",
    "b4707ca271ed6492": "Avböj",
-@@ -13027,5 +13025,23 @@
+@@ -13026,5 +13024,23 @@
    "b6a3887f9f88accc": ["Blandat · ansluten på ", ["count"], " av ", ["total"]],
    "48f84d1e9a268072": ["Blandat · inloggad på ", ["count"], " av ", ["total"]],
    "e093287cf174e3bb": "Ingen behörighet att ändra",
@@ -9965,7 +9965,7 @@ index 65c6cd1a81cdbf09b9df44538c7f85fe2c27c37b..44c1c2aab74ed694710e6317c0657380
 +  "4f2eea92d1368cf3": "Redigerad"
  }
 diff --git a/apps/web/src/i18n/translations/zh.json b/apps/web/src/i18n/translations/zh.json
-index fed7fbc228efda10c99c2f8c1957371b2aff7813..50ab7a48ae96447a71b9087eb14ac7462e97d009 100644
+index b88710f69fb3eb9ef99d45fd89071706a73ae1da..8518e6ac24949f188ecf3d903178de515f658bf9 100644
 --- a/apps/web/src/i18n/translations/zh.json
 +++ b/apps/web/src/i18n/translations/zh.json
 @@ -3670,8 +3670,6 @@
@@ -9977,7 +9977,7 @@ index fed7fbc228efda10c99c2f8c1957371b2aff7813..50ab7a48ae96447a71b9087eb14ac746
    "1ed68d1bf9db2d7a": "没有可选的推理强度",
    "c4a614427d045f96": "取消",
    "b4707ca271ed6492": "拒绝",
-@@ -12314,5 +12312,23 @@
+@@ -12313,5 +12311,23 @@
    "b6a3887f9f88accc": ["不一致 · 已连接 ", ["count"], " / ", ["total"]],
    "48f84d1e9a268072": ["不一致 · 已登录 ", ["count"], " / ", ["total"]],
    "e093287cf174e3bb": "无权更改",
