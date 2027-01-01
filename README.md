@@ -2,23 +2,30 @@
 
 An unofficial customization of [T3 Code](https://github.com/pingdotgg/t3code) for personal use. This project is independent of T3 Tools, Inc.
 
-[**Download the ready-to-load ZIP**](https://github.com/Yuruzuu/t3-codex-frontend/releases/download/v1.45.0/t3-codex-frontend-v1.45.0.zip) · [Releases](https://github.com/Yuruzuu/t3-codex-frontend/releases)
+[**Download the ready-to-load ZIP**](https://github.com/Yuruzuu/t3-codex-frontend/releases/download/v1.46.0/t3-codex-frontend-v1.46.0.zip) · [Releases](https://github.com/Yuruzuu/t3-codex-frontend/releases)
 
 **Windows setup**
 
-1. Download `t3-codex-frontend-v1.45.0.zip` and choose **Extract All**.
-2. In T3 Code Nightly 7085 or a compatible build, press **Alt** to reveal the menu and select **View → Use Custom Frontend…**.
+1. Download `t3-codex-frontend-v1.46.0.zip` and choose **Extract All**.
+2. In T3 Code Nightly 7111 or a compatible build, press **Alt** to reveal the menu and select **View → Use Custom Frontend…**.
 3. Browse to the extracted **frontend** folder containing `index.html` and select **Trust and Use**.
 
 Keep the extracted folder in place. **View → Restore Bundled Frontend** switches back. No Node.js or build step is required.
 
-Built from [v0.1.19-nightly.20261231.7085](https://github.com/pingdotgg/t3code/tree/5a1954c53ddeef6918a20f1e4c3a48522a67157d). The Windows desktop host has not been tested. The [Clawd Nyx theme](https://github.com/Yuruzuu/t3-themes/blob/main/Clawd/t3-clawd-nyx.json) is separate.
+Built from [v0.1.19-nightly.20270101.7111](https://github.com/pingdotgg/t3code/tree/fbe592ace0a79c8c0a238bf5b15843191929d417). The Windows desktop host has not been tested. The [Clawd Nyx theme](https://github.com/Yuruzuu/t3-themes/blob/main/Clawd/t3-clawd-nyx.json) is separate.
 
 The folder contains the web interface only. The installed desktop app supplies the server, sign-in, settings, providers, and conversations. Use a compatible desktop build and save unsent work before switching. A custom frontend runs with your desktop permissions.
 
-If you already cloned this repository, select its `frontend` directory directly. To verify the release ZIP in PowerShell, run `Get-FileHash .\t3-codex-frontend-v1.45.0.zip -Algorithm SHA256` and compare the result with [SHA256SUMS](SHA256SUMS).
+If you already cloned this repository, select its `frontend` directory directly. To verify the release ZIP in PowerShell, run `Get-FileHash .\t3-codex-frontend-v1.46.0.zip -Algorithm SHA256` and compare the result with [SHA256SUMS](SHA256SUMS).
 
 ## Included changes
+
+- Updated to [Nightly 7111](https://github.com/pingdotgg/t3code/releases/tag/v0.1.19-nightly.20270101.7111), including [7098](https://github.com/pingdotgg/t3code/releases/tag/v0.1.19-nightly.20261231.7098).
+- Popped-out threads keep following new messages and loading history when the main window is hidden.
+- You can use **Scroll to end** while searching a thread, including from the Refurnish working pill.
+- Undo restores cleared custom CSS. Usage filters saved in another tab stick, and returning to a diff comment preserves your selection.
+- The compact composer, Favorites-first picker, task drawer, animated traces and per-file diffs carry forward.
+- [Complete 7085 to 7111 change list](CHANGELOG-1.46.0.md)
 
 - Updated to [Nightly 7085](https://github.com/pingdotgg/t3code/releases/tag/v0.1.19-nightly.20261231.7085).
 - OpenCode reconnect and usage-limit fixes, guest request recovery, GitLab issue navigation, preview behavior, scrolling, side chats and task progress are refreshed.

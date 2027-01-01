@@ -1,0 +1,2 @@
+import{i as e}from"./rolldown-runtime-9C0vUP4u.js";import{EY as t,NY as n,OY as r,TY as i,UY as a,WY as o,jY as s,kY as c}from"./selectAll-D5L7_trA.js";function l({_locale:e,n:t,children:s,...l},u){let d=n(e),f=Object.fromEntries([...Object.entries(l).filter(([e])=>o(e)).map(([e,t])=>[a(e),t]),[`other`,s]]),p=r(t,d,f,u);return c(t)?i(p,t):p}var u=e(s(),1);function d(e){return l({...e,_locale:t()})}function f(e){return u.jsx(d,{...e})}f._gtt={kind:`plural`},d._gtt={kind:`plural`,automatic:!0};export{f as t};
+//# sourceMappingURL=Plural-CRxNAUvz.js.map
