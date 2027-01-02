@@ -2,23 +2,31 @@
 
 An unofficial customization of [T3 Code](https://github.com/pingdotgg/t3code) for personal use. This project is independent of T3 Tools, Inc.
 
-[**Download the ready-to-load ZIP**](https://github.com/Yuruzuu/t3-codex-frontend/releases/download/v1.47.0/t3-codex-frontend-v1.47.0.zip) · [Releases](https://github.com/Yuruzuu/t3-codex-frontend/releases)
+[**Download the ready-to-load ZIP**](https://github.com/Yuruzuu/t3-codex-frontend/releases/download/v1.48.0/t3-codex-frontend-v1.48.0.zip) · [Releases](https://github.com/Yuruzuu/t3-codex-frontend/releases)
 
 **Windows setup**
 
-1. Download `t3-codex-frontend-v1.47.0.zip` and choose **Extract All**.
-2. In T3 Code Nightly 7124 or a compatible build, press **Alt** to reveal the menu and select **View → Use Custom Frontend…**.
+1. Download `t3-codex-frontend-v1.48.0.zip` and choose **Extract All**.
+2. In T3 Code Nightly 7146 or a compatible build, press **Alt** to reveal the menu and select **View → Use Custom Frontend…**.
 3. Browse to the extracted **frontend** folder containing `index.html` and select **Trust and Use**.
 
 Keep the extracted folder in place. **View → Restore Bundled Frontend** switches back. No Node.js or build step is required.
 
-Built from [v0.1.19-nightly.20270101.7124](https://github.com/pingdotgg/t3code/tree/890b3d0835437944f9bfcb6c26437706b5d62a4a). The Windows desktop host has not been tested. The [Clawd Nyx theme](https://github.com/Yuruzuu/t3-themes/blob/main/Clawd/t3-clawd-nyx.json) is separate.
+Built from [v0.1.19-nightly.20270101.7146](https://github.com/pingdotgg/t3code/tree/afed833cbc84ee56883b998e7a1826ce3c8f8458). The Windows desktop host has not been tested. The [Clawd Nyx theme](https://github.com/Yuruzuu/t3-themes/blob/main/Clawd/t3-clawd-nyx.json) is separate.
 
 The folder contains the web interface only. The installed desktop app supplies the server, sign-in, settings, providers, and conversations. Use a compatible desktop build and save unsent work before switching. A custom frontend runs with your desktop permissions.
 
-If you already cloned this repository, select its `frontend` directory directly. To verify the release ZIP in PowerShell, run `Get-FileHash .\t3-codex-frontend-v1.47.0.zip -Algorithm SHA256` and compare the result with [SHA256SUMS](SHA256SUMS).
+If you already cloned this repository, select its `frontend` directory directly. To verify the release ZIP in PowerShell, run `Get-FileHash .\t3-codex-frontend-v1.48.0.zip -Algorithm SHA256` and compare the result with [SHA256SUMS](SHA256SUMS).
 
 ## Included changes
+
+- Updated to [Nightly 7146](https://github.com/pingdotgg/t3code/releases/tag/v0.1.19-nightly.20270101.7146), including [7137](https://github.com/pingdotgg/t3code/releases/tag/v0.1.19-nightly.20270101.7137).
+- **T3 Captains** in Labs lets one thread manage other threads on a compatible host. The Captain status line takes over from the custom working pill while detailed activity is hidden.
+- The composer preserves inline backticks and draft text when cutting and pasting attachments. Copied commands keep their line breaks.
+- Side chats stay marked as running during background work. Rewinding retains pasted text and Snap Shot metadata.
+- Sidebar filtering is faster with many projects selected. **Update everything** reports failed checks instead of showing “Up to date”.
+- The Refurnish composer, working pill, task drawer, animated traces, per-file diffs, usage tiles, Favorites-first picker and manual update button carry forward.
+- [Complete 7124 to 7146 change list](CHANGELOG-1.48.0.md)
 
 - Updated to [Nightly 7124](https://github.com/pingdotgg/t3code/releases/tag/v0.1.19-nightly.20270101.7124).
 - **Find in Thread** scrolls to matches inside long messages. Reopened threads hold their position as history loads.

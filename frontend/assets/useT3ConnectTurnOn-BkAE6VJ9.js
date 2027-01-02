@@ -1,0 +1,2 @@
+import{Mi as e,Ni as t,Uo as n,eH as r,nU as i,rU as a}from"./selectAll-c8myueRI.js";import{Wi as o}from"./main-DhEp-eIE.js";import{f as s,r as c}from"./cloudLinkState-EM-jMS1p.js";function l(l){let u=t(l,i),d=t(l,a),f=e(l),p=r(o(l),`connect`),m=c(l).data;return s({linkableHere:m?.linkableHere??!0,cloudConfigured:n(),canReadRelay:u,canWriteRelay:d&&f,connectDenial:p})}export{l as t};
+//# sourceMappingURL=useT3ConnectTurnOn-BkAE6VJ9.js.map
