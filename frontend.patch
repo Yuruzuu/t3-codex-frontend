@@ -3663,7 +3663,7 @@ index 8370d99b1258d9195ac891b696e4e0aeaee37d68..5ffc7d4606f0f830be40c7983aba4fb9
    const brandIcon = sourceControlHostIcon(host);
    const faviconUrl = brandIcon ? null : faviconUrlForOrigin(`https://${host}`);
 diff --git a/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx b/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
-index 3080745b9ce7b22f9dfbd064aa4e62797feb03cb..188534af22601feda3300ce0f5a1cb7d0fe5748f 100644
+index 3080745b9ce7b22f9dfbd064aa4e62797feb03cb..a3f1dc2d2a143cdfe90a1dc7d214e37e6ea309cf 100644
 --- a/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
 +++ b/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
 @@ -15,7 +15,10 @@ import {
@@ -4169,7 +4169,50 @@ index 3080745b9ce7b22f9dfbd064aa4e62797feb03cb..188534af22601feda3300ce0f5a1cb7d
    it("shows empty answers to a question in the row and its details", async () => {
      setup();
      await using screen = await renderTimeline(
-@@ -2983,6 +3439,58 @@ describe("MessagesTimeline reopened thread", () => {
+@@ -1365,6 +1821,42 @@ describe("MessagesTimeline messages", () => {
+     expect((globalThis as { __t3Xss?: number }).__t3Xss).toBeUndefined();
+   });
+ 
++  it("starts closing a scrollable tool group before its detail row unmounts", async () => {
++    setup();
++    await using screen = await renderTimeline([
++      ...Array.from({ length: 20 }, (_, index) =>
++        work(`tool-${index}`, {
++          label: "Run batch",
++          tone: "tool",
++          itemType: "dynamic_tool",
++          toolLifecycleStatus: "completed",
++        }),
++      ),
++      message("Finished", { role: "assistant" }, "done"),
++    ]);
++    const toggle = () =>
++      screen.container.querySelector<HTMLButtonElement>(
++        '[data-timeline-row-kind="work-toggle"] button',
++      )!;
++    const panel = () => screen.container.querySelector<HTMLElement>("[data-trace-group]");
++    await vi.waitFor(() => expect(toggle()).toBeTruthy());
++    await click(toggle());
++    await vi.waitFor(() => {
++      const list = screen.container.querySelector<HTMLElement>("[data-tool-group-scroll]")!;
++      expect(list.clientHeight).toBeGreaterThan(0);
++      expect(list.scrollHeight).toBeGreaterThan(list.clientHeight);
++    });
++
++    await click(toggle());
++    // The detail row stays in the virtual list for the exit animation.
++    expect(toggle().getAttribute("aria-expanded")).toBe("false");
++    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
++      expect(panel()?.dataset.traceGroup).toBe("closing");
++      expect(panel()?.inert).toBe(true);
++    }
++    await vi.waitFor(() => expect(panel()).toBeNull());
++  });
++
+   const disclosureModes = ["inline", "delayed"];
+   it.each(disclosureModes)("keeps the scroll position when toggling %s output", async (mode) => {
+     const inline = mode === "inline" || mode === "at-end";
+@@ -2983,6 +3475,58 @@ describe("MessagesTimeline reopened thread", () => {
    });
  });
  
@@ -4228,7 +4271,7 @@ index 3080745b9ce7b22f9dfbd064aa4e62797feb03cb..188534af22601feda3300ce0f5a1cb7d
  describe("compact reasoning math", () => {
    it.each([
      [
-@@ -3333,6 +3841,53 @@ it("keeps concurrent approvals actionable outside collapsed work and restores se
+@@ -3333,6 +3877,53 @@ it("keeps concurrent approvals actionable outside collapsed work and restores se
    await expect.element(screen.getByText("Open the current tab", { exact: true })).toBeVisible();
  });
  
@@ -4403,7 +4446,7 @@ index 236fe22da4cbc2c2f7f3ce5e9c43f047e6417f9b..1e62062da20bc6e0ebed191ad98c496e
          a.suppressEmptyResponse === bm.suppressEmptyResponse &&
          a.showAssistantCopyButton === bm.showAssistantCopyButton &&
 diff --git a/apps/web/src/components/chat/MessagesTimeline.tsx b/apps/web/src/components/chat/MessagesTimeline.tsx
-index 7f88f46a0d7a4b2f8ea53881cdaf966fe3231891..fc62bf2b3ab384bb48fe4068ad87cba25f3e8fac 100644
+index 7f88f46a0d7a4b2f8ea53881cdaf966fe3231891..3c2fa04fccdc489dd02fc5e472457b1eb00d4c75 100644
 --- a/apps/web/src/components/chat/MessagesTimeline.tsx
 +++ b/apps/web/src/components/chat/MessagesTimeline.tsx
 @@ -24,7 +24,7 @@ import { AudioPreviewUnmountContext } from "../files/AudioPreview";
@@ -4837,15 +4880,17 @@ index 7f88f46a0d7a4b2f8ea53881cdaf966fe3231891..fc62bf2b3ab384bb48fe4068ad87cba2
            </AudioPreviewUnmountContext>
          </div>
        </div>
-@@ -1939,6 +2079,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
+@@ -1939,6 +2079,9 @@ const ConversationTimeline = memo(function ConversationTimeline({
    );
    const listExtraData = {
      identity: listIdentityKey,
 +    reveal,
++    // Closing keeps the same rows mounted. LegendList still needs to repaint their disclosure state.
++    workMotion: transition,
      sharedState,
      gapRowsKey,
      gapLoading: gapSeamsByRow.size > 0 && historyLoading,
-@@ -2235,6 +2376,53 @@ function useSelectedTimelineRowIds(viewport: HTMLElement | null) {
+@@ -2235,6 +2378,53 @@ function useSelectedTimelineRowIds(viewport: HTMLElement | null) {
    return rowIds;
  }
  
@@ -4899,7 +4944,7 @@ index 7f88f46a0d7a4b2f8ea53881cdaf966fe3231891..fc62bf2b3ab384bb48fe4068ad87cba2
  function createTimelineKeyExtractor() {
    return (item: MessagesTimelineRow) => item.id;
  }
-@@ -2249,7 +2437,13 @@ function getItemType(item: MessagesTimelineRow) {
+@@ -2249,7 +2439,13 @@ function getItemType(item: MessagesTimelineRow) {
      : `message:${item.message.id}`;
  }
  
@@ -4914,7 +4959,7 @@ index 7f88f46a0d7a4b2f8ea53881cdaf966fe3231891..fc62bf2b3ab384bb48fe4068ad87cba2
    const isExpandedToolGroup = row.kind === "work" && row.isExpandedToolGroup;
    const isWorkLogEvent =
      row.kind === "event" &&
-@@ -2303,6 +2497,7 @@ const TimelineRowContent = memo(function TimelineRowContent({ row }: { row: Time
+@@ -2303,6 +2499,7 @@ const TimelineRowContent = memo(function TimelineRowContent({ row }: { row: Time
        {isWorkLogRow ? (
          <WorkLogBlock
            continues={row.continuesWorkLog}

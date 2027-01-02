@@ -1,1 +1,0 @@
-import{o as e}from"./SettingsPanels-DUBd5AIw.js";var t=e;export{t as component};
