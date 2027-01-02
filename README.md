@@ -23,6 +23,7 @@ If you already cloned this repository, select its `frontend` directory directly.
 
 - Nightly 7171 adds a compact composer with attachments on the left and model and access controls on the right. Activity and Tasks open above the input without moving the conversation.
 - The chat scrollbar ends above the fade and follows the composer as it grows.
+- Thread Details uses a compact, opaque card in Astra Midnight. Expand the provider row to see segmented usage meters and pace markers beneath each label.
 - Astra Midnight groups threads under colored project folders, highlights inline code in blue, and gives the reasoning slider a pixel pattern. The edited-files summary keeps totals and actions on one line when space allows.
 
 - Updated to [Nightly 7157](https://github.com/pingdotgg/t3code/releases/tag/v0.1.19-nightly.20270102.7157).
