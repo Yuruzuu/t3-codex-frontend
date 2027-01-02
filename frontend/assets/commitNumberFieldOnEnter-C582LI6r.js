@@ -1,2 +1,0 @@
-function e(e){if(e.key!==`Enter`||e.nativeEvent.isComposing||e.keyCode===229)return;let t=e.currentTarget;t.blur(),t.focus()}export{e as t};
-//# sourceMappingURL=commitNumberFieldOnEnter-C582LI6r.js.map

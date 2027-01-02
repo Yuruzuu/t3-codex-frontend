@@ -1,2 +1,0 @@
-var e=[`play`,`pause`,`volumechange`,`seeked`];function t(t){let n=t.ownerDocument;if(n.fullscreenElement!==t)return;let r=()=>t.focus({preventScroll:!0});r();let i=new AbortController,{signal:a}=i;for(let n of e)t.addEventListener(n,r,{signal:a});t.addEventListener(`keydown`,e=>e.key===`Tab`&&i.abort(),{signal:a}),n.addEventListener(`fullscreenchange`,()=>n.fullscreenElement!==t&&i.abort(),{signal:a})}export{t};
-//# sourceMappingURL=videoFullscreenFocus-hM-D8_Fh.js.map
