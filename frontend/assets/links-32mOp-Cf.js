@@ -1,2 +1,0 @@
-import{_G as e}from"./selectAll-c8myueRI.js";var t=new Set([`http:`,`https:`,`mailto:`]);function n(n){let r=e(n);return r&&t.has(r.protocol)?r.href:void 0}export{n as t};
-//# sourceMappingURL=links-32mOp-Cf.js.map
