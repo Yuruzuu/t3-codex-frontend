@@ -156,7 +156,7 @@ index 47d8b56ac46603f1ce6cf57d83890b3670d5c054..d4bd1ca4aad78550ef71a16404984ca5
          markdown={markdown}
          cache={!props.isStreaming}
 diff --git a/apps/web/src/components/ChatView.browser.test.tsx b/apps/web/src/components/ChatView.browser.test.tsx
-index 68c7168b57b0e2ec23c4b9eb22615ebac6ae27a3..a3331e75fe51568b857cac5c979bcd4ba160be84 100644
+index 68c7168b57b0e2ec23c4b9eb22615ebac6ae27a3..48267c5334316cd76fdba93b541aaeac8589b3f9 100644
 --- a/apps/web/src/components/ChatView.browser.test.tsx
 +++ b/apps/web/src/components/ChatView.browser.test.tsx
 @@ -1,3 +1,4 @@
@@ -182,7 +182,7 @@ index 68c7168b57b0e2ec23c4b9eb22615ebac6ae27a3..a3331e75fe51568b857cac5c979bcd4b
  
  // The route loads ChatView lazily, and its first transform (React Compiler over ~4k lines)
  // takes 6-11s; importing it here keeps that out of the test's timeout.
-@@ -783,6 +786,154 @@ it("a send leaves a queued message alone that was opened for an edit before it e
+@@ -783,6 +786,163 @@ it("a send leaves a queued message alone that was opened for an edit before it e
    );
  });
  
@@ -192,8 +192,15 @@ index 68c7168b57b0e2ec23c4b9eb22615ebac6ae27a3..a3331e75fe51568b857cac5c979bcd4b
 +  const style = document.createElement("style");
 +  style.textContent = appCss;
 +  document.head.append(style);
++  // Focusing a sliding drawer used to scroll the document for a few frames
++  // before it snapped back. Checking its final position misses that jump.
++  const scrollOffsets = new Set([window.scrollY]);
++  const recordScroll = () => scrollOffsets.add(window.scrollY);
++  window.addEventListener("scroll", recordScroll);
 +  return {
++    scrollOffsets,
 +    async [Symbol.asyncDispose]() {
++      window.removeEventListener("scroll", recordScroll);
 +      style.remove();
 +      await page.viewport(innerWidth, innerHeight);
 +    },
@@ -212,7 +219,7 @@ index 68c7168b57b0e2ec23c4b9eb22615ebac6ae27a3..a3331e75fe51568b857cac5c979bcd4b
 +}
 +
 +it("lists running subagents once and anchors the drawer to the composer", async () => {
-+  await using _layout = await desktopDrawerLayout();
++  await using layout = await desktopDrawerLayout();
 +  const parent = threadWithHistory("agents", 3);
 +  const time = DateTime.makeUnsafe("2026-03-17T19:12:28.000Z");
 +  const subagents = [
@@ -262,6 +269,7 @@ index 68c7168b57b0e2ec23c4b9eb22615ebac6ae27a3..a3331e75fe51568b857cac5c979bcd4b
 +  expect(drawer.textContent).toContain("Check the build");
 +  expect(drawer.textContent).toContain("GPT-5.4");
 +  await expectDrawerAtComposer(drawer);
++  expect(layout.scrollOffsets.size).toBe(1);
 +  pushThreadEvent({
 +    id: EventId.make("agent-finished"),
 +    type: "subagent.updated",
@@ -277,7 +285,7 @@ index 68c7168b57b0e2ec23c4b9eb22615ebac6ae27a3..a3331e75fe51568b857cac5c979bcd4b
 +});
 +
 +it("keeps task details outside the composer and dismisses them on a thread switch", async () => {
-+  await using _layout = await desktopDrawerLayout();
++  await using layout = await desktopDrawerLayout();
 +  const thread = threadWithHistory("task-drawer", 1);
 +  const other = threadWithHistory("no-tasks", 1);
 +  const [user, answer] = thread.items;
@@ -317,6 +325,7 @@ index 68c7168b57b0e2ec23c4b9eb22615ebac6ae27a3..a3331e75fe51568b857cac5c979bcd4b
 +  const drawer = document.querySelector("[data-composer-tasks]")!;
 +  await vi.waitFor(() => expect(drawer.querySelectorAll("li")).toHaveLength(3));
 +  await expectDrawerAtComposer(drawer);
++  expect(layout.scrollOffsets.size).toBe(1);
 +  expect(drawer.textContent).toContain("Verify changes");
 +  expect(drawer.textContent).toContain("Report results");
 +  expect(drawer.closest("[data-chat-composer-overlay]")).toBeNull();
@@ -337,7 +346,7 @@ index 68c7168b57b0e2ec23c4b9eb22615ebac6ae27a3..a3331e75fe51568b857cac5c979bcd4b
  it("Enter on an empty prompt resumes an interrupted thread", async () => {
    const history = threadWithHistory("interrupted", 1);
    const interruptedRun = { ...history.runs[0]!, status: "interrupted" as const };
-@@ -1699,7 +1850,10 @@ it("a model picked for an existing thread reaches the server before any message
+@@ -1699,7 +1859,10 @@ it("a model picked for an existing thread reaches the server before any message
      ...threadWithHistory("thread-model-alias", 1),
      modelSelection: { ...stored, model: "gpt-5-codex" },
    };
@@ -349,7 +358,7 @@ index 68c7168b57b0e2ec23c4b9eb22615ebac6ae27a3..a3331e75fe51568b857cac5c979bcd4b
    await using app = await openApp(`/${ENVIRONMENT_ID}/${thread.id}`);
    await expect.element(page.getByText("Answer 0 for thread-model-pick.")).toBeVisible();
  
-@@ -1707,6 +1861,10 @@ it("a model picked for an existing thread reaches the server before any message
+@@ -1707,6 +1870,10 @@ it("a model picked for an existing thread reaches the server before any message
      dispatchedCommands().filter((command) => command.type === "thread.model-selection.set");
  
    await page.getByRole("button", { name: "GPT-5.4", exact: true }).click();
@@ -360,7 +369,7 @@ index 68c7168b57b0e2ec23c4b9eb22615ebac6ae27a3..a3331e75fe51568b857cac5c979bcd4b
    await page.getByRole("option", { name: /GPT-5\.5/ }).click();
    await vi.waitFor(() =>
      expect(modelSets()).toEqual([
-@@ -1722,6 +1880,9 @@ it("a model picked for an existing thread reaches the server before any message
+@@ -1722,6 +1889,9 @@ it("a model picked for an existing thread reaches the server before any message
    await app.router.navigate({ href: `/${ENVIRONMENT_ID}/${aliasThread.id}` });
    await expect.element(page.getByText("Answer 0 for thread-model-alias.")).toBeVisible();
    await page.getByRole("button", { name: "GPT-5.4", exact: true }).click();
@@ -370,7 +379,7 @@ index 68c7168b57b0e2ec23c4b9eb22615ebac6ae27a3..a3331e75fe51568b857cac5c979bcd4b
    await page.getByRole("option", { name: /GPT-5\.4/ }).click();
    await vi.waitFor(() =>
      expect(modelSets().at(-1)).toEqual(
-@@ -1776,8 +1937,10 @@ it("sends a Codex follow-up on a cold Claude thread without compacting first", a
+@@ -1776,8 +1946,10 @@ it("sends a Codex follow-up on a cold Claude thread without compacting first", a
    await expect.element(compactAndSend).toBeVisible();
  
    await page.getByRole("button", { name: "Claude Opus 4.6", exact: true }).click();
@@ -383,7 +392,7 @@ index 68c7168b57b0e2ec23c4b9eb22615ebac6ae27a3..a3331e75fe51568b857cac5c979bcd4b
    await page.getByRole("option", { name: "GPT-5.4", exact: false }).click();
    await expect.element(page.getByRole("button", { name: "GPT-5.4", exact: true })).toBeVisible();
    await expect.element(compactAndSend).not.toBeInTheDocument();
-@@ -1820,14 +1983,16 @@ it("the context meter drops Claude's limit when Codex is picked, before any mess
+@@ -1820,14 +1992,16 @@ it("the context meter drops Claude's limit when Codex is picked, before any mess
    await expect.element(claudeContext).toBeVisible();
  
    await page.getByRole("button", { name: "Claude Opus 4.6", exact: true }).click();
@@ -402,17 +411,21 @@ index 68c7168b57b0e2ec23c4b9eb22615ebac6ae27a3..a3331e75fe51568b857cac5c979bcd4b
    await expect.element(claudeContext).not.toBeInTheDocument();
  });
  
-@@ -1967,6 +2132,9 @@ it("a tool call's start and finish reach the timeline without rendering the chat
+@@ -1967,6 +2141,13 @@ it("a tool call's start and finish reach the timeline without rendering the chat
        .map((row) => [row.item.id, row.item.status]);
    // The first tool row releases what the open thread still holds; the count starts after it.
    command("warm-up", 2, "running");
 +  await vi.waitFor(() => expect(delivered()).toContainEqual(["warm-up", "running"]));
-+  expect(document.querySelector('[data-composer-pill="activity"]')).toBeNull();
-+  expect(document.querySelector("[data-chat-canvas][data-has-pills]")).toBeNull();
++  const pill = document.querySelector('[data-composer-pill="activity"]')!;
++  expect(pill.getAttribute("role")).toBe("status");
++  expect(pill.querySelector('[data-activity="elapsed"]')?.textContent).toMatch(/\d/);
++  expect(pill.textContent).toMatch(/^Working/);
++  expect(pill.textContent).not.toContain("pwd");
++  expect(pill.matches("button, [aria-expanded], [aria-haspopup]")).toBe(false);
    command("warm-up", 2, "completed");
    await vi.waitFor(() => expect(delivered()).toContainEqual(["warm-up", "completed"]));
    const renders = vi.mocked(deriveTimelineWorking);
-@@ -1994,30 +2162,19 @@ it("opening the sidebar sheet with its shortcut closes the composer model picker
+@@ -1994,30 +2175,19 @@ it("opening the sidebar sheet with its shortcut closes the composer model picker
    await expect.element(page.getByText(`Answer 0 for ${thread.id}.`)).toBeVisible();
    const trigger = document.querySelector<HTMLElement>("[data-chat-provider-model-picker]");
    if (!trigger) throw new Error("composer model picker trigger missing");
@@ -450,9 +463,18 @@ index 68c7168b57b0e2ec23c4b9eb22615ebac6ae27a3..a3331e75fe51568b857cac5c979bcd4b
  
  it("offers Cite after a touch long press and follows selection handle changes", async () => {
 diff --git a/apps/web/src/components/ChatView.tsx b/apps/web/src/components/ChatView.tsx
-index 50fccdb5dae5372b517b4e32f0c66a06fdf81314..eab3862d313aaabff6d54e3ee93305b30e8897e9 100644
+index 50fccdb5dae5372b517b4e32f0c66a06fdf81314..820b5bbebc4d3988fc1e232b6833cccbc929d1e4 100644
 --- a/apps/web/src/components/ChatView.tsx
 +++ b/apps/web/src/components/ChatView.tsx
+@@ -16,7 +16,7 @@ import { workspaceAreaProps } from "../lib/workspaceFocus";
+ import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
+ import { resolveNewThreadModelSelection } from "@t3tools/shared/usageLimits";
+ import { queuedRunEditBlockedReason } from "@t3tools/client-runtime/queued-run-edit";
+-import { ScrollToEndButton, WorkspaceFileDropOverlay } from "./chat/TimelineOverlays";
++import { ScrollToEndButton, WorkingPill, WorkspaceFileDropOverlay } from "./chat/TimelineOverlays";
+ import { usePasteToFocusComposer } from "./chat/usePasteToFocusComposer";
+ import { useFocusComposerOnThreadOpen } from "./chat/useFocusComposerOnThreadOpen";
+ import {
 @@ -59,6 +59,7 @@ import { useQueuedRunEdit } from "./chat/useQueuedRunEdit";
  import { recallCheckoutIsRepo, rememberCheckoutIsRepo } from "./ChatView.logic";
  import { useLogicalProjectEnvironments } from "../hooks/useLogicalProjectEnvironments";
@@ -614,30 +636,31 @@ index 50fccdb5dae5372b517b4e32f0c66a06fdf81314..eab3862d313aaabff6d54e3ee93305b3
    const threadOwesWorkStable = useStableCallback(
      () => hasQueuedTurns || backgroundWorkHoldsCompletion(pendingBackgroundTasks),
    );
-+  const showAgentPill =
++  const showWorkStatus =
 +    composerMounted &&
 +    !isDraftHeroState &&
 +    !activePendingUserInput &&
 +    !activePendingApproval &&
-+    !shownThreadSyncPhase &&
-+    subagentsOwnerRef !== null &&
-+    hasActiveSubagents;
++    !shownThreadSyncPhase;
++  const showWorkingPill = showWorkStatus && captainView === null && (isWorking || isCompacting);
++  const showAgentPill = showWorkStatus && subagentsOwnerRef !== null && hasActiveSubagents;
 +  const composerTasks =
 +    composerMounted && pendingUserInputs.length === 0 ? serverRunState?.taskList : null;
-+  const hasPersistentPills = showAgentPill || !!composerTasks;
++  const hasPersistentPills = showWorkingPill || showAgentPill || !!composerTasks;
 +  const pillsShown = hasPersistentPills || showScrollToBottom;
    const scrollToEndSummary =
      [
        childInputNow?.waitingLabel ?? null,
-@@ -4452,6 +4452,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4452,6 +4452,8 @@ export default function ChatView(props: ChatViewProps) {
              detailsCardTopInset={isThreadFindActive ? THREAD_FIND_BAR_RESERVED_HEIGHT : 0}
              composerOverlayElement={isDraftHeroState ? null : composerOverlayElement}
              data-chat-workspace-drop-target="true"
++            data-activity-pill={showWorkingPill || undefined}
 +            data-has-pills={hasPersistentPills || undefined}
              onDragEnter={workspaceFileDropHandlers.onDragEnter}
              onDragOver={workspaceFileDropHandlers.onDragOver}
              onDragLeave={workspaceFileDropHandlers.onDragLeave}
-@@ -4573,6 +4574,13 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4573,6 +4575,13 @@ export default function ChatView(props: ChatViewProps) {
                    displayThreadKey={displayedTimelineKey}
                    announceTurnStatus={!isProviderSubagent}
                    onOpenToolDiff={parentPanel?.openToolDiff ?? onOpenToolDiffStable}
@@ -651,7 +674,7 @@ index 50fccdb5dae5372b517b4e32f0c66a06fdf81314..eab3862d313aaabff6d54e3ee93305b3
                    {...(canForkInView ? { onForkFromRun: onForkFromRunStable } : {})}
                    onOpenThread={onOpenRelatedThreadStable}
                    subagentRequests={subagentRequests}
-@@ -4594,6 +4602,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4594,6 +4603,7 @@ export default function ChatView(props: ChatViewProps) {
                    timestampFormat={timestampFormat}
                    workspaceRoot={activeWorkspaceRoot}
                    skills={timelineSkills}
@@ -659,7 +682,7 @@ index 50fccdb5dae5372b517b4e32f0c66a06fdf81314..eab3862d313aaabff6d54e3ee93305b3
                    anchorMessageId={timelineAnchorMessageId}
                    onAnchorReady={onTimelineAnchorReadyStable}
                    onAnchorSizeChanged={onTimelineAnchorSizeChangedStable}
-@@ -4610,14 +4619,6 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4610,14 +4620,6 @@ export default function ChatView(props: ChatViewProps) {
                      : { historyControls: threadHistoryControls })}
                  />
                </ThreadWorkspaceMutationIdProvider>
@@ -674,7 +697,7 @@ index 50fccdb5dae5372b517b4e32f0c66a06fdf81314..eab3862d313aaabff6d54e3ee93305b3
              </div>
  
              <div
-@@ -4636,7 +4637,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4636,7 +4638,7 @@ export default function ChatView(props: ChatViewProps) {
                  TIMELINE_SELECTION_DRAG_LOCK_CLASS,
                  isDraftHeroState
                    ? "pointer-events-none absolute inset-0 z-20 flex flex-col before:basis-[max(0px,calc(50%-5rem))] *:shrink-0 [@media(max-height:34rem)]:before:basis-[max(0px,calc(100%-12rem))]"
@@ -683,7 +706,7 @@ index 50fccdb5dae5372b517b4e32f0c66a06fdf81314..eab3862d313aaabff6d54e3ee93305b3
                )}
              >
                <div ref={draftHeroTransitionGroupRef} className="chat-composer-lane w-full">
-@@ -4672,6 +4673,39 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4672,6 +4674,46 @@ export default function ChatView(props: ChatViewProps) {
                          "in-data-[mobile-composer-route-transition=true]:[view-transition-name:t3-mobile-composer]",
                      )}
                    >
@@ -693,6 +716,13 @@ index 50fccdb5dae5372b517b4e32f0c66a06fdf81314..eab3862d313aaabff6d54e3ee93305b3
 +                          <ScrollToEndButton
 +                            summary={scrollToEndSummary}
 +                            onScrollToEnd={() => scrollToEnd(true)}
++                          />
++                        )}
++                        {showWorkingPill && (
++                          <WorkingPill
++                            environmentId={activeThread.environmentId}
++                            startedAt={activeWorkStartedAt}
++                            compacting={isCompacting}
 +                          />
 +                        )}
 +                        {showAgentPill && (
@@ -723,7 +753,7 @@ index 50fccdb5dae5372b517b4e32f0c66a06fdf81314..eab3862d313aaabff6d54e3ee93305b3
                      {activeCaptain !== null && activeThreadRef !== null ? (
                        <CaptainRequests
                          threadRef={activeThreadRef}
-@@ -4686,7 +4720,10 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4686,7 +4728,10 @@ export default function ChatView(props: ChatViewProps) {
                        />
                      )}
                      <div className="relative">
@@ -735,7 +765,7 @@ index 50fccdb5dae5372b517b4e32f0c66a06fdf81314..eab3862d313aaabff6d54e3ee93305b3
                          <ComposerSurface.Host
                            inert={queuedRunEdit.isSaving}
                            aria-busy={queuedRunEdit.isSaving}
-@@ -4811,7 +4848,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4811,7 +4856,7 @@ export default function ChatView(props: ChatViewProps) {
                                                    : projectCloneSendBlockReason))
                                  }
                                  isPreparingWorktree={isPreparingWorktree && !sendQueuesBehindSetup}
@@ -744,7 +774,7 @@ index 50fccdb5dae5372b517b4e32f0c66a06fdf81314..eab3862d313aaabff6d54e3ee93305b3
                                  bannerItems={
                                    isDraftHeroState || composerBannerItems.length === 0
                                      ? EMPTY_COMPOSER_BANNER_ITEMS
-@@ -4928,7 +4965,10 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4928,7 +4973,10 @@ export default function ChatView(props: ChatViewProps) {
                              )}
                            </div>
                          </ComposerSurface.Host>
@@ -756,7 +786,7 @@ index 50fccdb5dae5372b517b4e32f0c66a06fdf81314..eab3862d313aaabff6d54e3ee93305b3
                            <div
                              data-terminal-open={terminalUiState.terminalOpen ? "true" : undefined}
                              className="relative z-0"
-@@ -5011,10 +5051,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -5011,10 +5059,7 @@ export default function ChatView(props: ChatViewProps) {
                          </div>
                        ) : null}
                      </div>
@@ -3513,11 +3543,17 @@ index 1c9b0d39de0083036e433011a580a5474ffb72e9..172a89652c6d982b2cafc0fc66cd53d3
    expect(popoutWindow.document.activeElement?.getAttribute("aria-label")).toBe("Full access");
 diff --git a/apps/web/src/components/chat/ComposerPills.css b/apps/web/src/components/chat/ComposerPills.css
 new file mode 100644
-index 0000000000000000000000000000000000000000..8ef4989a943ef9a7627cda330c9de7b6c8a1a73b
+index 0000000000000000000000000000000000000000..ca1129f61c23f4cf747d15ee46dec3b63af6b36d
 --- /dev/null
 +++ b/apps/web/src/components/chat/ComposerPills.css
-@@ -0,0 +1,235 @@
+@@ -0,0 +1,258 @@
 +/* Adapted from maria-rcks/refurnish (MIT). */
++[data-activity-pill] [data-plain-working-row] {
++  display: none;
++}
++[data-composer-pills] > [data-composer-pill="activity"] {
++  pointer-events: none;
++}
 +
 +/* Reserve one line for persistent chips. Revealing the jump button must not
 +   move the scroll threshold that controls its visibility. */
@@ -3590,6 +3626,7 @@ index 0000000000000000000000000000000000000000..8ef4989a943ef9a7627cda330c9de7b6
 +    padding-inline: 8px;
 +    font-size: 12px;
 +  }
++  [data-activity="elapsed"],
 +  [data-composer-pill="tasks"] .truncate,
 +  [data-composer-pill="scroll"] span {
 +    position: absolute;
@@ -3638,6 +3675,10 @@ index 0000000000000000000000000000000000000000..8ef4989a943ef9a7627cda330c9de7b6
 +}
 +[data-slot="popover-positioner"]:has(> [data-composer-drawer]) {
 +  width: var(--anchor-width);
++  /* A clip path alone lets the sliding buttons extend the document's scroll
++     range. Contain them so focusing a button cannot scroll the whole app. */
++  overflow: clip;
++  overflow-clip-margin: 12px;
 +  clip-path: inset(-12px -12px 0);
 +  transition: none;
 +}
@@ -3744,6 +3785,18 @@ index 0000000000000000000000000000000000000000..8ef4989a943ef9a7627cda330c9de7b6
 +  }
 +  [data-composer-pills]:has(> [data-composer-drawer-trigger]) ~ div [data-composer-tray]::after {
 +    transition: opacity 150ms ease;
++  }
++}
++@container (max-width: 375px) {
++  [data-composer-pill="activity"] .truncate {
++    position: absolute;
++    clip-path: inset(50%);
++    width: 1px;
++    height: 1px;
++    overflow: hidden;
++  }
++  [data-composer-pill="activity"] {
++    flex: none;
 +  }
 +}
 +@media (pointer: coarse) {
@@ -7072,19 +7125,48 @@ index 860b8b0a0f30a0a4b814d08f11e9a017d1cfda0a..dcef4bdd4a88d9fb4b5538b85413a372
    previous: "absolute left-1 z-10 inline-flex -translate-x-1/2 bottom-[calc(100%+6px)]",
    next: "absolute left-1 z-10 inline-flex -translate-x-1/2 top-[calc(100%+6px)]",
 diff --git a/apps/web/src/components/chat/TimelineOverlays.tsx b/apps/web/src/components/chat/TimelineOverlays.tsx
-index 24f622dc19f6548a291e3534a9ac8ce2befbc10f..59877eba5f52120de827cff96c2449958b8f6e39 100644
+index 24f622dc19f6548a291e3534a9ac8ce2befbc10f..aa3e48b448ee291cf87615778c44fc56e9f4a0e1 100644
 --- a/apps/web/src/components/chat/TimelineOverlays.tsx
 +++ b/apps/web/src/components/chat/TimelineOverlays.tsx
-@@ -1,7 +1,5 @@
- import { T } from "gt-react";
+@@ -1,7 +1,34 @@
+-import { T } from "gt-react";
 -import { ChevronDownIcon, PaperclipIcon } from "lucide-react";
--
--import { Button } from "../ui/button";
++import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
++import { T, useGT, useMessages } from "gt-react";
 +import { ArrowDownIcon, PaperclipIcon } from "lucide-react";
++import { tickTextContent } from "~/lib/tickTextContent";
++import { formatWorkingTimerNow } from "./TimelineWorkGroupRows.logic";
+ 
+-import { Button } from "../ui/button";
++export function WorkingPill({
++  environmentId,
++  startedAt,
++  compacting,
++}: {
++  environmentId: EnvironmentId;
++  startedAt: string | null;
++  compacting: boolean;
++}) {
++  const gt = useGT();
++  const m = useMessages();
++  return (
++    <div data-composer-pill="activity" role="status" aria-live="off">
++      <span aria-hidden data-activity="grid" />
++      <span className="truncate">{compacting ? gt`Compacting context` : gt`Working`}</span>
++      {startedAt && Number.isFinite(Date.parse(startedAt)) ? (
++        <span
++          data-activity="elapsed"
++          className="shrink-0 text-muted-foreground tabular-nums"
++          ref={tickTextContent(() => formatWorkingTimerNow(startedAt, environmentId, m), true)}
++        />
++      ) : null}
++    </div>
++  );
++}
  
  export function WorkspaceFileDropOverlay() {
    return (
-@@ -20,37 +18,33 @@ export function WorkspaceFileDropOverlay() {
+@@ -20,37 +47,33 @@ export function WorkspaceFileDropOverlay() {
    );
  }
  
@@ -7350,7 +7432,7 @@ index 2034fa43b65d52479df06b820eb14cc5fae4ed91..2396ea213b41a358942282594b9e7637
        !labelOnly &&
        !workEntry.questionAnswer &&
 diff --git a/apps/web/src/components/chat/TimelineWorkGroupRows.tsx b/apps/web/src/components/chat/TimelineWorkGroupRows.tsx
-index f3cee9204bc7be9706855961f2136451dcca7617..8bf19e39f47d1083ac7c24f8c9e77593b97d7997 100644
+index f3cee9204bc7be9706855961f2136451dcca7617..285a7bcb23595fe1dfa28397d2b4b81ac1fc1473 100644
 --- a/apps/web/src/components/chat/TimelineWorkGroupRows.tsx
 +++ b/apps/web/src/components/chat/TimelineWorkGroupRows.tsx
 @@ -4,7 +4,7 @@ import {
@@ -7465,7 +7547,21 @@ index f3cee9204bc7be9706855961f2136451dcca7617..8bf19e39f47d1083ac7c24f8c9e77593
      </button>
    );
  }
-@@ -558,6 +564,7 @@ export function ThinkingTimelineRow({ row }: { row: Extract<TimelineRow, { kind:
+@@ -425,7 +431,12 @@ export function WorkingTimelineRow({ row }: { row: Extract<TimelineRow, { kind:
+   );
+   const agents = row.agents;
+   return (
+-    <div className="border-b border-border/60 pb-2 pt-1 select-none">
++    <div
++      data-plain-working-row={
++        (!agents && !backgroundWorktreeSetup && !isPreparingWorktree) || undefined
++      }
++      className="border-b border-border/60 pb-2 pt-1 select-none"
++    >
+       <div
+         className={cn(
+           "flex min-w-0 gap-2 text-sm leading-relaxed text-muted-foreground tabular-nums",
+@@ -558,6 +569,7 @@ export function ThinkingTimelineRow({ row }: { row: Extract<TimelineRow, { kind:
        onClick={() => ctx.onToggleWorkGroup(groupId, row.id)}
      >
        {activity}
@@ -7473,7 +7569,7 @@ index f3cee9204bc7be9706855961f2136451dcca7617..8bf19e39f47d1083ac7c24f8c9e77593
      </button>
    );
  }
-@@ -717,15 +724,64 @@ export function LiveWorkEntryTimelineRow({
+@@ -717,15 +729,64 @@ export function LiveWorkEntryTimelineRow({
    if (pendingApproval) return <TimelinePendingApprovalRow approval={pendingApproval} />;
  
    const failed = workEntryDisplayIndicatesToolFailure(row.entry);
@@ -7545,7 +7641,7 @@ index f3cee9204bc7be9706855961f2136451dcca7617..8bf19e39f47d1083ac7c24f8c9e77593
  
    return (
      <button
-@@ -740,66 +796,29 @@ export function LiveWorkEntryTimelineRow({
+@@ -740,66 +801,29 @@ export function LiveWorkEntryTimelineRow({
            : undefined
        }
        aria-expanded={row.expanded}
@@ -7627,7 +7723,7 @@ index f3cee9204bc7be9706855961f2136451dcca7617..8bf19e39f47d1083ac7c24f8c9e77593
      </button>
    );
  }
-@@ -839,6 +858,7 @@ function WorkGroupHeader(props: {
+@@ -839,6 +863,7 @@ function WorkGroupHeader(props: {
    return (
      <WorkLogButton
        aria-label={props.failed ? gt`${{ label: props.label }}, tool call failed` : props.label}

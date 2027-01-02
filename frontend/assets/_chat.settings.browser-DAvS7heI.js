@@ -1,0 +1,1 @@
+import{t as e}from"./IntegrationsSettings-4LlaexFm.js";var t=e;export{t as component};
