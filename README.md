@@ -21,7 +21,7 @@ If you already cloned this repository, select its `frontend` directory directly.
 
 ## Frontend features
 
-- The composer has attachments on the left and model and access controls on the right. Activity opens above the input without moving the conversation.
+- The composer has attachments on the left and model and access controls on the right. Tool activity stays in the conversation.
 - Select the running count to see subagent titles and reported models, or Tasks to see the checklist. Both lists expand to the width of the composer. Use the down chevron or Escape to collapse them.
 - The chat scrollbar ends at the top edge of the composer and follows it as it grows. The fade leaves the scrollbar visible.
 - Thread Details groups usage by provider and account. Expand a provider to see segmented usage meters and pace markers. Hover over a meter for reset details. Adapted from [#55118](https://github.com/pingdotgg/t3code/pull/55118).
@@ -32,7 +32,7 @@ If you already cloned this repository, select its `frontend` directory directly.
 - Blue links and site icons in rich-text drafts, adapted from [#22437](https://github.com/pingdotgg/t3code/pull/22437). For supported public domains without a built-in icon, the editor requests the favicon from Google using the hostname while you type.
 - Recognized leading slash commands in blue in drafts and sent messages, adapted from [#28071](https://github.com/pingdotgg/t3code/pull/28071). The command list follows the active provider.
 
-The composer and activity pill are adapted from [Refurnish](https://github.com/maria-rcks/refurnish/tree/3865f026663c5c205d9ff96d4464e92bef11dde3) by maria-rcks ([MIT license](frontend/REFURNISH-LICENSE.txt)).
+The composer and pill styles are adapted from [Refurnish](https://github.com/maria-rcks/refurnish/tree/3865f026663c5c205d9ff96d4464e92bef11dde3) by maria-rcks ([MIT license](frontend/REFURNISH-LICENSE.txt)).
 
 ## Rebuild from source
 

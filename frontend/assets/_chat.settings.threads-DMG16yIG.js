@@ -1,0 +1,1 @@
+import{s as e}from"./SettingsPanels-DQpT333I.js";var t=e;export{t as component};

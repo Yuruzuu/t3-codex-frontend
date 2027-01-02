@@ -1,0 +1,1 @@
+import{n as e}from"./IntegrationsSettings-CUKITmNv.js";var t=e;export{t as component};
