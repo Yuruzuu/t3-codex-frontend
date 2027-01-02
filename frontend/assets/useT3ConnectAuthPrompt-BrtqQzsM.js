@@ -1,0 +1,1 @@
+import{Bk as e,LG as t}from"./selectAll-DZvsSOGz.js";import{Yi as n,ba as r}from"./main-DuMGIBPb.js";import{t as i}from"./authRedirect-DWE5a_T9.js";var a=t();function o(){let t=a.c(2),o=r(),s;return t[0]===o?s=t[1]:(s={openAuthPrompt:()=>{o.status===`error`?n():o.openSignIn(i(window.location.href,e))}},t[0]=o,t[1]=s),s}export{o as t};

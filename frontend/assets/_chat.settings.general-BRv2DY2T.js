@@ -1,0 +1,1 @@
+import{i as e}from"./rolldown-runtime-9C0vUP4u.js";import{LG as t,pX as n}from"./selectAll-DZvsSOGz.js";import{a as r}from"./SettingsPanels-CK_Etgb-.js";var i=t(),a=e(n());function o(){let e=i.c(1),t;return e[0]===Symbol.for(`react.memo_cache_sentinel`)?(t=a.jsx(r,{}),e[0]=t):t=e[0],t}export{o as component};

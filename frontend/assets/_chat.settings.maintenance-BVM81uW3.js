@@ -1,0 +1,1 @@
+import{o as e}from"./SettingsPanels-CK_Etgb-.js";var t=e;export{t as component};

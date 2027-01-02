@@ -1,1 +1,0 @@
-import{t as e}from"./ChatView-B31MR_Tz.js";import{Bt as t}from"./AttachmentImage-Byty_jb4.js";export{e as ChatView,t as ensurePierreIconSprite};
