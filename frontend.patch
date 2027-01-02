@@ -4021,10 +4021,10 @@ index 0000000000000000000000000000000000000000..2f169580b4e3e1d07ed2a071d5cff21c
 +}
 diff --git a/apps/web/src/components/chat/ComposerTray.css b/apps/web/src/components/chat/ComposerTray.css
 new file mode 100644
-index 0000000000000000000000000000000000000000..588d1226f7367ade7bd64ce4398e289030eb44c5
+index 0000000000000000000000000000000000000000..76ed8a3066cd569b0327e5317a3f3b3e9c0291ff
 --- /dev/null
 +++ b/apps/web/src/components/chat/ComposerTray.css
-@@ -0,0 +1,241 @@
+@@ -0,0 +1,238 @@
 +/* Composer tray adapted from maria-rcks/refurnish (MIT). */
 +[data-chat-canvas] {
 +  --composer-fade: 36px;
@@ -4038,12 +4038,9 @@ index 0000000000000000000000000000000000000000..588d1226f7367ade7bd64ce4398e2890
 +[data-chat-composer-overlay]:not(.inset-0) {
 +  padding-top: var(--composer-headroom);
 +}
-+/* The measured overlay includes the space for floating controls above the lane. */
++/* End the track at the input, excluding the floating controls above it. */
 +[data-chat-canvas] .messages-timeline-scroll::-webkit-scrollbar-track {
-+  margin-bottom: max(
-+    0px,
-+    calc(var(--chat-composer-height) - var(--composer-headroom) + var(--composer-fade) + 4px)
-+  );
++  margin-bottom: max(0px, var(--chat-composer-height) - var(--composer-headroom));
 +}
 +
 +/* The layer is stationary. Only the timeline beneath the short ramp scrolls. */
@@ -4053,7 +4050,7 @@ index 0000000000000000000000000000000000000000..588d1226f7367ade7bd64ce4398e2890
 +  &::before {
 +    content: "";
 +    position: absolute;
-+    inset: calc(-1 * var(--composer-fade)) 0 100%;
++    inset: calc(-1 * var(--composer-fade)) var(--app-scrollbar-width) 100% 0;
 +    pointer-events: none;
 +    background: linear-gradient(to bottom, transparent, var(--background));
 +  }

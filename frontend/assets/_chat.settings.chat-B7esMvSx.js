@@ -1,0 +1,1 @@
+import{n as e}from"./SettingsPanels-CazstJmG.js";var t=e;export{t as component};

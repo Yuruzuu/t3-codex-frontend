@@ -23,7 +23,7 @@ If you already cloned this repository, select its `frontend` directory directly.
 
 - The composer has attachments on the left and model and access controls on the right. Activity opens above the input without moving the conversation.
 - Select the running count to see subagent titles and reported models, or Tasks to see the checklist. Both lists expand to the width of the composer. Use the down chevron or Escape to collapse them.
-- In Astra Midnight, the chat scrollbar ends at the top of the fade and follows the composer as it grows.
+- The chat scrollbar ends at the top edge of the composer and follows it as it grows. The fade leaves the scrollbar visible.
 - Thread Details groups usage by provider and account. Expand a provider to see segmented usage meters and pace markers. Hover over a meter for reset details. Adapted from [#55118](https://github.com/pingdotgg/t3code/pull/55118).
 - Astra Midnight groups threads under colored project folders, highlights inline code in blue, and gives the reasoning slider a pixel pattern.
 - A live reasoning summary expands into a trace while keeping your reading position. Select an edited file to see its diff.
