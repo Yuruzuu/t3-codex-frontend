@@ -1,1 +1,0 @@
-import{o as e}from"./SettingsPanels-Dk_Mn-3J.js";var t=e;export{t as component};
