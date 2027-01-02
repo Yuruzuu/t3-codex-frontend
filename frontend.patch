@@ -156,18 +156,24 @@ index 47d8b56ac46603f1ce6cf57d83890b3670d5c054..d4bd1ca4aad78550ef71a16404984ca5
          markdown={markdown}
          cache={!props.isStreaming}
 diff --git a/apps/web/src/components/ChatView.browser.test.tsx b/apps/web/src/components/ChatView.browser.test.tsx
-index 68c7168b57b0e2ec23c4b9eb22615ebac6ae27a3..37ec24fe160ef5eb0f84c70876ad74c3dbefff02 100644
+index 68c7168b57b0e2ec23c4b9eb22615ebac6ae27a3..9cd68e0cb10872d6c514cd82243ac57595f02ae6 100644
 --- a/apps/web/src/components/ChatView.browser.test.tsx
 +++ b/apps/web/src/components/ChatView.browser.test.tsx
-@@ -15,6 +15,7 @@ import {
+@@ -1,3 +1,4 @@
++import appCss from "~/index.css?inline";
+ import { recordServerClock } from "@t3tools/client-runtime/clock";
+ import {
+   scopeProjectRef,
+@@ -15,6 +16,8 @@ import {
    EnvironmentId,
    EventId,
    MessageId,
++  NodeId,
 +  PlanId,
    ProjectId,
    ProviderThreadId,
    RunId,
-@@ -51,7 +52,7 @@ import * as Schema from "effect/Schema";
+@@ -51,7 +54,7 @@ import * as Schema from "effect/Schema";
  import * as Effect from "effect/Effect";
  import * as Stream from "effect/Stream";
  import { expect, it, vi } from "vite-plus/test";
@@ -176,11 +182,102 @@ index 68c7168b57b0e2ec23c4b9eb22615ebac6ae27a3..37ec24fe160ef5eb0f84c70876ad74c3
  
  // The route loads ChatView lazily, and its first transform (React Compiler over ~4k lines)
  // takes 6-11s; importing it here keeps that out of the test's timeout.
-@@ -783,6 +784,62 @@ it("a send leaves a queued message alone that was opened for an edit before it e
+@@ -783,6 +786,154 @@ it("a send leaves a queued message alone that was opened for an edit before it e
    );
  });
  
++async function desktopDrawerLayout() {
++  const { innerWidth, innerHeight } = window;
++  await page.viewport(1440, 840);
++  const style = document.createElement("style");
++  style.textContent = appCss;
++  document.head.append(style);
++  return {
++    async [Symbol.asyncDispose]() {
++      style.remove();
++      await page.viewport(innerWidth, innerHeight);
++    },
++  };
++}
++
++async function expectDrawerAtComposer(drawer: Element) {
++  await vi.waitFor(() => {
++    const input = document.querySelector("[data-composer-tray]")!.getBoundingClientRect();
++    const panel = drawer.getBoundingClientRect();
++    // The raised surface wraps the input with a four-pixel rim.
++    expect(Math.abs(panel.left - input.left + 4)).toBeLessThan(1);
++    expect(Math.abs(panel.right - input.right - 4)).toBeLessThan(1);
++    expect(Math.abs(panel.bottom - input.top)).toBeLessThan(1);
++  });
++}
++
++it("lists running subagents once and anchors the drawer to the composer", async () => {
++  await using _layout = await desktopDrawerLayout();
++  const parent = threadWithHistory("agents", 3);
++  const time = DateTime.makeUnsafe("2026-03-17T19:12:28.000Z");
++  const subagents = [
++    "Check the build",
++    "Review layouts",
++    "Inspect the sidebar",
++    "Run the browser tests",
++    "Verify the updated packages",
++    "Finished agent",
++  ].map((title, index) => ({
++    id: NodeId.make("agent-" + index),
++    threadId: parent.id,
++    runId: parent.runs.at(-1)!.id,
++    parentNodeId: NodeId.make("parent"),
++    origin: "provider_native" as const,
++    createdBy: "agent" as const,
++    driver: ProviderDriverKind.make("codex"),
++    providerInstanceId: parent.modelSelection!.instanceId,
++    providerThreadId: null,
++    childThreadId: null,
++    nativeTaskRef: null,
++    prompt: title,
++    title,
++    model: "gpt-5.4",
++    status: index === 5 ? ("completed" as const) : ("running" as const),
++    result: null,
++    startedAt: time,
++    completedAt: index === 5 ? time : null,
++    updatedAt: time,
++  }));
++  using _environment = installFakeEnvironment([
++    {
++      ...parent,
++      subagents,
++      pendingBackgroundTasks: [
++        { kind: "subagent", taskId: "agent-0", description: "Check the build" },
++      ],
++    },
++  ]);
++  await using _app = await openApp(`/${ENVIRONMENT_ID}/${parent.id}`);
++  const pill = page.getByRole("button", { name: /Subagents.*5 running/ });
++  await expect.element(pill).toBeVisible();
++  await pill.click();
++  const drawer = document.querySelector<HTMLElement>('[data-composer-drawer="agents"]')!;
++  await vi.waitFor(() => expect(drawer.querySelectorAll("li")).toHaveLength(5));
++  expect(drawer.textContent).not.toContain("Finished agent");
++  expect(drawer.textContent).toContain("Check the build");
++  expect(drawer.textContent).toContain("GPT-5.4");
++  await expectDrawerAtComposer(drawer);
++  pushThreadEvent({
++    id: EventId.make("agent-finished"),
++    type: "subagent.updated",
++    threadId: parent.id,
++    occurredAt: time,
++    payload: { ...subagents[0]!, status: "completed", completedAt: time },
++  });
++  await vi.waitFor(() => expect(drawer.querySelectorAll("li")).toHaveLength(4));
++  expect(drawer.textContent).not.toContain("Check the build");
++  await userEvent.keyboard("{Escape}");
++  await vi.waitFor(() => expect(drawer.isConnected).toBe(false));
++  await expect.element(page.getByRole("button", { name: /Subagents.*4 running/ })).toBeVisible();
++});
++
 +it("keeps task details outside the composer and dismisses them on a thread switch", async () => {
++  await using _layout = await desktopDrawerLayout();
 +  const thread = threadWithHistory("task-drawer", 1);
 +  const other = threadWithHistory("no-tasks", 1);
 +  const [user, answer] = thread.items;
@@ -219,6 +316,7 @@ index 68c7168b57b0e2ec23c4b9eb22615ebac6ae27a3..37ec24fe160ef5eb0f84c70876ad74c3
 +  await toggle.click();
 +  const drawer = document.querySelector("[data-composer-tasks]")!;
 +  await vi.waitFor(() => expect(drawer.querySelectorAll("li")).toHaveLength(3));
++  await expectDrawerAtComposer(drawer);
 +  expect(drawer.textContent).toContain("Verify changes");
 +  expect(drawer.textContent).toContain("Report results");
 +  expect(drawer.closest("[data-chat-composer-overlay]")).toBeNull();
@@ -239,7 +337,7 @@ index 68c7168b57b0e2ec23c4b9eb22615ebac6ae27a3..37ec24fe160ef5eb0f84c70876ad74c3
  it("Enter on an empty prompt resumes an interrupted thread", async () => {
    const history = threadWithHistory("interrupted", 1);
    const interruptedRun = { ...history.runs[0]!, status: "interrupted" as const };
-@@ -1699,7 +1756,10 @@ it("a model picked for an existing thread reaches the server before any message
+@@ -1699,7 +1850,10 @@ it("a model picked for an existing thread reaches the server before any message
      ...threadWithHistory("thread-model-alias", 1),
      modelSelection: { ...stored, model: "gpt-5-codex" },
    };
@@ -251,7 +349,7 @@ index 68c7168b57b0e2ec23c4b9eb22615ebac6ae27a3..37ec24fe160ef5eb0f84c70876ad74c3
    await using app = await openApp(`/${ENVIRONMENT_ID}/${thread.id}`);
    await expect.element(page.getByText("Answer 0 for thread-model-pick.")).toBeVisible();
  
-@@ -1707,6 +1767,10 @@ it("a model picked for an existing thread reaches the server before any message
+@@ -1707,6 +1861,10 @@ it("a model picked for an existing thread reaches the server before any message
      dispatchedCommands().filter((command) => command.type === "thread.model-selection.set");
  
    await page.getByRole("button", { name: "GPT-5.4", exact: true }).click();
@@ -262,7 +360,7 @@ index 68c7168b57b0e2ec23c4b9eb22615ebac6ae27a3..37ec24fe160ef5eb0f84c70876ad74c3
    await page.getByRole("option", { name: /GPT-5\.5/ }).click();
    await vi.waitFor(() =>
      expect(modelSets()).toEqual([
-@@ -1722,6 +1786,9 @@ it("a model picked for an existing thread reaches the server before any message
+@@ -1722,6 +1880,9 @@ it("a model picked for an existing thread reaches the server before any message
    await app.router.navigate({ href: `/${ENVIRONMENT_ID}/${aliasThread.id}` });
    await expect.element(page.getByText("Answer 0 for thread-model-alias.")).toBeVisible();
    await page.getByRole("button", { name: "GPT-5.4", exact: true }).click();
@@ -272,7 +370,7 @@ index 68c7168b57b0e2ec23c4b9eb22615ebac6ae27a3..37ec24fe160ef5eb0f84c70876ad74c3
    await page.getByRole("option", { name: /GPT-5\.4/ }).click();
    await vi.waitFor(() =>
      expect(modelSets().at(-1)).toEqual(
-@@ -1776,8 +1843,10 @@ it("sends a Codex follow-up on a cold Claude thread without compacting first", a
+@@ -1776,8 +1937,10 @@ it("sends a Codex follow-up on a cold Claude thread without compacting first", a
    await expect.element(compactAndSend).toBeVisible();
  
    await page.getByRole("button", { name: "Claude Opus 4.6", exact: true }).click();
@@ -285,7 +383,7 @@ index 68c7168b57b0e2ec23c4b9eb22615ebac6ae27a3..37ec24fe160ef5eb0f84c70876ad74c3
    await page.getByRole("option", { name: "GPT-5.4", exact: false }).click();
    await expect.element(page.getByRole("button", { name: "GPT-5.4", exact: true })).toBeVisible();
    await expect.element(compactAndSend).not.toBeInTheDocument();
-@@ -1820,14 +1889,16 @@ it("the context meter drops Claude's limit when Codex is picked, before any mess
+@@ -1820,14 +1983,16 @@ it("the context meter drops Claude's limit when Codex is picked, before any mess
    await expect.element(claudeContext).toBeVisible();
  
    await page.getByRole("button", { name: "Claude Opus 4.6", exact: true }).click();
@@ -304,7 +402,7 @@ index 68c7168b57b0e2ec23c4b9eb22615ebac6ae27a3..37ec24fe160ef5eb0f84c70876ad74c3
    await expect.element(claudeContext).not.toBeInTheDocument();
  });
  
-@@ -1967,6 +2038,13 @@ it("a tool call's start and finish reach the timeline without rendering the chat
+@@ -1967,6 +2132,13 @@ it("a tool call's start and finish reach the timeline without rendering the chat
        .map((row) => [row.item.id, row.item.status]);
    // The first tool row releases what the open thread still holds; the count starts after it.
    command("warm-up", 2, "running");
@@ -318,7 +416,7 @@ index 68c7168b57b0e2ec23c4b9eb22615ebac6ae27a3..37ec24fe160ef5eb0f84c70876ad74c3
    command("warm-up", 2, "completed");
    await vi.waitFor(() => expect(delivered()).toContainEqual(["warm-up", "completed"]));
    const renders = vi.mocked(deriveTimelineWorking);
-@@ -1994,30 +2072,19 @@ it("opening the sidebar sheet with its shortcut closes the composer model picker
+@@ -1994,30 +2166,19 @@ it("opening the sidebar sheet with its shortcut closes the composer model picker
    await expect.element(page.getByText(`Answer 0 for ${thread.id}.`)).toBeVisible();
    const trigger = document.querySelector<HTMLElement>("[data-chat-provider-model-picker]");
    if (!trigger) throw new Error("composer model picker trigger missing");
@@ -356,7 +454,7 @@ index 68c7168b57b0e2ec23c4b9eb22615ebac6ae27a3..37ec24fe160ef5eb0f84c70876ad74c3
  
  it("offers Cite after a touch long press and follows selection handle changes", async () => {
 diff --git a/apps/web/src/components/ChatView.tsx b/apps/web/src/components/ChatView.tsx
-index 50fccdb5dae5372b517b4e32f0c66a06fdf81314..8c452e5478b66058418c02f94956b71d989a2159 100644
+index 50fccdb5dae5372b517b4e32f0c66a06fdf81314..306436beec414142de9fdc94078cf6a6f05af817 100644
 --- a/apps/web/src/components/ChatView.tsx
 +++ b/apps/web/src/components/ChatView.tsx
 @@ -59,6 +59,7 @@ import { useQueuedRunEdit } from "./chat/useQueuedRunEdit";
@@ -383,17 +481,18 @@ index 50fccdb5dae5372b517b4e32f0c66a06fdf81314..8c452e5478b66058418c02f94956b71d
  import { ChatHeader } from "./chat/ChatHeader";
  import { useSideChat } from "./chat/useSideChat";
  import { sideThreadComposer, sideThreadKindOf } from "@t3tools/client-runtime/side-thread";
-@@ -461,7 +462,9 @@ import { useIncrementalTimelineEntries } from "../hooks/useIncrementalTimelineEn
+@@ -461,7 +462,10 @@ import { useIncrementalTimelineEntries } from "../hooks/useIncrementalTimelineEn
  import { useRightPanelSurfaceClose } from "../hooks/useRightPanelSurfaceClose";
  import { ComposerBannerStack, type ComposerBannerStackItem } from "./chat/ComposerBannerStack";
  import { modelFallbackBannerItem } from "./chat/ComposerUsageLimits";
 +import { ComposerTasks } from "./chat/ComposerTasks";
++import { ComposerAgents } from "./chat/ComposerAgents";
  import { ComposerSurface } from "./chat/ComposerSurface";
 +import { ComposerActivityPill } from "./chat/ComposerActivityPill";
  import { hasAvailableCompactionProvider } from "./chat/compaction.logic";
  import {
    deriveLatestContextWindowSnapshot,
-@@ -546,6 +549,7 @@ import {
+@@ -546,6 +550,7 @@ import {
  
  const EMPTY_FEEDBACK_SUBMISSIONS: ReadonlyArray<CodexFeedbackSubmission> = [];
  const EMPTY_PROVIDER_SKILLS: ServerProvider["skills"] = [];
@@ -401,7 +500,7 @@ index 50fccdb5dae5372b517b4e32f0c66a06fdf81314..8c452e5478b66058418c02f94956b71d
  const EMPTY_RUNS: ThreadStructure["runs"] = [];
  const EMPTY_AUTO_UPDATE_ENVIRONMENTS: ReadonlyArray<EnvironmentPresentation> = [];
  const EMPTY_COMPOSER_BANNER_ITEMS: ReadonlyArray<ComposerBannerStackItem> = [];
-@@ -1036,7 +1040,6 @@ export default function ChatView(props: ChatViewProps) {
+@@ -1036,7 +1041,6 @@ export default function ChatView(props: ChatViewProps) {
    const [composerReservedHeight, setComposerReservedHeight] = useState(0);
    const composerReservedHeightRef = useRef(0);
    const composerExpandedHeightRef = useRef(0);
@@ -409,7 +508,7 @@ index 50fccdb5dae5372b517b4e32f0c66a06fdf81314..8c452e5478b66058418c02f94956b71d
    const fanoutSelectionsAtom = draftFanoutSelectionsAtom(routeThreadKey);
    const { sendInFlight: sendInFlightRef } = draftSendState(routeThreadKey);
    const multipleModelSelections = useAtomValue(fanoutSelectionsAtom);
-@@ -1991,6 +1994,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -1991,6 +1995,7 @@ export default function ChatView(props: ChatViewProps) {
    const serverWorkRows = useQuietThreadVisibleTurnItems(workRowsRef);
    const serverWorkNodes = useThreadNodes(workRowsRef);
    const timelineEntriesInput = {
@@ -417,7 +516,7 @@ index 50fccdb5dae5372b517b4e32f0c66a06fdf81314..8c452e5478b66058418c02f94956b71d
      optimisticMessages: optimisticUserMessages,
      anchoredMessages: anchoredTimelineMessages,
      attachmentUrlById: timelineAttachmentUrlById,
-@@ -2184,6 +2188,13 @@ export default function ChatView(props: ChatViewProps) {
+@@ -2184,6 +2189,13 @@ export default function ChatView(props: ChatViewProps) {
    const hasTimelineTopBanner = Boolean(timelineThreadError) || visibleProviderStatus !== null;
    const activeProjectCwd = activeProject?.workspaceRoot ?? null;
    const activeThreadWorktreePath = activeThread?.worktreePath ?? null;
@@ -431,7 +530,7 @@ index 50fccdb5dae5372b517b4e32f0c66a06fdf81314..8c452e5478b66058418c02f94956b71d
    const activeWorkspaceRoot = activeThreadWorktreePath ?? activeProjectCwd ?? undefined;
    const activeTerminalLaunchContext =
      terminalUiLaunchContext?.threadId === activeThreadId ? terminalUiLaunchContext : null;
-@@ -2439,7 +2450,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -2439,7 +2451,7 @@ export default function ChatView(props: ChatViewProps) {
      chatCanvasStore,
      (state) =>
        resolveChatCanvasModel({
@@ -440,7 +539,7 @@ index 50fccdb5dae5372b517b4e32f0c66a06fdf81314..8c452e5478b66058418c02f94956b71d
          detailsCardMeasurement: state.detailsCardMeasurement,
          threadRef: detailsCardThread,
          preview: canvasPreview,
-@@ -2866,7 +2877,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -2866,7 +2878,7 @@ export default function ChatView(props: ChatViewProps) {
        setComposerTimelineInset(nextHeight);
      }
      // Reserve the expanded composer height for the terminal drawer and empty placeholder.
@@ -449,7 +548,7 @@ index 50fccdb5dae5372b517b4e32f0c66a06fdf81314..8c452e5478b66058418c02f94956b71d
      // A hero overlay fills the pane, so reserve only its stack.
      const stack = composerOverlayElement?.querySelector<HTMLElement>(
        '[data-chat-composer-stack="true"]',
-@@ -2882,26 +2893,6 @@ export default function ChatView(props: ChatViewProps) {
+@@ -2882,26 +2894,6 @@ export default function ChatView(props: ChatViewProps) {
        composerReservedHeightRef.current = reservedHeight;
        setComposerReservedHeight(reservedHeight);
      }
@@ -476,7 +575,7 @@ index 50fccdb5dae5372b517b4e32f0c66a06fdf81314..8c452e5478b66058418c02f94956b71d
    };
    const publishComposerOverlayHeightStable = useStableCallback(publishComposerOverlayHeight);
    // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- measures the composer overlay element before paint for a new thread or composer mount
-@@ -2926,7 +2917,6 @@ export default function ChatView(props: ChatViewProps) {
+@@ -2926,7 +2918,6 @@ export default function ChatView(props: ChatViewProps) {
      const updateHeight = () => {
        publishComposerOverlayHeightStable(composerOverlayElement.getBoundingClientRect().height);
      };
@@ -484,7 +583,7 @@ index 50fccdb5dae5372b517b4e32f0c66a06fdf81314..8c452e5478b66058418c02f94956b71d
      updateHeight();
      // The hero overlay fills the pane, so the composer's own growth only shows on its stack.
      const stack = isDraftHeroState
-@@ -2936,13 +2926,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -2936,13 +2927,7 @@ export default function ChatView(props: ChatViewProps) {
        stack ? [composerOverlayElement, stack] : composerOverlayElement,
        updateHeight,
      );
@@ -499,7 +598,7 @@ index 50fccdb5dae5372b517b4e32f0c66a06fdf81314..8c452e5478b66058418c02f94956b71d
    const readActiveThreadReferenceCopyTarget = useActiveCopyReferenceReader({
      panelRef: embedded ? null : activeThreadRef,
      workspaceRoot: gitCwd ?? activeProjectCwd ?? null,
-@@ -2986,6 +2970,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -2986,6 +2971,7 @@ export default function ChatView(props: ChatViewProps) {
      keepFileSurfaceStable,
      moveRightPanelSurfacesStable,
      onOpenToolDiffStable,
@@ -507,7 +606,7 @@ index 50fccdb5dae5372b517b4e32f0c66a06fdf81314..8c452e5478b66058418c02f94956b71d
      openChangesFromThreadPanelStable,
      openFileSurfaceStable,
      toggleRightPanelMaximizedStable,
-@@ -3529,6 +3514,9 @@ export default function ChatView(props: ChatViewProps) {
+@@ -3529,6 +3515,9 @@ export default function ChatView(props: ChatViewProps) {
    const timelineSkills = activeProviderStatus
      ? resolveProviderMentionSkillsForCwd(activeProviderStatus, gitCwd, retainedSkillMentions)
      : EMPTY_PROVIDER_SKILLS;
@@ -517,7 +616,7 @@ index 50fccdb5dae5372b517b4e32f0c66a06fdf81314..8c452e5478b66058418c02f94956b71d
    const openThreadFindStable = useStableCallback((threadRef: ScopedThreadRef) => {
      if (threadFindEnabled && scopedThreadKey(threadRef) === activeThreadKey) {
        openThreadFind(activeThreadKey);
-@@ -4120,6 +4108,16 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4120,6 +4109,24 @@ export default function ChatView(props: ChatViewProps) {
    const threadOwesWorkStable = useStableCallback(
      () => hasQueuedTurns || backgroundWorkHoldsCompletion(pendingBackgroundTasks),
    );
@@ -529,21 +628,29 @@ index 50fccdb5dae5372b517b4e32f0c66a06fdf81314..8c452e5478b66058418c02f94956b71d
 +    !activePendingApproval &&
 +    !activePendingUserInput &&
 +    !shownThreadSyncPhase;
++  const showAgentPill =
++    composerMounted &&
++    !isDraftHeroState &&
++    !activePendingUserInput &&
++    !activePendingApproval &&
++    !shownThreadSyncPhase &&
++    subagentsOwnerRef !== null &&
++    hasActiveSubagents;
 +  const composerTasks =
 +    composerMounted && pendingUserInputs.length === 0 ? serverRunState?.taskList : null;
    const scrollToEndSummary =
      [
        childInputNow?.waitingLabel ?? null,
-@@ -4452,6 +4450,8 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4452,6 +4459,8 @@ export default function ChatView(props: ChatViewProps) {
              detailsCardTopInset={isThreadFindActive ? THREAD_FIND_BAR_RESERVED_HEIGHT : 0}
              composerOverlayElement={isDraftHeroState ? null : composerOverlayElement}
              data-chat-workspace-drop-target="true"
 +            data-activity-pill={showActivityPill || undefined}
-+            data-has-pills={showActivityPill || !!composerTasks || undefined}
++            data-has-pills={showActivityPill || showAgentPill || !!composerTasks || undefined}
              onDragEnter={workspaceFileDropHandlers.onDragEnter}
              onDragOver={workspaceFileDropHandlers.onDragOver}
              onDragLeave={workspaceFileDropHandlers.onDragLeave}
-@@ -4573,6 +4573,13 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4573,6 +4582,13 @@ export default function ChatView(props: ChatViewProps) {
                    displayThreadKey={displayedTimelineKey}
                    announceTurnStatus={!isProviderSubagent}
                    onOpenToolDiff={parentPanel?.openToolDiff ?? onOpenToolDiffStable}
@@ -557,7 +664,7 @@ index 50fccdb5dae5372b517b4e32f0c66a06fdf81314..8c452e5478b66058418c02f94956b71d
                    {...(canForkInView ? { onForkFromRun: onForkFromRunStable } : {})}
                    onOpenThread={onOpenRelatedThreadStable}
                    subagentRequests={subagentRequests}
-@@ -4594,6 +4601,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4594,6 +4610,7 @@ export default function ChatView(props: ChatViewProps) {
                    timestampFormat={timestampFormat}
                    workspaceRoot={activeWorkspaceRoot}
                    skills={timelineSkills}
@@ -565,7 +672,7 @@ index 50fccdb5dae5372b517b4e32f0c66a06fdf81314..8c452e5478b66058418c02f94956b71d
                    anchorMessageId={timelineAnchorMessageId}
                    onAnchorReady={onTimelineAnchorReadyStable}
                    onAnchorSizeChanged={onTimelineAnchorSizeChangedStable}
-@@ -4610,14 +4618,6 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4610,14 +4627,6 @@ export default function ChatView(props: ChatViewProps) {
                      : { historyControls: threadHistoryControls })}
                  />
                </ThreadWorkspaceMutationIdProvider>
@@ -580,7 +687,7 @@ index 50fccdb5dae5372b517b4e32f0c66a06fdf81314..8c452e5478b66058418c02f94956b71d
              </div>
  
              <div
-@@ -4636,7 +4636,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4636,7 +4645,7 @@ export default function ChatView(props: ChatViewProps) {
                  TIMELINE_SELECTION_DRAG_LOCK_CLASS,
                  isDraftHeroState
                    ? "pointer-events-none absolute inset-0 z-20 flex flex-col before:basis-[max(0px,calc(50%-5rem))] *:shrink-0 [@media(max-height:34rem)]:before:basis-[max(0px,calc(100%-12rem))]"
@@ -589,11 +696,11 @@ index 50fccdb5dae5372b517b4e32f0c66a06fdf81314..8c452e5478b66058418c02f94956b71d
                )}
              >
                <div ref={draftHeroTransitionGroupRef} className="chat-composer-lane w-full">
-@@ -4672,6 +4672,42 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4672,6 +4681,59 @@ export default function ChatView(props: ChatViewProps) {
                          "in-data-[mobile-composer-route-transition=true]:[view-transition-name:t3-mobile-composer]",
                      )}
                    >
-+                    {(showActivityPill || composerTasks || showScrollToBottom) && (
++                    {(showActivityPill || showAgentPill || composerTasks || showScrollToBottom) && (
 +                      <div data-composer-pills>
 +                        {showScrollToBottom && (
 +                          <ScrollToEndButton
@@ -621,6 +728,23 @@ index 50fccdb5dae5372b517b4e32f0c66a06fdf81314..8c452e5478b66058418c02f94956b71d
 +                            workspaceRoot={activeWorkspaceRoot}
 +                          />
 +                        )}
++                        {showAgentPill && (
++                          <ComposerAgents
++                            key={routeThreadKey}
++                            environmentId={subagentsOwnerRef.environmentId}
++                            overview={{
++                              currentThreadId: subagentsOwnerRef.threadId,
++                              projection: serverProjection,
++                              shells: childSubagentShells,
++                              excludedChildIds,
++                              reopenedRemoteTaskIds: reopenedRemoteTasks,
++                            }}
++                            pending={pendingSubagentTasks}
++                            count={activeThreadShell?.runningSubagentCount ?? 0}
++                            onOpenThread={onOpenRelatedThreadStable}
++                            onOpenPanel={addSubagentsSurfaceStable}
++                          />
++                        )}
 +                        {composerTasks && (
 +                          <ComposerTasks
 +                            key={`${composerTasks.threadId}:${composerTasks.runId}`}
@@ -632,7 +756,7 @@ index 50fccdb5dae5372b517b4e32f0c66a06fdf81314..8c452e5478b66058418c02f94956b71d
                      {activeCaptain !== null && activeThreadRef !== null ? (
                        <CaptainRequests
                          threadRef={activeThreadRef}
-@@ -4811,7 +4847,9 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4811,7 +4873,9 @@ export default function ChatView(props: ChatViewProps) {
                                                    : projectCloneSendBlockReason))
                                  }
                                  isPreparingWorktree={isPreparingWorktree && !sendQueuesBehindSetup}
@@ -643,7 +767,7 @@ index 50fccdb5dae5372b517b4e32f0c66a06fdf81314..8c452e5478b66058418c02f94956b71d
                                  bannerItems={
                                    isDraftHeroState || composerBannerItems.length === 0
                                      ? EMPTY_COMPOSER_BANNER_ITEMS
-@@ -4928,7 +4966,10 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4928,7 +4992,10 @@ export default function ChatView(props: ChatViewProps) {
                              )}
                            </div>
                          </ComposerSurface.Host>
@@ -655,7 +779,7 @@ index 50fccdb5dae5372b517b4e32f0c66a06fdf81314..8c452e5478b66058418c02f94956b71d
                            <div
                              data-terminal-open={terminalUiState.terminalOpen ? "true" : undefined}
                              className="relative z-0"
-@@ -5011,10 +5052,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -5011,10 +5078,7 @@ export default function ChatView(props: ChatViewProps) {
                          </div>
                        ) : null}
                      </div>
@@ -2111,10 +2235,10 @@ index 0000000000000000000000000000000000000000..2f498492942d8a898bdff326c5308b44
 +}
 diff --git a/apps/web/src/components/chat/ComposerActivityPill.css b/apps/web/src/components/chat/ComposerActivityPill.css
 new file mode 100644
-index 0000000000000000000000000000000000000000..d038a9ac90b2025de6128fc005b639d1d3c82aad
+index 0000000000000000000000000000000000000000..3c294805b86d9a2f366bac2587232b001a77ecd4
 --- /dev/null
 +++ b/apps/web/src/components/chat/ComposerActivityPill.css
-@@ -0,0 +1,87 @@
+@@ -0,0 +1,199 @@
 +/* Adapted from maria-rcks/refurnish (MIT). */
 +[data-activity-pill] [data-plain-working-row] {
 +  display: none;
@@ -2183,7 +2307,7 @@ index 0000000000000000000000000000000000000000..d038a9ac90b2025de6128fc005b639d1
 +[data-activity="elapsed"] {
 +  flex: none;
 +}
-+@container (max-width: 440px) {
++@container (max-width: 580px) {
 +  [data-composer-pill] {
 +    gap: 5px;
 +    padding-inline: 8px;
@@ -2200,6 +2324,118 @@ index 0000000000000000000000000000000000000000..d038a9ac90b2025de6128fc005b639d1
 +  }
 +  [data-composer-pill="scroll"] {
 +    flex: none;
++  }
++}
++
++/* The popover follows the composer width, even in a split view. */
++[data-composer-drawer-anchor] {
++  position: absolute;
++  inset-inline: -4px;
++  bottom: -8px;
++  height: 1px;
++  pointer-events: none;
++}
++[data-composer-pill="agents"] {
++  flex: none;
++}
++[data-slot="popover-positioner"]:has(> [data-composer-drawer]) {
++  width: var(--anchor-width);
++  transition: none;
++}
++[data-composer-drawer] {
++  width: 100%;
++  max-width: var(--available-width);
++  background: var(--surface-raised);
++  border: none;
++  border-radius: 12px 12px 0 0;
++  box-shadow: 0 -3px 10px #0001;
++  backdrop-filter: none;
++  &::before {
++    display: none;
++  }
++  & [data-drawer-body] {
++    display: flex;
++    flex-direction: column;
++    max-height: min(36dvh, 21rem, var(--available-height));
++    overflow: hidden;
++  }
++  & ul {
++    font-size: 13px;
++    scrollbar-width: thin;
++  }
++  & button {
++    display: flex;
++    align-items: center;
++    gap: 10px;
++    width: 100%;
++    border-radius: 6px;
++    cursor: pointer;
++    &:focus-visible {
++      outline: 2px solid var(--ring);
++      outline-offset: -2px;
++    }
++  }
++  & li > button {
++    padding: 6px 10px;
++    color: var(--foreground);
++    &:hover {
++      background: var(--secondary);
++    }
++  }
++  & [data-activity="grid"] {
++    color: var(--muted-foreground);
++    width: 12px;
++    height: 12px;
++  }
++  & [data-agent-model] {
++    display: flex;
++    align-items: center;
++    gap: 5px;
++    max-width: 38%;
++    color: var(--muted-foreground);
++    font-size: 12px;
++  }
++  & [data-drawer-collapse] {
++    justify-content: center;
++    min-height: 30px;
++    flex: none;
++    color: var(--muted-foreground);
++    &:hover {
++      color: var(--foreground);
++    }
++  }
++}
++[data-composer-drawer="tasks"] li {
++  padding-block: 6px;
++}
++/* Join the raised card to the input without changing the editor's layout. */
++[data-composer-pills]:has(> [data-composer-drawer-trigger][aria-expanded="true"])
++  ~ div
++  [data-composer-tray]::after {
++  content: "";
++  position: absolute;
++  inset: 0 -4px calc(var(--tray-space) - 4px);
++  z-index: -2;
++  pointer-events: none;
++  border-radius: 0 0 12px 12px;
++  background: var(--surface-raised);
++}
++@container (max-width: 375px) {
++  [data-composer-pill="activity"] .truncate {
++    position: absolute;
++    clip-path: inset(50%);
++    width: 1px;
++    height: 1px;
++    overflow: hidden;
++  }
++  [data-composer-pill="activity"] {
++    flex: none;
++  }
++}
++@media (pointer: coarse) {
++  [data-composer-drawer] li > button,
++  [data-composer-drawer] [data-drawer-collapse] {
++    min-height: 38px;
 +  }
 +}
 diff --git a/apps/web/src/components/chat/ComposerActivityPill.tsx b/apps/web/src/components/chat/ComposerActivityPill.tsx
@@ -2326,6 +2562,231 @@ index 0000000000000000000000000000000000000000..48db26d9598019be89685513d49e35fc
 +    </div>
 +  );
 +}
+diff --git a/apps/web/src/components/chat/ComposerAgents.tsx b/apps/web/src/components/chat/ComposerAgents.tsx
+new file mode 100644
+index 0000000000000000000000000000000000000000..f6bc6ad2b5c291fbf5c83760fb16b2c47613cebb
+--- /dev/null
++++ b/apps/web/src/components/chat/ComposerAgents.tsx
+@@ -0,0 +1,219 @@
++import { threadKey } from "@t3tools/client-runtime/state/entities";
++import {
++  formatSubagentDisplayTitle,
++  resolveSubagentMetadata,
++} from "@t3tools/client-runtime/state/subagent-display";
++import { isActiveSubagentStatus, promptTitle } from "@t3tools/client-runtime/state/subagentRuntime";
++import { deriveThreadSubagentsOverview } from "@t3tools/client-runtime/state/thread-subagents";
++import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
++import type {
++  OrchestrationV2PendingBackgroundTask,
++  OrchestrationV2Subagent,
++} from "@t3tools/contracts/orchestrationV2";
++import { useGT, useMessages } from "gt-react";
++import { useHiddenThreadKeys } from "~/state/entities";
++import { useEnvironmentProvidersIgnoringCheckedAt } from "~/state/environments";
++import { PopoverClose } from "../ui/popover";
++import { ComposerDrawer } from "./ComposerDrawer";
++import { ProviderInstanceIcon } from "./ProviderInstanceIcon";
++
++type PendingAgent = Extract<OrchestrationV2PendingBackgroundTask, { kind: "subagent" }>;
++type OverviewInput = Parameters<typeof deriveThreadSubagentsOverview>[0];
++type Agent = {
++  key: string;
++  title: string | undefined;
++  threadId: ThreadId | undefined;
++  remote?: EnvironmentId | undefined;
++  model?: string | null | undefined;
++  provider?: string | undefined;
++  driver?: OrchestrationV2Subagent["driver"] | undefined;
++};
++
++// A provider can announce a pending task before the corresponding child arrives.
++function runningAgents(input: OverviewInput, pending: readonly PendingAgent[]) {
++  const overview = deriveThreadSubagentsOverview(input);
++  const agents: Agent[] = [];
++  const tasks = new Set<string>();
++  const children = new Set<ThreadId>();
++  const rows = [
++    ...overview.rows,
++    ...Array.from(overview.workflowMemberDescendants.values()).flat(),
++  ];
++  for (const row of rows) {
++    const { subagent, childShell, workflowGroup } = row;
++    if (subagent) {
++      tasks.add(subagent.id);
++      if (subagent.nativeTaskRef?.nativeId) tasks.add(subagent.nativeTaskRef.nativeId);
++    }
++    if (row.childThreadId) children.add(row.childThreadId);
++    if (workflowGroup) {
++      const members = [
++        ...workflowGroup.phases.flatMap((phase) => phase.members),
++        ...workflowGroup.unphasedMembers,
++      ];
++      const start = agents.length;
++      for (const member of members) {
++        const id = member.childThreadId as ThreadId | null;
++        if (id) children.add(id);
++        if (!isActiveSubagentStatus(member.status)) continue;
++        agents.push({
++          key: row.key + ":" + member.id,
++          title: member.title,
++          threadId: id ?? undefined,
++          model: member.model,
++          provider: subagent?.providerInstanceId,
++          driver: subagent?.driver,
++        });
++      }
++      if (start !== agents.length) continue;
++    }
++    if (!row.active) continue;
++    const remote = subagent?.remoteChild;
++    agents.push({
++      key: row.key,
++      title:
++        workflowGroup?.workflow.workflowName?.trim() ||
++        childShell?.title.trim() ||
++        subagent?.title?.trim() ||
++        remote?.title?.trim() ||
++        (subagent?.prompt.trim() ? promptTitle(subagent.prompt) : undefined),
++      threadId: row.childThreadId ?? remote?.threadId,
++      remote: remote?.environmentId,
++      model:
++        subagent?.executedModel ||
++        subagent?.model ||
++        subagent?.modelSelection?.model ||
++        childShell?.modelSelection?.model,
++      provider:
++        subagent?.modelSelection?.instanceId ??
++        subagent?.providerInstanceId ??
++        childShell?.modelSelection?.instanceId ??
++        childShell?.providerInstanceId,
++      driver: subagent?.driver,
++    });
++  }
++  for (const task of pending) {
++    if (
++      tasks.has(task.taskId) ||
++      (task.childThreadId &&
++        (children.has(task.childThreadId) || input.isThreadHidden?.(task.childThreadId)))
++    )
++      continue;
++    tasks.add(task.taskId);
++    if (task.childThreadId) children.add(task.childThreadId);
++    agents.push({
++      key: "pending:" + task.taskId,
++      title: task.description,
++      threadId: task.childThreadId,
++      provider: task.providerInstanceId,
++    });
++  }
++  return agents;
++}
++
++interface Props {
++  environmentId: EnvironmentId;
++  overview: OverviewInput;
++  pending: readonly PendingAgent[];
++  count: number;
++  onOpenThread: (threadId: ThreadId, environmentId?: EnvironmentId) => void;
++  onOpenPanel: () => void;
++}
++
++export function ComposerAgents({
++  environmentId,
++  overview,
++  pending,
++  count,
++  onOpenThread,
++  onOpenPanel,
++}: Props) {
++  const gt = useGT();
++  const m = useMessages();
++  const hidden = useHiddenThreadKeys();
++  const agents = runningAgents(
++    {
++      ...overview,
++      resolve: m,
++      isThreadHidden: (threadId) => hidden.has(threadKey({ environmentId, threadId })),
++    },
++    pending,
++  );
++  const running = agents.length || count;
++  if (!running) return null;
++  const label = gt`${{ count: running }} running`;
++  return (
++    <ComposerDrawer
++      kind="agents"
++      label={gt`Running`}
++      openLabel={gt`Subagents` + " · " + label}
++      closeLabel={gt`Collapse`}
++      pill={
++        <>
++          <span aria-hidden data-activity="grid" />
++          <span className="tabular-nums">{label}</span>
++        </>
++      }
++    >
++      <AgentRows
++        agents={agents}
++        environmentId={environmentId}
++        onOpenThread={onOpenThread}
++        onOpenPanel={onOpenPanel}
++      />
++    </ComposerDrawer>
++  );
++}
++
++function AgentRows({
++  agents,
++  environmentId,
++  onOpenThread,
++  onOpenPanel,
++}: Pick<Props, "environmentId" | "onOpenThread" | "onOpenPanel"> & { agents: readonly Agent[] }) {
++  const gt = useGT();
++  const m = useMessages();
++  const providers = useEnvironmentProvidersIgnoringCheckedAt();
++  if (!agents.length)
++    return (
++      <li>
++        <PopoverClose onClick={onOpenPanel}>{gt`Open subagents in panel`}</PopoverClose>
++      </li>
++    );
++  return agents.map((agent) => {
++    const provider = providers
++      .get(agent.remote ?? environmentId)
++      ?.find((entry) => entry.instanceId === agent.provider);
++    const driver = provider?.driver ?? agent.driver;
++    const model = agent.model
++      ? resolveSubagentMetadata({ model: agent.model, provider }, m).modelLabel
++      : null;
++    const title = formatSubagentDisplayTitle(agent.title || gt`Subagent`);
++    const target = agent.threadId;
++    return (
++      <li key={agent.key}>
++        <PopoverClose
++          title={title}
++          onClick={target ? () => onOpenThread(target, agent.remote) : onOpenPanel}
++        >
++          <span aria-hidden data-activity="grid" />
++          <span dir="auto" className="min-w-0 flex-1 truncate text-start font-medium">
++            {title}
++          </span>
++          {model && (
++            <span data-agent-model>
++              {driver && (
++                <ProviderInstanceIcon
++                  driverKind={driver}
++                  displayName={provider?.displayName || driver}
++                  iconClassName="size-3.5"
++                />
++              )}
++              <span className="truncate">{model}</span>
++            </span>
++          )}
++        </PopoverClose>
++      </li>
++    );
++  });
++}
 diff --git a/apps/web/src/components/chat/ComposerAttachmentStrip.tsx b/apps/web/src/components/chat/ComposerAttachmentStrip.tsx
 index 72d1dc6510b8779fb34917ba8118589a9a4ee51d..32409f6c7aa0f3bde7c350546241aa5e0448669c 100644
 --- a/apps/web/src/components/chat/ComposerAttachmentStrip.tsx
@@ -2430,6 +2891,63 @@ index e294290cf376a41e79dbcb0ae3301803962c4c66..6f70b62e8ae502c783b1627fa63f9988
      </>
    );
  }
+diff --git a/apps/web/src/components/chat/ComposerDrawer.tsx b/apps/web/src/components/chat/ComposerDrawer.tsx
+new file mode 100644
+index 0000000000000000000000000000000000000000..b267f2f86659e395f70ccd3046f87156cfb60040
+--- /dev/null
++++ b/apps/web/src/components/chat/ComposerDrawer.tsx
+@@ -0,0 +1,51 @@
++import { ChevronDownIcon, ChevronUpIcon } from "lucide-react";
++import { useRef, type ReactNode } from "react";
++import { Popover, PopoverClose, PopoverPopup, PopoverTrigger } from "../ui/popover";
++
++export function ComposerDrawer({
++  kind,
++  label,
++  openLabel,
++  closeLabel,
++  pill,
++  children,
++}: {
++  kind: "tasks" | "agents";
++  label: string;
++  openLabel: string;
++  closeLabel: string;
++  pill: ReactNode;
++  children: ReactNode;
++}) {
++  const anchor = useRef<HTMLSpanElement>(null);
++  return (
++    <Popover>
++      {/* The row spans the input even when its pills shrink or reorder. */}
++      <span ref={anchor} data-composer-drawer-anchor aria-hidden />
++      <PopoverTrigger data-composer-pill={kind} data-composer-drawer-trigger aria-label={openLabel}>
++        {pill}
++        <ChevronUpIcon aria-hidden className="size-3 shrink-0" />
++      </PopoverTrigger>
++      <PopoverPopup
++        anchor={anchor}
++        side="top"
++        align="start"
++        sideOffset={-1}
++        padding="none"
++        aria-label={label}
++        data-composer-drawer={kind}
++        data-composer-tasks={kind === "tasks" || undefined}
++      >
++        <div data-drawer-body>
++          <div className="px-4 pt-2.5 pb-1 text-xs font-medium text-muted-foreground">{label}</div>
++          <ul className="min-h-0 overflow-y-auto overscroll-contain px-1.5 leading-4">
++            {children}
++          </ul>
++          <PopoverClose data-drawer-collapse aria-label={closeLabel}>
++            <ChevronDownIcon aria-hidden className="size-3.5" />
++          </PopoverClose>
++        </div>
++      </PopoverPopup>
++    </Popover>
++  );
++}
 diff --git a/apps/web/src/components/chat/ComposerFooterControls.tsx b/apps/web/src/components/chat/ComposerFooterControls.tsx
 index 5a8c9e7a4c47201fbac9cf8b88277104d03a9ed0..b11bb8de6e38d9308ee487f15de32c223ba92b82 100644
 --- a/apps/web/src/components/chat/ComposerFooterControls.tsx
@@ -3372,56 +3890,40 @@ index 2b86a58d4c2e2db5af82a5f9c8e5b42270d5d3e7..bcebeaa8863ce274f12804fc39ae90ef
      "group-has-data-[composer-banner-surface=attached]/composer-surface:bg-(--chat-composer-glass-surface)/(--glass-opacity) group-has-data-[composer-banner-surface=attached]/composer-surface:glass-backdrop",
 diff --git a/apps/web/src/components/chat/ComposerTasks.tsx b/apps/web/src/components/chat/ComposerTasks.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..8a631197d5c6afca0972d7f15ebf532cdf55af85
+index 0000000000000000000000000000000000000000..2f169580b4e3e1d07ed2a071d5cff21c67ebe857
 --- /dev/null
 +++ b/apps/web/src/components/chat/ComposerTasks.tsx
-@@ -0,0 +1,48 @@
+@@ -0,0 +1,32 @@
 +import { useGT } from "gt-react";
-+import { ChevronUpIcon, ListTodoIcon } from "lucide-react";
-+import { useState } from "react";
++import { ListTodoIcon } from "lucide-react";
 +import type { TaskListPlan } from "../../session-logic";
-+import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
++import { ComposerDrawer } from "./ComposerDrawer";
 +import { TaskStep } from "./TaskStep";
 +
 +export function ComposerTasks({ steps }: Pick<TaskListPlan, "steps">) {
 +  const gt = useGT();
-+  const [expanded, setExpanded] = useState(false);
 +  const done = steps.reduce((count, step) => count + Number(step.status === "completed"), 0);
 +  const total = steps.length;
 +  return (
-+    <Popover open={expanded} onOpenChange={setExpanded}>
-+      <PopoverTrigger
-+        data-composer-pill="tasks"
-+        aria-label={
-+          expanded
-+            ? gt`Collapse tasks, ${{ done }} of ${{ total }} completed`
-+            : gt`Expand tasks, ${{ done }} of ${{ total }} completed`
-+        }
-+      >
-+        <ListTodoIcon aria-hidden className="size-4 shrink-0" />
-+        <span className="truncate">{gt`Tasks`}</span>
-+        <span className="tabular-nums">
-+          {done}/{total}
-+        </span>
-+        <ChevronUpIcon aria-hidden className="size-3 shrink-0" />
-+      </PopoverTrigger>
-+      <PopoverPopup
-+        side="top"
-+        sideOffset={6}
-+        padding="none"
-+        width="md"
-+        aria-label={gt`Tasks`}
-+        data-composer-tasks
-+      >
-+        {expanded && (
-+          <ul className="max-h-[min(30dvh,15rem)] overflow-y-auto overscroll-contain py-2 text-xs/4">
-+            {steps.map((step) => (
-+              <TaskStep key={step.id} step={step} />
-+            ))}
-+          </ul>
-+        )}
-+      </PopoverPopup>
-+    </Popover>
++    <ComposerDrawer
++      kind="tasks"
++      label={gt`Tasks`}
++      openLabel={gt`Expand tasks, ${{ done }} of ${{ total }} completed`}
++      closeLabel={gt`Collapse tasks, ${{ done }} of ${{ total }} completed`}
++      pill={
++        <>
++          <ListTodoIcon aria-hidden className="size-4 shrink-0" />
++          <span className="truncate">{gt`Tasks`}</span>
++          <span className="tabular-nums">
++            {done}/{total}
++          </span>
++        </>
++      }
++    >
++      {steps.map((step) => (
++        <TaskStep key={step.id} step={step} />
++      ))}
++    </ComposerDrawer>
 +  );
 +}
 diff --git a/apps/web/src/components/chat/ComposerTray.css b/apps/web/src/components/chat/ComposerTray.css
@@ -10046,7 +10548,7 @@ index 3097e9bd075495b435cbf5e207a0259f8be96a60..317648dce26fcde9879408f4a3d7e98e
      sameOptionalArray(left.anchoredMessages, right.anchoredMessages) &&
      sameOptionalMap(left.attachmentUrlById, right.attachmentUrlById) &&
 diff --git a/apps/web/src/i18n/translations/de.json b/apps/web/src/i18n/translations/de.json
-index 9ab3636700bc16b160a0a80009980d7f1e6289d7..df3b275937a6bccf2ee1052a14b24560590e56d0 100644
+index 9ab3636700bc16b160a0a80009980d7f1e6289d7..faa39ae838449caa349e1c212d57b50463505cf5 100644
 --- a/apps/web/src/i18n/translations/de.json
 +++ b/apps/web/src/i18n/translations/de.json
 @@ -4731,8 +4731,6 @@
@@ -10058,7 +10560,15 @@ index 9ab3636700bc16b160a0a80009980d7f1e6289d7..df3b275937a6bccf2ee1052a14b24560
    "1ed68d1bf9db2d7a": "Keine Aufwandsstufen",
    "c4a614427d045f96": "Abbrechen",
    "b4707ca271ed6492": "Ablehnen",
-@@ -13636,5 +13634,22 @@
+@@ -5315,6 +5313,7 @@
+   "1cbc8b5db51b4c77": "Mergen",
+   "9f6da3c4955bdd3a": "Nicht begonnen",
+   "8e87a705b94895b2": "Läuft",
++  "9fe82cc5ff72fe82": "Einklappen",
+   "923f23c203c37117": "Aufgaben",
+   "4cfac1a091aae90a": "Alles erledigt",
+   "89ff0ce41685e2e8": ["Aufgaben einklappen, ", ["done"], " von ", ["total"], " erledigt"],
+@@ -13636,5 +13635,22 @@
    "d5bca7e6f5971a0d": [["count", "plural", { "=1": "Übergeben,", "other": [["count"], " übergeben,"] }]],
    "7c25781fb54f6d63": [["count", "plural", { "=1": "Zurückgenommen,", "other": [["count"], " zurückgenommen,"] }]],
    "40bd74cc95beb06e": "Der Thread konnte nicht vom Captain zurückgenommen werden",
@@ -10083,7 +10593,7 @@ index 9ab3636700bc16b160a0a80009980d7f1e6289d7..df3b275937a6bccf2ee1052a14b24560
 +  "4f2eea92d1368cf3": "Bearbeitet"
  }
 diff --git a/apps/web/src/i18n/translations/en.json b/apps/web/src/i18n/translations/en.json
-index 37f7518ae1da5541979c8cf6013137d0f6b1c82e..efb80bc89655035431d2bde055ffff0c91005b2a 100644
+index 37f7518ae1da5541979c8cf6013137d0f6b1c82e..740590e5e1bcb6a78c8886e39cf1d63101ab87c1 100644
 --- a/apps/web/src/i18n/translations/en.json
 +++ b/apps/web/src/i18n/translations/en.json
 @@ -4073,8 +4073,6 @@
@@ -10095,7 +10605,15 @@ index 37f7518ae1da5541979c8cf6013137d0f6b1c82e..efb80bc89655035431d2bde055ffff0c
    "1ed68d1bf9db2d7a": "No effort levels",
    "c4a614427d045f96": "Cancel",
    "b4707ca271ed6492": "Decline",
-@@ -12840,5 +12838,22 @@
+@@ -4647,6 +4645,7 @@
+   "1cbc8b5db51b4c77": "Merge",
+   "9f6da3c4955bdd3a": "Pending",
+   "8e87a705b94895b2": "Running",
++  "9fe82cc5ff72fe82": "Collapse",
+   "923f23c203c37117": "Tasks",
+   "4cfac1a091aae90a": "All done",
+   "89ff0ce41685e2e8": ["Collapse tasks, ", ["done"], " of ", ["total"], " completed"],
+@@ -12840,5 +12839,22 @@
    "d5bca7e6f5971a0d": [["count", "plural", { "=1": "Moved,", "other": ["Moved ", ["count"], ","] }]],
    "7c25781fb54f6d63": [["count", "plural", { "=1": "Removed,", "other": ["Removed ", ["count"], ","] }]],
    "40bd74cc95beb06e": "Could not remove the thread from the captain",
@@ -10120,7 +10638,7 @@ index 37f7518ae1da5541979c8cf6013137d0f6b1c82e..efb80bc89655035431d2bde055ffff0c
 +  "4f2eea92d1368cf3": "Edited"
  }
 diff --git a/apps/web/src/i18n/translations/es.json b/apps/web/src/i18n/translations/es.json
-index d9717e4430e684867d281b17eb41fddf58e0ad9b..5dd034da53ee582138be1559628b6b3cd025bde0 100644
+index d9717e4430e684867d281b17eb41fddf58e0ad9b..44eff94c5c052015614f43a08af57e2be0a743d7 100644
 --- a/apps/web/src/i18n/translations/es.json
 +++ b/apps/web/src/i18n/translations/es.json
 @@ -4561,8 +4561,6 @@
@@ -10132,7 +10650,15 @@ index d9717e4430e684867d281b17eb41fddf58e0ad9b..5dd034da53ee582138be1559628b6b3c
    "1ed68d1bf9db2d7a": "Sin niveles de esfuerzo",
    "c4a614427d045f96": "Cancelar",
    "b4707ca271ed6492": "Rechazar",
-@@ -13388,5 +13386,22 @@
+@@ -5135,6 +5133,7 @@
+   "1cbc8b5db51b4c77": "Fusionar",
+   "9f6da3c4955bdd3a": "Sin empezar",
+   "8e87a705b94895b2": "En curso",
++  "9fe82cc5ff72fe82": "Contraer",
+   "923f23c203c37117": "Tareas",
+   "4cfac1a091aae90a": "Todo listo",
+   "89ff0ce41685e2e8": ["Contraer tareas, ", ["done"], " de ", ["total"], ["done", "plural", { "=1": " completada", "other": " completadas" }]],
+@@ -13388,5 +13387,22 @@
    "d5bca7e6f5971a0d": [["count", "plural", { "=1": "Movido,", "other": ["Movidos ", ["count"], ","] }]],
    "7c25781fb54f6d63": [["count", "plural", { "=1": "Quitado,", "other": ["Quitados ", ["count"], ","] }]],
    "40bd74cc95beb06e": "No se pudo quitar el hilo del capitán",
@@ -10157,7 +10683,7 @@ index d9717e4430e684867d281b17eb41fddf58e0ad9b..5dd034da53ee582138be1559628b6b3c
 +  "4f2eea92d1368cf3": "Editado"
  }
 diff --git a/apps/web/src/i18n/translations/fr.json b/apps/web/src/i18n/translations/fr.json
-index 3b0512679ff42488e48aab1931b0784dbb7a6798..a639db73819e959de8df1fdff0bc710301f50c17 100644
+index 3b0512679ff42488e48aab1931b0784dbb7a6798..9d40ac71762d0994e590d02bc3b4f87bcaed09db 100644
 --- a/apps/web/src/i18n/translations/fr.json
 +++ b/apps/web/src/i18n/translations/fr.json
 @@ -4592,8 +4592,6 @@
@@ -10169,7 +10695,15 @@ index 3b0512679ff42488e48aab1931b0784dbb7a6798..a639db73819e959de8df1fdff0bc7103
    "1ed68d1bf9db2d7a": "Aucun niveau d’effort",
    "c4a614427d045f96": "Annuler",
    "b4707ca271ed6492": "Refuser",
-@@ -13441,5 +13439,22 @@
+@@ -5166,6 +5164,7 @@
+   "1cbc8b5db51b4c77": "Fusionner",
+   "9f6da3c4955bdd3a": "Non commencé",
+   "8e87a705b94895b2": "En cours",
++  "9fe82cc5ff72fe82": "Réduire",
+   "923f23c203c37117": "Tâches",
+   "4cfac1a091aae90a": "Tout est terminé",
+   "89ff0ce41685e2e8": ["Replier les tâches, ", ["done"], " sur ", ["total"], ["done", "plural", { "=1": " terminée", "other": " terminées" }]],
+@@ -13441,5 +13440,22 @@
    "d5bca7e6f5971a0d": [["count", "plural", { "=1": "Confié,", "other": [["count"], " confiés,"] }]],
    "7c25781fb54f6d63": [["count", "plural", { "=1": "Retiré,", "other": [["count"], " retirés,"] }]],
    "40bd74cc95beb06e": "Impossible de retirer le fil au capitaine",
@@ -10194,7 +10728,7 @@ index 3b0512679ff42488e48aab1931b0784dbb7a6798..a639db73819e959de8df1fdff0bc7103
 +  "4f2eea92d1368cf3": "Modifié"
  }
 diff --git a/apps/web/src/i18n/translations/ja.json b/apps/web/src/i18n/translations/ja.json
-index bf5f97d90ba03199e2bc1f05a92c34731920c891..a9a41e4e53291dfc2362638c06acda20e42a7555 100644
+index bf5f97d90ba03199e2bc1f05a92c34731920c891..4394d2f3b0c8760e075d74c0b4f404e6c422de28 100644
 --- a/apps/web/src/i18n/translations/ja.json
 +++ b/apps/web/src/i18n/translations/ja.json
 @@ -4635,8 +4635,6 @@
@@ -10206,7 +10740,15 @@ index bf5f97d90ba03199e2bc1f05a92c34731920c891..a9a41e4e53291dfc2362638c06acda20
    "1ed68d1bf9db2d7a": "推論レベルはありません",
    "c4a614427d045f96": "キャンセル",
    "b4707ca271ed6492": "拒否",
-@@ -13464,5 +13462,22 @@
+@@ -5219,6 +5217,7 @@
+   "1cbc8b5db51b4c77": "マージ",
+   "9f6da3c4955bdd3a": "未着手",
+   "8e87a705b94895b2": "実行中",
++  "9fe82cc5ff72fe82": "折りたたむ",
+   "923f23c203c37117": "タスク",
+   "4cfac1a091aae90a": "すべて完了",
+   "89ff0ce41685e2e8": ["タスクを折りたたむ（", ["total"], " 件中 ", ["done"], " 件完了）"],
+@@ -13464,5 +13463,22 @@
    "d5bca7e6f5971a0d": [["count", "plural", { "=1": "移動済み、", "other": ["移動済み ", ["count"], " 件、"] }]],
    "7c25781fb54f6d63": [["count", "plural", { "=1": "外しました、", "other": [["count"], " 件を外しました、"] }]],
    "40bd74cc95beb06e": "スレッドをキャプテンから外せませんでした",
@@ -10231,7 +10773,7 @@ index bf5f97d90ba03199e2bc1f05a92c34731920c891..a9a41e4e53291dfc2362638c06acda20
 +  "4f2eea92d1368cf3": "編集"
  }
 diff --git a/apps/web/src/i18n/translations/ko.json b/apps/web/src/i18n/translations/ko.json
-index 39e23e8cabce484c4dceab2b86e5d064e29594a7..6f8b8cbc96c9f9eb6cfeda5c5769815a40f61401 100644
+index 39e23e8cabce484c4dceab2b86e5d064e29594a7..6e13ca51c724c37d8bb52e1698a4e56294998cb2 100644
 --- a/apps/web/src/i18n/translations/ko.json
 +++ b/apps/web/src/i18n/translations/ko.json
 @@ -3879,8 +3879,6 @@
@@ -10243,7 +10785,15 @@ index 39e23e8cabce484c4dceab2b86e5d064e29594a7..6f8b8cbc96c9f9eb6cfeda5c5769815a
    "1ed68d1bf9db2d7a": "추론 수준 없음",
    "c4a614427d045f96": "취소",
    "b4707ca271ed6492": "거부",
-@@ -12628,5 +12626,22 @@
+@@ -4453,6 +4451,7 @@
+   "1cbc8b5db51b4c77": "병합",
+   "9f6da3c4955bdd3a": "시작 전",
+   "8e87a705b94895b2": "진행 중",
++  "9fe82cc5ff72fe82": "접기",
+   "923f23c203c37117": "작업",
+   "4cfac1a091aae90a": "모두 완료",
+   "89ff0ce41685e2e8": ["작업 접기, ", ["total"], "개 중 ", ["done"], "개 완료"],
+@@ -12628,5 +12627,22 @@
    "d5bca7e6f5971a0d": [["count", "plural", { "=1": "맡김,", "other": [["count"], "개 맡김,"] }]],
    "7c25781fb54f6d63": [["count", "plural", { "=1": "가져옴,", "other": [["count"], "개 가져옴,"] }]],
    "40bd74cc95beb06e": "캡틴에게서 스레드를 가져올 수 없습니다",
@@ -10268,7 +10818,7 @@ index 39e23e8cabce484c4dceab2b86e5d064e29594a7..6f8b8cbc96c9f9eb6cfeda5c5769815a
 +  "4f2eea92d1368cf3": "수정됨"
  }
 diff --git a/apps/web/src/i18n/translations/pl.json b/apps/web/src/i18n/translations/pl.json
-index 6b6c749ce4d644624093f0a84c40965755bfc2e6..623c1498cf906b1ab7ed56fa7d3d8b029e81498b 100644
+index 6b6c749ce4d644624093f0a84c40965755bfc2e6..8705a3c3cf3255b8336fb788be51262f7ba852a2 100644
 --- a/apps/web/src/i18n/translations/pl.json
 +++ b/apps/web/src/i18n/translations/pl.json
 @@ -5119,8 +5119,6 @@
@@ -10280,7 +10830,15 @@ index 6b6c749ce4d644624093f0a84c40965755bfc2e6..623c1498cf906b1ab7ed56fa7d3d8b02
    "1ed68d1bf9db2d7a": "Brak poziomów wysiłku",
    "c4a614427d045f96": "Anuluj",
    "b4707ca271ed6492": "Odrzuć",
-@@ -14266,5 +14264,22 @@
+@@ -5693,6 +5691,7 @@
+   "1cbc8b5db51b4c77": "Scal",
+   "9f6da3c4955bdd3a": "Nie rozpoczęto",
+   "8e87a705b94895b2": "W toku",
++  "9fe82cc5ff72fe82": "Zwiń",
+   "923f23c203c37117": "Zadania",
+   "4cfac1a091aae90a": "Wszystko gotowe",
+   "89ff0ce41685e2e8": ["Zwiń zadania, ukończono ", ["done"], " z ", ["total"]],
+@@ -14266,5 +14265,22 @@
    "d5bca7e6f5971a0d": [["count", "plural", { "=1": "Przekazane,", "few": ["Przekazane ", ["count"], ","], "many": ["Przekazane ", ["count"], ","], "other": ["Przekazane ", ["count"], ","] }]],
    "7c25781fb54f6d63": [["count", "plural", { "=1": "Zabrane,", "few": ["Zabrane ", ["count"], ","], "many": ["Zabrane ", ["count"], ","], "other": ["Zabrane ", ["count"], ","] }]],
    "40bd74cc95beb06e": "Nie udało się zabrać wątku kapitanowi",
@@ -10305,7 +10863,7 @@ index 6b6c749ce4d644624093f0a84c40965755bfc2e6..623c1498cf906b1ab7ed56fa7d3d8b02
 +  "4f2eea92d1368cf3": "Edytowano"
  }
 diff --git a/apps/web/src/i18n/translations/pt-BR.json b/apps/web/src/i18n/translations/pt-BR.json
-index 4cfd59c6618408c6ad6838d809dcb6bf9a6b42d7..a1ca22cb379cfe8c2f95802b3de0d9fc8c561753 100644
+index 4cfd59c6618408c6ad6838d809dcb6bf9a6b42d7..30816094b04137bf9f4dbd80f732272e20b73a53 100644
 --- a/apps/web/src/i18n/translations/pt-BR.json
 +++ b/apps/web/src/i18n/translations/pt-BR.json
 @@ -4525,8 +4525,6 @@
@@ -10317,7 +10875,15 @@ index 4cfd59c6618408c6ad6838d809dcb6bf9a6b42d7..a1ca22cb379cfe8c2f95802b3de0d9fc
    "1ed68d1bf9db2d7a": "Nenhum nível de esforço",
    "c4a614427d045f96": "Cancelar",
    "b4707ca271ed6492": "Recusar",
-@@ -13342,5 +13340,22 @@
+@@ -5099,6 +5097,7 @@
+   "1cbc8b5db51b4c77": "Mesclar",
+   "9f6da3c4955bdd3a": "Não iniciada",
+   "8e87a705b94895b2": "Em andamento",
++  "9fe82cc5ff72fe82": "Recolher",
+   "923f23c203c37117": "Tarefas",
+   "4cfac1a091aae90a": "Tudo concluído",
+   "89ff0ce41685e2e8": ["Recolher tarefas, ", ["done"], " de ", ["total"], ["done", "plural", { "=1": " concluída", "other": " concluídas" }]],
+@@ -13342,5 +13341,22 @@
    "d5bca7e6f5971a0d": [["count", "plural", { "=1": "Movida,", "other": [["count"], " movidas,"] }]],
    "7c25781fb54f6d63": [["count", "plural", { "=1": "Removida,", "other": [["count"], " removidas,"] }]],
    "40bd74cc95beb06e": "Não foi possível remover a thread do capitão",
@@ -10342,7 +10908,7 @@ index 4cfd59c6618408c6ad6838d809dcb6bf9a6b42d7..a1ca22cb379cfe8c2f95802b3de0d9fc
 +  "4f2eea92d1368cf3": "Editado"
  }
 diff --git a/apps/web/src/i18n/translations/ru.json b/apps/web/src/i18n/translations/ru.json
-index ccc166df4ccbbef4e3a8636a0aad877507931d2f..710cd9b639c28422e41d50042f3954122c4a0161 100644
+index ccc166df4ccbbef4e3a8636a0aad877507931d2f..e16dbe5511651729334896d97a2a566f93f23671 100644
 --- a/apps/web/src/i18n/translations/ru.json
 +++ b/apps/web/src/i18n/translations/ru.json
 @@ -4969,8 +4969,6 @@
@@ -10354,7 +10920,15 @@ index ccc166df4ccbbef4e3a8636a0aad877507931d2f..710cd9b639c28422e41d50042f395412
    "1ed68d1bf9db2d7a": "Нет уровней усилия",
    "c4a614427d045f96": "Отменить",
    "b4707ca271ed6492": "Отклонить",
-@@ -14148,5 +14146,22 @@
+@@ -5543,6 +5541,7 @@
+   "1cbc8b5db51b4c77": "Слить",
+   "9f6da3c4955bdd3a": "Не начато",
+   "8e87a705b94895b2": "Выполняется",
++  "9fe82cc5ff72fe82": "Свернуть",
+   "923f23c203c37117": "Задачи",
+   "4cfac1a091aae90a": "Всё готово",
+   "89ff0ce41685e2e8": ["Свернуть задачи, выполнено ", ["done"], " из ", ["total"]],
+@@ -14148,5 +14147,22 @@
    "d5bca7e6f5971a0d": [["count", "plural", { "=1": "Передан,", "few": ["Передано: ", ["count"], ","], "many": ["Передано: ", ["count"], ","], "one": ["Передано: ", ["count"], ","], "other": ["Передано: ", ["count"], ","] }]],
    "7c25781fb54f6d63": [["count", "plural", { "=1": "Забран,", "few": ["Забрано: ", ["count"], ","], "many": ["Забрано: ", ["count"], ","], "one": ["Забрано: ", ["count"], ","], "other": ["Забрано: ", ["count"], ","] }]],
    "40bd74cc95beb06e": "Не удалось забрать тред у капитана",
@@ -10379,7 +10953,7 @@ index ccc166df4ccbbef4e3a8636a0aad877507931d2f..710cd9b639c28422e41d50042f395412
 +  "4f2eea92d1368cf3": "Изменено"
  }
 diff --git a/apps/web/src/i18n/translations/sv.json b/apps/web/src/i18n/translations/sv.json
-index 868e9be4d94245e278784c1853358c2d46744142..be0db5102bb646f5f3683f0505c981790d621e6e 100644
+index 868e9be4d94245e278784c1853358c2d46744142..b1d04a306007d29a47e977c9643c201a927d88ed 100644
 --- a/apps/web/src/i18n/translations/sv.json
 +++ b/apps/web/src/i18n/translations/sv.json
 @@ -4325,8 +4325,6 @@
@@ -10391,7 +10965,15 @@ index 868e9be4d94245e278784c1853358c2d46744142..be0db5102bb646f5f3683f0505c98179
    "1ed68d1bf9db2d7a": "Inga ansträngningsnivåer",
    "c4a614427d045f96": "Avbryt",
    "b4707ca271ed6492": "Avböj",
-@@ -13114,5 +13112,22 @@
+@@ -4899,6 +4897,7 @@
+   "1cbc8b5db51b4c77": "Merga",
+   "9f6da3c4955bdd3a": "Inte påbörjad",
+   "8e87a705b94895b2": "Pågår",
++  "9fe82cc5ff72fe82": "Fäll ihop",
+   "923f23c203c37117": "Uppgifter",
+   "4cfac1a091aae90a": "Allt klart",
+   "89ff0ce41685e2e8": ["Fäll ihop uppgifter, ", ["done"], " av ", ["total"], ["done", "plural", { "=1": " slutförd", "other": " slutförda" }]],
+@@ -13114,5 +13113,22 @@
    "d5bca7e6f5971a0d": [["count", "plural", { "=1": "Flyttad,", "other": ["Flyttade ", ["count"], ","] }]],
    "7c25781fb54f6d63": [["count", "plural", { "=1": "Borttagen,", "other": ["Borttagna ", ["count"], ","] }]],
    "40bd74cc95beb06e": "Det gick inte att ta bort tråden från kaptenen",
@@ -10416,7 +10998,7 @@ index 868e9be4d94245e278784c1853358c2d46744142..be0db5102bb646f5f3683f0505c98179
 +  "4f2eea92d1368cf3": "Redigerad"
  }
 diff --git a/apps/web/src/i18n/translations/zh.json b/apps/web/src/i18n/translations/zh.json
-index 3ccbc03ef1f5160b24414d070221c99cc6dbfaa6..283d5cd78f8d62a2132f6213a288b8e33a20d401 100644
+index 3ccbc03ef1f5160b24414d070221c99cc6dbfaa6..7ea80399147c5c30bde4b33c7596fe7180e22557 100644
 --- a/apps/web/src/i18n/translations/zh.json
 +++ b/apps/web/src/i18n/translations/zh.json
 @@ -3676,8 +3676,6 @@
@@ -10428,7 +11010,15 @@ index 3ccbc03ef1f5160b24414d070221c99cc6dbfaa6..283d5cd78f8d62a2132f6213a288b8e3
    "1ed68d1bf9db2d7a": "没有可选的推理强度",
    "c4a614427d045f96": "取消",
    "b4707ca271ed6492": "拒绝",
-@@ -12401,5 +12399,22 @@
+@@ -4250,6 +4248,7 @@
+   "1cbc8b5db51b4c77": "合并",
+   "9f6da3c4955bdd3a": "未开始",
+   "8e87a705b94895b2": "进行中",
++  "9fe82cc5ff72fe82": "收起",
+   "923f23c203c37117": "任务",
+   "4cfac1a091aae90a": "全部完成",
+   "89ff0ce41685e2e8": ["折叠任务，已完成 ", ["done"], " 项，共 ", ["total"], " 项"],
+@@ -12401,5 +12400,22 @@
    "d5bca7e6f5971a0d": [["count", "plural", { "=1": "已移交，", "other": ["已移交 ", ["count"], " 个，"] }]],
    "7c25781fb54f6d63": [["count", "plural", { "=1": "已收回，", "other": ["已收回 ", ["count"], " 个，"] }]],
    "40bd74cc95beb06e": "无法从队长处收回会话",
@@ -10740,3 +11330,24 @@ index 5228c756d496831845b9a4fddec10bd87126eaf7..50c1c5fc4519f7e5613e1913f5408f98
      !shallow(input.optimisticMessages, before.optimisticMessages) ||
      !shallow(input.anchoredMessages, before.anchoredMessages) ||
      !shallow(input.attachmentUrlById, before.attachmentUrlById) ||
+diff --git a/apps/web/test/fakeEnvironment.ts b/apps/web/test/fakeEnvironment.ts
+index f8c8a20bc4238d359876a2f413dff9795e64c21d..b71ad0f7d63f2e200c80a957875631894ca655ed 100644
+--- a/apps/web/test/fakeEnvironment.ts
++++ b/apps/web/test/fakeEnvironment.ts
+@@ -257,6 +257,7 @@ export interface FakeThread {
+   readonly issues?: OrchestrationV2ThreadShell["issues"];
+   readonly pullRequests?: OrchestrationV2ThreadShell["pullRequests"];
+   readonly pendingBackgroundTasks?: OrchestrationV2ThreadShell["pendingBackgroundTasks"];
++  readonly subagents?: OrchestrationV2ThreadProjection["subagents"];
+   /** Makes this a thread a linked environment's agent started, delegated from that thread. */
+   readonly linkOrigin?: OrchestrationV2ThreadShell["linkOrigin"];
+   readonly delegatedFrom?: OrchestrationV2ThreadShell["delegatedFrom"];
+@@ -386,7 +387,7 @@ function projectionOf(thread: FakeThread): OrchestrationV2ThreadProjection {
+     runs: [...thread.runs],
+     attempts: [],
+     nodes: [],
+-    subagents: [],
++    subagents: [...(thread.subagents ?? [])],
+     providerSessions: [],
+     providerThreads: [...(thread.providerThreads ?? [])],
+     providerTurns: [],
